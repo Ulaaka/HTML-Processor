@@ -75,6 +75,10 @@ class QueryProcessorDuck:
 
         df.index = np.arange(1, len(df) + 1)
         return df.reset_index().head(limit)
+    def distinct_categories(self):
+        df = self.table.copy()
+        result = df['video_category'].nunique()
+        return result
 
     def most_watched_channel_alternative(self, limit = 20, lower_range = None, upper_range = None):
         """

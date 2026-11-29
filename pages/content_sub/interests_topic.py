@@ -6,11 +6,11 @@ from visual_functions import hbar, table, pie_graph
 def interests_layout():
     first_day = query.first_day()
     last_day = query.last_day()
-
+    categories_size = query.distinct_categories()
     return html.Div([
         dbc.Card("Video Category Count During Selected Period", body=True, className="mt-2"),
         html.Br(),
-        dcc.Slider(5, 40, 5, value=20, id='slider_category_count'),
+        dcc.Slider(3, categories_size, 1, value=10, id='slider_category_count'),
         html.Br(),
         dbc.Row([
             dbc.Col([
