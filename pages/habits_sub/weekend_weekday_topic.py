@@ -1,7 +1,7 @@
 import dash_bootstrap_components as dbc
 from queries.query_connection import query
 from dash import html, dcc, callback, Output, Input, State
-from visual_functions import table, generic_bar
+from visual_functions import table, generic_bar, dot_plot
 from datetime import date
 
 def weekend_weekday_layout():
@@ -51,9 +51,12 @@ def update_graph(start_date, end_date, category_or_type):
 
     df = query.weekday_vs_weekend(category_or_type=category_or_type, lower_range=start_date, upper_range=end_date)
 
-    df = df.melt(id_vars=category_or_type, var_name="Day type", value_name="Average")
-
-    figure = generic_bar(graph_df=df, x_axis=category_or_type, y_axis="Average", chosen="Day type")
+    #df = df.melt(id_vars=category_or_type, var_name="Day type", value_name="Average")
+    #figure = generic_bar(graph_df=df, x_axis=category_or_type, y_axis="Average", chosen="Day type")
+    figure = dot_plot(df=df, label=category_or_type,
+        series=["Weekday Average", "Weekend Average"],
+        names=["Weekday", "Weekend"], sort_by="Weekend Average", log=False
+        )
 
     return figure, [dbc.AccordionItem(table(table_df=df), title="Show Table")]
 

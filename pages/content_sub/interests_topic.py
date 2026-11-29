@@ -1,7 +1,7 @@
 import dash_bootstrap_components as dbc
 from queries.query_connection import query
 from dash import html, dcc, callback, Output, Input, State
-from visual_functions import hbar, table
+from visual_functions import hbar, table, pie_graph
 
 def interests_layout():
     first_day = query.first_day()
@@ -43,8 +43,11 @@ def interests_layout():
 )
 def update_table(value, start_date, end_date):
     df = query.interest_analysis(limit=value, lower_range=start_date, upper_range=end_date)
+    #figure = hbar(df, x='Total Count', y="Category").update_layout(height=420)
 
-    return hbar(df, x='Total Count', y="Category").update_layout(height=420), [dbc.AccordionItem(table(df), title="Show data")]
+    figure = pie_graph(graph_df=df, value_col=df['Total Count'], name_col=df['Category'])
+
+    return figure, [dbc.AccordionItem(table(df), title="Show data")]
 
 @callback(
     Output("download_category_count", "data"),

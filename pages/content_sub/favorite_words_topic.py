@@ -1,7 +1,7 @@
 import dash_bootstrap_components as dbc
 from queries.query_connection import query
 from dash import html, dcc, callback, Output, Input, State
-from visual_functions import hbar, table
+from visual_functions import hbar, table, scatter_graph
 from html_parser import category_mapping
 
 def favorite_words_layout():
@@ -68,8 +68,9 @@ def update_table(value, start_date, end_date, video_category, video_type):
         video_type = video_type.lower()
 
     df = query.the_most_repeated_words(limit=value, video_type=video_type, video_category=video_category, lower_range=start_date, upper_range=end_date)
-
-    return hbar(df, x='Total Count', y="Word").update_layout(height=420), [dbc.AccordionItem(table(df), title="Show data")]
+    #figure = hbar(df, x='Total Count', y="Word").update_layout(height=420)
+    figure = scatter_graph(graph_df=df, x_axis="Total Count", y_axis="Word", size_value="Total Count")
+    return figure, [dbc.AccordionItem(table(df), title="Show data")]
 
 @callback(
     Output("download_favorite_words", "data"),

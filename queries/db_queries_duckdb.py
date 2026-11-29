@@ -3,13 +3,8 @@ from nltk.corpus import stopwords
 import re
 import pandas as pd
 import numpy as np
-
 from typing import Literal
-"""
-Needs to be divided into separate files.
-Some of the funcs can be combines and better explained
-Needs to finish the rest of the query funcs to start the front-end work
-"""
+
 
 class QueryProcessorDuck:
 
@@ -41,6 +36,13 @@ class QueryProcessorDuck:
         self.con.executemany(sql, history_list)
  
     def date_range_handler(self, lower_range=None, upper_range=None, as_dataframe=False):
+        """
+        :param lower_range: lower boundary of date range
+        :param upper_range: upper boundary of data range
+        :param as_dataframe: if want to return as dataframe or not
+        :return df: when as_dataframe is set to True, returns the filtered df
+        :return time_query, params: string to use into a sql statement and parameters needed to execute
+        """
         conditions = []
         params = []
 
@@ -62,13 +64,27 @@ class QueryProcessorDuck:
 
     def the_most_watched_channel(self, limit = 20, lower_range = None, upper_range = None):
         """
-        Finds the most watched channels (top 20)
+        Finds the most watched channels
         """
 
         df = self.date_range_handler(lower_range, upper_range, as_dataframe=True)
 
         df = df.groupby(['channel_name', 'channel_url'], as_index = False).size()\
                 .rename(columns = {'channel_name' : 'Channel Name', 'channel_url' : "URL", 'size' : 'Total Watch'})\
+                .sort_values('Total Watch', ascending = False)
+
+        df.index = np.arange(1, len(df) + 1)
+        return df.reset_index().head(limit)
+
+    def most_watched_channel_alternative(self, limit = 20, lower_range = None, upper_range = None):
+        """
+        Finds the most watched channels
+        """
+
+        df = self.date_range_handler(lower_range, upper_range, as_dataframe=True)
+
+        df = df.groupby(['channel_name', 'channel_url', 'video_type'], as_index = False).size()\
+                .rename(columns = {'channel_name' : 'Channel Name', 'channel_url' : "URL", 'video_type': 'Type', 'size' : 'Total Watch'})\
                 .sort_values('Total Watch', ascending = False)
 
         df.index = np.arange(1, len(df) + 1)
