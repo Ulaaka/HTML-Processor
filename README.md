@@ -40,22 +40,16 @@ https://github.com/user-attachments/assets/a8929bf0-0961-41d6-91a7-defbe19175b7
 
 ### Two database options
 
-| | DuckDB (default) | MySQL |
-|---|---|---|
-| **Type** | Embedded, column-oriented | Traditional client/server, row-oriented |
-| **Setup** | None, the file `watch_history.duckdb` is created automatically | Needs a running server, a database and credentials in `.env` |
-| **Code** | `DatabaseDuck` + `QueryProcessorDuck` | `Database` + `QueryProcessor` |
-
-Both use the same `watch_history` schema and a `UNIQUE (video_url, time_stamp)` constraint, so re-importing the same file never creates duplicates (`INSERT IGNORE` in MySQL, `INSERT OR IGNORE` in DuckDB).
+It allows for DuckDB and MySQL, both using the same `watch_history` schema and a `UNIQUE (video_url, time_stamp)` constraint, so re-importing the same file never creates duplicates.
 
 ### Processing with pandas + SQL
 
-SQL was used wherever it is naturally good at it (aggregations, `RANK() OVER (PARTITION BY ...)` etc., and pandas handles the rest.
+SQL was used wherever it is preferred (aggregations, `RANK() OVER (PARTITION BY ...)` etc., and pandas handled the rest.
 
-Instead of pandas, polars can be used, but given the size of the file, the difference would be marginal, so i stuck to pandas.
+Instead of pandas, polars can be used, but given the size of the file, the difference would be marginal.So, i made a decision to stuck with pandas.
 
 ### Graphs, organised as a tree
-Here is the tree structure of Dash pages.
+The structure of Pages:
 
 ```
 Home
@@ -68,7 +62,7 @@ Home
 │   ├── Most watched
 │   ├── Channel of the month
 │   ├── Forgotten favourites
-│   └── Latest month
+│   └── Rabbit Hole
 ├── Content
 │   ├── Most watched content
 │   ├── Format mix (video vs reel)
@@ -101,10 +95,10 @@ Home
 .
 ├── app.py                  # Dash entry
 ├── requests.py             # YouTube Data API calls
-├── html_parser.py          # BeautifulSoup parsing + enrichment
+├── html_parser.py          # BeautifulSoup parsing and enrichment
 ├── html_processor.py       # Inserts the parsed list into DuckDB
-├── query_connection.py     # Exposes `query`
-├── load_data.py            # Loads your html
+├── query_connection.py     # Allows for using the same 'query' connection
+├── load_data.py            # Loads HTMK history
 ├── database/
 │   ├── database_connection_duckdb.py # DuckDB
 │   └── database_connection.py      # MySQL
@@ -124,10 +118,10 @@ Home
 │   ├── time_patterns_sub/
 │   ├── habits.py
 │   └── habits_sub/
-├── watch_history.duckdb    # created automatically on first run
-├── .env                    # needs to be created (git-ignored)
-└── data_folder/            # needs to be created (git-ignored)
-    └── watch-history.html  # your watch history
+├── watch_history.duckdb    # Created automatically on first run
+├── .env                   
+└── data_folder/            
+    └── watch-history.html  # Your watch history
 ```
 
 ## Installation
@@ -154,17 +148,17 @@ python -c "import nltk; nltk.download('stopwords')"
 ### 2. Step by step on how to get your watch history
 
 1. Go to [Google Takeout](https://takeout.google.com/).
-2. Deselect everything, then select **YouTube and YouTube Music**.
+2. Deselect everything first and then select the bottom **YouTube and YouTube Music**.
 3. Under *All YouTube data included*, keep only **history**, and under *Multiple formats* set history to **HTML**.
 4. Export and download the archive, then find `watch-history.html` inside it.
-5. In the project root, create a folder called `data_folder` (it is git-ignored, so it is not included when you clone) and copy the file into it:
+5. In the main, create a folder named `data_folder` and copy the history into it:
 
    ```bash
    mkdir data_folder
    cp /path/to/Takeout/YouTube\ and\ YouTube\ Music/history/watch-history.html data_folder/
    ```
 
-   It expects the file at exactly `data_folder/watch-history.html`.
+  It should be exactly:  `data_folder/watch-history.html`.
 
 ### 3. Youtube API key and env
 
@@ -183,11 +177,9 @@ DATABASE_NAME=youtube_database
 
 ## Connecting to the database (2 ways)
 
-All the dashboard pages talk to the database through the `query` object created in `query_connection.py`, so switching backend is a change in that one file.
-
 ### Option 1: DuckDB (default, zero setup)
 
-No server, no credentials. The database file `watch_history.duckdb` and the table are created automatically the first time `DatabaseDuck()` runs.
+The database file `watch_history.duckdb` and the table are created automatically the first time `DatabaseDuck()` runs.
 
 `query_connection.py`:
 
@@ -217,7 +209,7 @@ python load_data.py
 
 ### Option 2: MySQL
 
-**a) Create the database and table.** Run the MySQL block from the top of the `database_creation` file (everything above the "Translated to duckDB here" comment):
+**1) Create the database and table.** Run the MySQL block from the top of the `database_creation` file (everything above the "Translated to duckDB here" comment):
 
 ```sql
 CREATE DATABASE IF NOT EXISTS youtube_database;
@@ -240,9 +232,9 @@ ALTER TABLE watch_history
 ADD UNIQUE KEY uq_video_time (video_url, time_stamp);
 ```
 
-**b) Add your credentials** to `.env` (`DATABASE_HOST`, `DATABASE_USER`, `DATABASE_PASSWORD`, `DATABASE_NAME`, see above).
+**2) Add your credentials** to `.env` (`DATABASE_HOST`, `DATABASE_USER`, `DATABASE_PASSWORD`, `DATABASE_NAME`, see above).
 
-**c) Point `query_connection.py` at the MySQL classes:**
+**3) Point `query_connection.py` at the MySQL classes:**
 
 ```python
 from queries.db_queries import QueryProcessor
@@ -250,7 +242,7 @@ from queries.db_queries import QueryProcessor
 query = QueryProcessor()   # opens the MySQL connection itself
 ```
 
-**d) Load your history.** `HTML_Processor` is wired to DuckDB, so for MySQL call the insert directly:
+**4) Load your history.** `HTML_Processor` is wired to DuckDB, so for MySQL call the insert directly:
 
 ```python
 import os
@@ -261,8 +253,6 @@ parser = HTML_Parser(os.path.join("data_folder", "watch-history.html"))
 query.insert_history(parser.history_list)
 ```
 
-> Both processors read the table into a DataFrame when they start. If you load new data, restart the app so the pages see it.
-
 ---
 
 ## Usage
@@ -272,17 +262,11 @@ python load_data.py     # Run it only once
 python app.py
 ```
 
-Then open <http://127.0.0.1:8050>, pick a page from the navbar, and use the sidebar to switch between graphs. Most graphs also let you filter by date range, video type (`video` / `reel`) and category.
-
-Re-running the loader with the same file is safe. Duplicate `(video_url, time_stamp)` rows are ignored.
-
 ---
 
 ## Acknowledgements
-
-- The layout started from the simple Bootstrap navbar + container example in the [Dash Bootstrap Components docs](https://dash-bootstrap-components.opensource.faculty.ai/) (`dbc.NavbarSimple` with `dbc.Container`), combined with [Dash multi-page apps](https://dash.plotly.com/urls) (`use_pages=True`). I took that minimal skeleton and built the page tree, sidebars and every graph on top of it.
-  <!-- TODO: replace the link above with the exact example page you started from -->
-- The async batch-request approach is based on these two articles:
+- The layout is based on the example [multi_page_path_variables](https://github.com/AnnMarieW/dash-multi-page-app-demos/tree/main/multi_page_path_variables) and additional pages,  vagition bars, and graphs were built on top.
+- The async + batch-request approach was based on these two articles:
   - [aiohttp + asyncio vs requests: comparing Python HTTP libraries](https://dev.to/ashutoshsarangi/aiohttp-asyncio-vs-requests-comparing-python-http-libraries-46j9)
   - [Asynchronous HTTP requests with Python (GeeksforGeeks)](https://www.geeksforgeeks.org/python/asynchronous-http-requests-with-python/)
 
