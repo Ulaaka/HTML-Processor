@@ -840,15 +840,19 @@ class QueryProcessorDuck:
 
     def random_day_discovery(self, category_or_type, date):
         sql = """
-            SELECT video_name, video_url, video_type, video_category, time_stamp
+            SELECT video_name, video_url, video_type, video_category, time_stamp, channel_url, channel_name
             FROM watch_history
             WHERE time_stamp >= CAST(? AS DATE)
             AND time_stamp <  CAST(? AS DATE) + INTERVAL 1 DAY
             ORDER BY time_stamp ASC
         """
         df = self.con.execute(sql, (date, date)).df()\
-            .rename(columns={'video_name': 'Name', 'video_url': 'URL', 'video_category': 'Category',
-                            'video_type': 'Type', 'time_stamp': 'Timestamp'})
+            .rename(columns = {'video_url' : 'Video URL', 'video_name' : 'Name',
+                                'video_type' : 'Type', 'channel_url' : 'Channel URL',
+                                'channel_name' : 'Channel Name', 'time_stamp' : 'Timestamp',
+                                'video_category' : 'Category'}
+                    )
+
 
         pivoted = (
             pd.crosstab(df['Timestamp'].dt.hour, df[category_or_type])
