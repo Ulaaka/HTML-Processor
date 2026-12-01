@@ -7,8 +7,8 @@
 <!-- Add a screenshot or GIF of the dashboard here, e.g.:
 ![Dashboard preview](docs/preview.png)
 -->
-
- Export your YouTube watch history, load it once, and explore what you watch, when you watch it, which channels you keep coming back to, and how your habits change over time.
+ Mini project for discovering youtube watch history insights.
+ Export YouTube watch history and load it once, and explore what, when, which you watch and keeps coming back to and how your habits change over time.
 
 **Pipeline:** parse the HTML → with YouTube Data API enrich videos→ store it in a DB → query with (SQL + pandas) → plot with Dash.
 
@@ -265,10 +265,20 @@ python app.py
 ---
 
 ## Acknowledgements
-- The layout is based on the example [multi_page_path_variables](https://github.com/AnnMarieW/dash-multi-page-app-demos/tree/main/multi_page_path_variables) and additional pages,  vagition bars, and graphs were built on top.
+- The layout is based on the example [multi_page_path_variables](https://github.com/AnnMarieW/dash-multi-page-app-demos/tree/main/multi_page_path_variables) and additional pages,  navigation bars, and graphs were built on top.
 - The async + batch-request approach was based on these two articles:
   - [aiohttp + asyncio vs requests: comparing Python HTTP libraries](https://dev.to/ashutoshsarangi/aiohttp-asyncio-vs-requests-comparing-python-http-libraries-46j9)
   - [Asynchronous HTTP requests with Python (GeeksforGeeks)](https://www.geeksforgeeks.org/python/asynchronous-http-requests-with-python/)
+- BeautifulSoup Lxml appraoch resources can be found here:
+  -  [How to Use lxml with BeautifulSoup in Python](https://www.geeksforgeeks.org/python/how-to-use-lxml-with-beautifulsoup-in-python/)
+- Some of the graphs and tables were modified using the code the below resources provided:
+  - [Clickable Hyperlinks in Plotly Dash DataTable](https://stackoverflow.com/questions/70205486/clickable-hyperlinks-in-plotly-dash-datatable)
+  - [Heatmaps - A Complete Guide](https://plotly.com/blog/heatmap-guide/)
+  - [Dot Plots - A Complete Guide (with 12 Examples)](https://plotly.com/blog/dot-plot-guide/)
+  - [Treemap Charts in Python](https://plotly.com/python/treemaps/)
+  - [dcc.DatePickerRange](https://dash.plotly.com/dash-core-components/datepickerrange)
+  - [Pie Charts in Python](https://plotly.com/python/pie-charts/)
+  - [Polar Charts in Python](https://plotly.com/python/polar-chart/)
 
 ---
 
