@@ -4,7 +4,7 @@ import dash
 from .channels_sub.channels_side_bar import sidebar_channels
 from .channels_sub.most_watched_topic import most_watched_layout
 from .channels_sub.channel_month_topic import channel_month_layout
-from .channels_sub.latest_month_topic import latest_month_layout
+from .channels_sub.rabbit_hole import rabbit_hole_layout
 from .channels_sub.forgotten_favorites_topic import forgotten_favorites_layout
 """
 Commenting needs to done within this week, and latest month of channels section is missing, so either replace it or finish this.
@@ -21,7 +21,7 @@ def description(topic=None):
         return ""
     elif topic == "channel_month":
         return ""
-    elif topic == "latest_month":
+    elif topic == "rabbit_hole":
         return ""
     elif topic == "forgotten_favorites":
         return ""
@@ -44,8 +44,8 @@ def layout(topic=None, **other_unknown_query_strings):
         topic_card =  most_watched_layout()
     elif topic == "channel_month":
         topic_card =  channel_month_layout()
-    elif topic == "latest_month":
-        topic_card =  latest_month_layout()
+    elif topic == "rabbit_hole":
+        topic_card =  rabbit_hole_layout()
     elif topic == "forgotten_favorites":
         topic_card =  forgotten_favorites_layout()
     else:

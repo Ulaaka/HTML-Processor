@@ -4,6 +4,10 @@ import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 from dash import dash_table
+import dash_mantine_components as dmc
+import dash_bootstrap_components as dbc
+
+from dash import html
 import numpy as np
 # ---- Table ----
 TABLE_STYLE = dict(
@@ -16,6 +20,97 @@ TABLE_STYLE = dict(
                 "textAlign": "left", "fontFamily": "inherit", "fontSize": "0.9rem",
                 "maxWidth": 320, "overflow": "hidden", "textOverflow": "ellipsis"},
 )
+
+TIMELINE_CENTRE = {
+    "position": "absolute", "left": "50%", "top": 0, "bottom": 0,
+    "width": "2px", "background": "#dee2e6", "transform": "translateX(-50%)",
+    }
+
+def timeline_format(iteration):
+    on_left = iteration % 2 == 0
+    edge = "right" if on_left else "left"
+
+    return {
+        'dot' : {
+            "position": "absolute", "top": "4px", edge: "-7px", "zIndex": 1,
+            "width": "14px", "height": "14px", "borderRadius": "50%",
+            "background": "#0d6efd", "border": "2px solid white"
+        },
+        'items' : {
+            "position": "relative", "width": "50%",
+            "marginLeft": "0" if on_left else "50%",
+            "padding": "0 28px 24px 0" if on_left else "0 0 24px 28px",
+            "textAlign": edge
+        },
+        'position' : {"position": "relative"}
+        }
+
+
+def block(value, label):
+    return dbc.Col(dbc.Card(dbc.CardBody([
+        html.H4(value, className="mb-0 text-truncate"),
+        html.Small(label, className="text-muted"),
+    ])), md=4)
+
+def timeline_videos_old(df, main, main_url, badge, timestamp, side, side_url):
+    dict =  df.to_dict("records")
+    items = [
+        dmc.TimelineItem(
+            title=html.Div([html.A(r[main], href=r[main_url], target="_blank", rel="noreferrer"), " ", dbc.Badge(r[badge], color="secondary")]),
+            children=[
+                html.Div(f"{r[timestamp]:{"%H:%M:%S"}}"),
+                html.Div(html.A(r[side], href=r[side_url], target="_blank", rel="noreferrer")),
+            ],
+        )
+        for r in dict
+    ]
+    return dmc.Timeline(children=items, bulletSize=14, lineWidth=2)
+
+def timeline_videos(df, main, main_url, badge, timestamp, side, side_url):
+    centre_line = html.Div(style=TIMELINE_CENTRE)
+    dict = df.to_dict("records")
+
+    items = []
+    for i, r in enumerate(dict):
+        result = timeline_format(i)
+
+        dot = html.Div(style=result['dot'])
+        content = html.Div([
+            html.Div([html.A(r[main], href=r[main_url], target="_blank", rel="noreferrer"), " ", dbc.Badge(r[badge], color="secondary")]),
+            html.Div(f"{r[timestamp]:{"%H:%M:%S"}}"),
+            html.Div(html.A(r[side], href=r[side_url], target="_blank", rel="noreferrer")),
+        ])
+        items.append(html.Div([dot, content], style=result['items']))
+
+    return html.Div([centre_line, *items], style=result['position'])
+
+def timeline_channel(df, channel_name, channel_url, badge, total_watch, year_month):
+    centre_line = html.Div(style=TIMELINE_CENTRE)
+    dict = df.to_dict("records")
+
+    items = []
+    for i, r in enumerate(dict):
+        result = timeline_format(i)
+
+        dot = html.Div(style=result['dot'])
+        content = html.Div([
+            html.Div([html.A(r[channel_name], href=r[channel_url], target="_blank", rel="noreferrer"),
+                      " ", dbc.Badge(r[badge], color="secondary")]),
+            html.Div(f"Total Watch: {r[total_watch]}"),
+            html.Div(html.Strong(r[year_month])),
+        ])
+        items.append(html.Div([dot, content], style=result['items']))
+
+    return html.Div([centre_line, *items], style=result['position'])
+
+def timestamp_formatter(mins):
+    if mins < 60:
+        return f"{mins} mins"
+    else:
+        hours = mins // 60
+        remain = mins - (hours * 60)
+        return f"{hours} H {remain} M"
+
 
 def table(table_df, url=None, accordion = True, search = None):
     table_df = table_df.copy()

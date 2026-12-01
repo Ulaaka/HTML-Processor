@@ -4,7 +4,7 @@ import dash_bootstrap_components as dbc
 path_pagename_map_channels = {
     "/channels/most_watched": "Most Watched",
     "/channels/channel_month": "Channel of the Month",
-    "/channels/latest_month": "Latest Month",
+    "/channels/rabbit_hole": "Rabbit Hole",
     "/channels/forgotten_favorites": "Forgotten Favorites"
 }
 

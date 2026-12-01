@@ -75,6 +75,7 @@ class QueryProcessorDuck:
 
         df.index = np.arange(1, len(df) + 1)
         return df.reset_index().head(limit)
+
     def distinct_categories(self):
         df = self.table.copy()
         result = df['video_category'].nunique()
@@ -99,14 +100,16 @@ class QueryProcessorDuck:
         time_query, params = self.date_range_handler(lower_range, upper_range, as_dataframe=False)
 
         sql = f"""
-            select month, channel_name, total_watched
+            select month, channel_name, channel_url, total_watched, category
             from (
                 select *, rank() over (partition by month order by  total_watched desc) as ranked
                 from (
                         select
-                        strftime(time_stamp, '%Y-%m') as month,
-                        channel_name,
-                        count(*) as total_watched
+                            strftime(time_stamp, '%Y-%m') as month,
+                            channel_name,
+                            channel_url,
+                            count(*) as total_watched,
+                            mode(video_category) as category
                         from watch_history
                         {time_query}
                         group by strftime(time_stamp, '%Y-%m'), channel_name, channel_url
@@ -116,7 +119,9 @@ class QueryProcessorDuck:
             order by month asc
         """
 
-        df =  self.con.execute(sql, params).df().rename(columns = {'month' : 'Year - Month', 'channel_name' : 'Channel Name', 'total_watched' : 'Total Watch'})
+
+        df =  self.con.execute(sql, params).df().rename(columns = {'month' : 'Year - Month', 'channel_name' : 'Channel Name', 'channel_url' : 'Channel URL' , 'total_watched' : 'Total Watch', 'category' : 'Category'})
+
         df.index = np.arange(1, len(df) + 1)
         return df.reset_index()
 
@@ -927,3 +932,29 @@ class QueryProcessorDuck:
             month_number = df['time_stamp'].dt.month
             ).sort_values("month_number").drop_duplicates(subset = 'month_number')[['month_name']].reset_index(drop = True)
         return df['month_name'].to_list()
+
+    def longest_rabbit_hole(self, lower_range=None, upper_range=None):
+        df = self.date_range_handler(lower_range, upper_range, as_dataframe=True)
+        df = df.sort_values("time_stamp", ascending=True)
+
+        df["diff_mins"] = (df["time_stamp"].diff().dt.total_seconds() / 60).fillna(0)
+        df["group"] = (df["diff_mins"] > 20).cumsum()
+
+        result = df[df["group"] == df["group"].value_counts().idxmax()].drop(columns = ['diff_mins', 'group', 'historyID']).sort_values("time_stamp", ascending=True)
+        result = result.rename(columns = {'video_url' : 'Video URL', 'video_name' : 'Name',
+                                        'video_type' : 'Type', 'channel_url' : 'Channel URL',
+                                        'channel_name' : 'Channel Name', 'time_stamp' : 'Timestamp', 'video_category' : 'Category'})
+        result.index = np.arange(1, len(result) + 1)
+
+        first_video_stamp  = result["Timestamp"].iloc[0]
+        last_video_stamp = result["Timestamp"].iloc[-1]
+
+        minutes = int((last_video_stamp - first_video_stamp).total_seconds() // 60)
+
+        top_5 = result.groupby(["Channel Name", 'Channel URL'], as_index = False)\
+                .agg(video=("Name", "size"), category=("Category", lambda c: c.mode().iat[0]))\
+                .nlargest(5, "video")
+
+
+        return result.reset_index(), top_5, len(result), minutes, first_video_stamp
+

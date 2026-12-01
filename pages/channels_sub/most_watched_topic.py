@@ -10,7 +10,7 @@ def most_watched_layout():
     return html.Div([
         dbc.Card("Most Watched Channels During Selected Period", body=True, className="mt-2"),
         html.Br(),
-        dcc.Slider(5, 40, 5, value=20, id='slider_most_watched_channels'),
+        dcc.Slider(5, 100, 5, value=20, id='slider_most_watched_channels'),
         html.Br(),
         dbc.Row([
             dbc.Col([
