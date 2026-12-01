@@ -13,6 +13,7 @@
 **Pipeline:** parse the HTML → with YouTube Data API enrich videos→ store it in a DB → query with (SQL + pandas) → plot with Dash.
 
 ## Contents
+- [Demo](#demo-video)
 - [Key features](#key-features)
 - [Project structure](#project-structure)
 - [Installation](#installation)
@@ -20,9 +21,14 @@
 - [Usage](#usage)
 - [Acknowledgements](#acknowledgements)
 - [Conclusion](#conclusion)
-- [Demo](#demo-video)
 
 ---
+## Demo video
+
+
+https://github.com/user-attachments/assets/a8929bf0-0961-41d6-91a7-defbe19175b7
+
+
 
 ## Key features
 
@@ -287,11 +293,5 @@ Re-running the loader with the same file is safe. Duplicate `(video_url, time_st
 This was a fun project that helped me better understand async requests, scraping HTML files using Beautifulsoup, working with 2 different databases, and, lastly, working with Dash Plotly to build the graphs.
 
 
-## Demo video
-
-
-
-
-https://github.com/user-attachments/assets/df7f616c-7359-4c42-b5e1-1d6cd0992158
 
 
