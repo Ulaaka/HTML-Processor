@@ -32,12 +32,12 @@ https://github.com/user-attachments/assets/a8929bf0-0961-41d6-91a7-defbe19175b7
 
 ## Key features
 
-### Fast data ingestion
+### Data ingestion
 
-- **Async + batch requests.** Video IDs are sent to the YouTube Data API in batches of 50 (the API maximum), and the batches are fired concurrently with `aiohttp` + `asyncio` behind a semaphore (10 requests in flight). Batching cuts the number of calls dramatically, and going async on top of that cut the runtime by roughly another 20%.
-- **HTML parsing with BeautifulSoup.** The Takeout file is large (~46 MB for my history), so it is parsed with `BeautifulSoup` + `lxml`, split into sections of 40 entries and processed in a `ThreadPoolExecutor`. Ads (entries marked `Details:`) and non-video links are skipped.
-- **Enrichment.** Each video gets a duration (used to label it as a `video` or a `reel`, i.e. 3 minutes or shorter) and a category (Music, Gaming, Education, ...). Videos that have since been deleted or made private are kept and labelled `unavailable`.
-
+- **Async + batch requests.** Video IDs are sent to the YouTube Data API in batches of 50 (the maximum allowed). Using `aiohttp` + `asyncio`, up to 10 requests are processed at the same time. This reduces the number of API calls and cuts processing time by roughly 20% compared to sequential requests.
+- **HTML parsing with BeautifulSoup.** The Takeout file (~46 MB for my history) is parsed using `BeautifulSoup` + `lxml`, split into chunks of 40 entries and processed with a `ThreadPoolExecutor`. Ads (entries marked `Details:`) and non-video links are skipped.
+- **Enrichment.** Each video is matched with its duration and category (Music, Gaming, Education, etc.). Videos of 3 minutes or less are labelled `reel`, while longer ones are labelled `video`. Deleted or private videos are kept and labelled `unavailable`.
+- 
 ### Two database options
 
 It allows for DuckDB and MySQL, both using the same `watch_history` schema and a `UNIQUE (video_url, time_stamp)` constraint, so re-importing the same file never creates duplicates.
