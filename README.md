@@ -25,10 +25,7 @@
 ---
 ## Demo video
 
-
-https://github.com/user-attachments/assets/a8929bf0-0961-41d6-91a7-defbe19175b7
-
-
+https://github.com/user-attachments/assets/0a15cd90-6457-40f2-9404-a2328cccf88d
 
 ## Key features
 
@@ -271,7 +268,7 @@ python app.py
   - [Asynchronous HTTP requests with Python (GeeksforGeeks)](https://www.geeksforgeeks.org/python/asynchronous-http-requests-with-python/)
 - BeautifulSoup Lxml appraoch resources can be found here:
   -  [How to Use lxml with BeautifulSoup in Python](https://www.geeksforgeeks.org/python/how-to-use-lxml-with-beautifulsoup-in-python/)
-- Some of the graphs and tables were modified using the code the below resources provided:
+- Some of the graphs and tables were by modifying the code the resources below provided:
   - [Clickable Hyperlinks in Plotly Dash DataTable](https://stackoverflow.com/questions/70205486/clickable-hyperlinks-in-plotly-dash-datatable)
   - [Heatmaps - A Complete Guide](https://plotly.com/blog/heatmap-guide/)
   - [Dot Plots - A Complete Guide (with 12 Examples)](https://plotly.com/blog/dot-plot-guide/)
