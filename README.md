@@ -25,7 +25,10 @@
 ---
 ## Demo video
 
-https://github.com/user-attachments/assets/0a15cd90-6457-40f2-9404-a2328cccf88d
+
+
+https://github.com/user-attachments/assets/de54a13c-6822-4770-b1f3-da04fe68471e
+
 
 ## Key features
 
