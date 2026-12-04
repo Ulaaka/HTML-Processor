@@ -57,11 +57,4 @@ def update_table(value, start_date, end_date):
 )
 def download_forgotten_csv(_, value, start_date, end_date):
     df = query.the_longest_untouched_channel(limit=value, lower_range=start_date, upper_range=end_date)
-
-    if start_date is None:
-        start_date = query.first_day()
-
-    if end_date is None:
-        end_date = query.last_day()
-
     return dcc.send_data_frame(df.to_csv, f"forgotten_favorites_{start_date}_to_{end_date}.csv", index=False)

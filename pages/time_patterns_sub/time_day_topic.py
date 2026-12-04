@@ -82,9 +82,4 @@ def download_time_day_csv(_, video_category, video_type, start_date, end_date):
 
     df = query.time_of_the_day(lower_range=start_date, upper_range=end_date, video_type=video_type, video_category=video_category)
 
-    if start_date is None:
-        start_date = query.first_day()
-    if end_date is None:
-        end_date = query.last_day()
-
     return dcc.send_data_frame(df.to_csv, f"time_of_day_{start_date}_to_{end_date}.csv", index=False)

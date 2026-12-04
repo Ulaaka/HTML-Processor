@@ -93,10 +93,5 @@ def download_favorite_words_csv(_, value, start_date, end_date, video_category, 
 
     df = query.the_most_repeated_words(limit=value, video_type=video_type, video_category=video_category, lower_range=start_date, upper_range=end_date)
 
-    if start_date is None:
-        start_date = query.first_day()
-
-    if end_date is None:
-        end_date = query.last_day()
 
     return dcc.send_data_frame(df.to_csv, f"favorite_words_{start_date}_to_{end_date}.csv", index=False)

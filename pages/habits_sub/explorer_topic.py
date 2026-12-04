@@ -78,11 +78,6 @@ def explorer_layout():
     Input('search_explorer', 'value')
 )
 def update_graph(start_date, end_date, limit, time, video_category, video_type, search):
-    if start_date:
-        start_date = date.fromisoformat(start_date).strftime('%Y-%m-%d')
-
-    if end_date:
-        end_date = date.fromisoformat(end_date).strftime('%Y-%m-%d')
 
     video_category = None if video_category == 'All' else video_category
     video_type = None if video_type == 'All' else video_type.lower()
@@ -108,11 +103,6 @@ def update_graph(start_date, end_date, limit, time, video_category, video_type, 
     prevent_initial_call=True,
 )
 def download_explorer_csv(_, start_date, end_date, limit, time, video_category, video_type, search):
-    if start_date:
-        start_date = date.fromisoformat(start_date).strftime('%Y-%m-%d')
-
-    if end_date:
-        end_date = date.fromisoformat(end_date).strftime('%Y-%m-%d')
 
     video_category = None if video_category == 'All' else video_category
     video_type = None if video_type == 'All' else video_type.lower()
@@ -122,11 +112,5 @@ def download_explorer_csv(_, start_date, end_date, limit, time, video_category, 
 
     if search:
         df = df[df.astype(str).apply(lambda c: c.str.contains(search, case=False, regex=False)).any(axis=1)]
-
-    if start_date is None:
-        start_date = query.first_day()
-
-    if end_date is None:
-        end_date = query.last_day()
 
     return dcc.send_data_frame(df.to_csv, f"explorer_{start_date}_to_{end_date}.csv", index=False)

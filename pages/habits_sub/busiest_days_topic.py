@@ -24,7 +24,7 @@ def busiest_days_layout():
                     initial_visible_month=first_day,
                     end_date=last_day
                 ),
-            ], md=4),
+            ], md=4), 
             dbc.Col([
                 html.H6("Show By:", className="content"),
                 dcc.Dropdown(id='dropdown_busiest_days',
@@ -80,10 +80,5 @@ def download_busiest_days_csv(_, limit, start_date, end_date, chosen):
         lower_range=start_date,
         upper_range=end_date,
     )
-    if start_date is None:
-        start_date = query.first_day()
-
-    if end_date is None:
-        end_date = query.last_day()
 
     return dcc.send_data_frame(df.to_csv, f"busiest_days_{start_date}_to_{end_date}.csv", index=False)

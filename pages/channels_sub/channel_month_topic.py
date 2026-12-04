@@ -56,10 +56,4 @@ def update_table(start_date, end_date):
 def download_channel_month_csv(_, start_date, end_date):
     df = query.most_watched_channel_per_month(lower_range=start_date, upper_range=end_date)
 
-    if start_date is None:
-        start_date = query.first_day()
-
-    if end_date is None:
-        end_date = query.last_day()
-
     return dcc.send_data_frame(df.to_csv, f"channel_month_{start_date}_to_{end_date}.csv", index=False)

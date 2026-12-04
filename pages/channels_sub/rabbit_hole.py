@@ -90,10 +90,4 @@ def update_timeline(start_date, end_date):
 def download_rabbit_hole_csv(_, start_date, end_date):
     df = query.longest_rabbit_hole(start_date, end_date)
 
-    if start_date is None:
-        start_date = query.first_day()
-
-    if end_date is None:
-        end_date = query.last_day()
-
     return dcc.send_data_frame(df.to_csv, f"longest_rabbit_hole_{start_date}_to_{end_date}.csv", index=False)

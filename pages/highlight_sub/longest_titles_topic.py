@@ -99,10 +99,4 @@ def download_longest_csv(_, rows, start_date, end_date, video_category, video_ty
     if search:
         df = df[df.astype(str).apply(lambda c: c.str.contains(search, case=False, regex=False)).any(axis=1)]
 
-    if start_date is None:
-        start_date = query.first_day()
-
-    if end_date is None:
-        end_date = query.last_day()
-
     return dcc.send_data_frame(df.to_csv, f"longest_titles_{start_date}_to_{end_date}.csv", index=False)
