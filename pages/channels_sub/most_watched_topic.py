@@ -60,6 +60,6 @@ def update_table(value, start_date, end_date):
     prevent_initial_call=True,
 )
 def download_most_watched_channels_csv(_, value, start_date, end_date):
-    df = query.the_most_watched_channel(limit=value, lower_range=start_date, upper_range=end_date)
+    df = query.most_watched_channel_alternative(limit=value, lower_range=start_date, upper_range=end_date)
 
     return dcc.send_data_frame(df.to_csv, f"most_watched_channels_{start_date}_to_{end_date}.csv", index=False)

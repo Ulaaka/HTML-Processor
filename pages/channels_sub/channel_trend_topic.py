@@ -79,6 +79,6 @@ def download_channel_trend_csv(_, limit, video_category, video_type, year):
     video_type = None if video_type == 'All' else video_type.lower()
     year = None if year == 'All' else year
 
-    df =query.channel_trend(limit=limit, year=year, video_category=video_category, video_type=video_type)
+    result =query.channel_trend(limit=limit, year=year, video_category=video_category, video_type=video_type)
 
-    return dcc.send_data_frame(df.to_csv, f"channel_trend_{year}.csv", index=False)
+    return dcc.send_data_frame(result[0].to_csv, f"channel_trend_{year}.csv", index=False)
