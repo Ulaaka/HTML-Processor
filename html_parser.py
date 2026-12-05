@@ -169,4 +169,3 @@ class HTML_Parser:
         chunk = str(self.soup)[: size]
         with open(os.path.join("data_folder", "watch-history.html"), "w", encoding="utf-8") as f:
             f.write(chunk)
-

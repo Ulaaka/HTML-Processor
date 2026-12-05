@@ -1,7 +1,7 @@
 import dash_bootstrap_components as dbc
 from queries.query_connection import query
 from dash import html, dcc, callback, Output, Input, State
-from visual_functions import hbar, table, tree_map
+from visual_functions import hbar, table, tree_map, pareto_chart
 
 def most_watched_layout():
     first_day = query.first_day()
@@ -27,6 +27,8 @@ def most_watched_layout():
         html.Br(),
         dcc.Graph(id='most_watched_channels'),
         html.Br(),
+        dcc.Graph(id='most_watched_pareto'),
+        html.Br(),
         dbc.Row([
             dbc.Col(html.Button("Download CSV", id="download_most_watched_channels_btn"), md=2, className="ms-auto text-end"),
         ]),
@@ -36,17 +38,19 @@ def most_watched_layout():
 
 @callback(
     Output("most_watched_channels", "figure"),
+    Output("most_watched_pareto", "figure"),
     Output("most_watched_channels_table", "children"),
     Input('slider_most_watched_channels', "value"),
     Input('data_range_most_watched_channels', 'start_date'),
     Input('data_range_most_watched_channels', 'end_date')
 )
 def update_table(value, start_date, end_date):
-    df = query.most_watched_channel_alternative(limit=value, lower_range=start_date, upper_range=end_date)
-    fig = tree_map(df, constant='Channels', layer_list=['Channel Name', 'Type'], value='Total Watch', color='Total Watch')
+    df_tree_map = query.most_watched_channel_alternative(limit=value, lower_range=start_date, upper_range=end_date)
 
-    #return hbar(df, x="Total Watch", y="Channel Name").update_layout(height=420), [dbc.AccordionItem(table(table_df=df, url="URL"), title="Show data")]
-    return fig, [dbc.AccordionItem(table(table_df=df, url="URL"), title="Show data")]
+    df_pareto = query.the_most_watched_channel_pareto(limit=value, lower_range=start_date, upper_range=end_date)
+    fig_tree_map = tree_map(df_tree_map, constant='Channels', layer_list=['Channel Name', 'Type'], value='Total Watch', color='Total Watch')
+    fig_pareto = pareto_chart(df_pareto, x_axis='Channel Name', y_axis_bar='Total Watch', y_axis_line="cum_pct")
+    return fig_tree_map, fig_pareto, [dbc.AccordionItem(table(table_df=df_tree_map, url="URL"), title="Show data")]
 @callback(
     Output("download_most_watched_channels", "data"),
     Input("download_most_watched_channels_btn", "n_clicks"),

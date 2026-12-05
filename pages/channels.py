@@ -6,6 +6,7 @@ from .channels_sub.most_watched_topic import most_watched_layout
 from .channels_sub.channel_month_topic import channel_month_layout
 from .channels_sub.rabbit_hole import rabbit_hole_layout
 from .channels_sub.forgotten_favorites_topic import forgotten_favorites_layout
+from.channels_sub.channel_trend_topic import channel_trend_layout
 """
 Commenting needs to done within this week, and latest month of channels section is missing, so either replace it or finish this.
 Most of the insights use the same type of graph, so user interesting charts and add a feature to filter the types
@@ -24,6 +25,8 @@ def description(topic=None):
     elif topic == "rabbit_hole":
         return ""
     elif topic == "forgotten_favorites":
+        return ""
+    elif topic == "channel_trend":
         return ""
 
     return "Here is general info about the topics on this page"
@@ -48,6 +51,8 @@ def layout(topic=None, **other_unknown_query_strings):
         topic_card =  rabbit_hole_layout()
     elif topic == "forgotten_favorites":
         topic_card =  forgotten_favorites_layout()
+    elif topic == "channel_trend":
+        topic_card = channel_trend_layout()
     else:
         topic_card= ""
 

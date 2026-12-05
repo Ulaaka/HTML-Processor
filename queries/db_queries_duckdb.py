@@ -26,6 +26,8 @@ class QueryProcessorDuck:
             3: [7, 8, 9],
             4: [10, 11, 12]
         }
+        self.month_order = ['January', 'February', 'March', 'April', 'May', 'June',
+                    'July', 'August', 'September', 'October', 'November', 'December']
 
     def insert_history(self, history_list):
         """
@@ -62,7 +64,7 @@ class QueryProcessorDuck:
 
         return time_query, params
 
-    def the_most_watched_channel(self, limit = 20, lower_range = None, upper_range = None):
+    def the_most_watched_channel_pareto(self, limit = 20, lower_range = None, upper_range = None):
         """
         Finds the most watched channels
         """
@@ -72,6 +74,8 @@ class QueryProcessorDuck:
         df = df.groupby(['channel_name', 'channel_url'], as_index = False).size()\
                 .rename(columns = {'channel_name' : 'Channel Name', 'channel_url' : "URL", 'size' : 'Total Watch'})\
                 .sort_values('Total Watch', ascending = False)
+
+        df['cum_pct'] = df['Total Watch'].cumsum() / df['Total Watch'].sum() * 100
 
         df.index = np.arange(1, len(df) + 1)
         return df.reset_index().head(limit)
@@ -884,11 +888,10 @@ class QueryProcessorDuck:
         return df.reset_index().head(video_limit)
 
     def calendar_heatmap(self, year, month, video_category = None, video_type = None):
+        """
+        Heatmap query that can be used for year and month selection
+        """
 
-        month_order = [
-            'January', 'February', 'March', 'April', 'May', 'June', 
-            'July', 'August', 'September', 'October', 'November', 'December'
-        ]
         day_order = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 
         df = self.table.copy()
@@ -902,7 +905,7 @@ class QueryProcessorDuck:
 
         if df.empty:
             return pd.DataFrame(0, index=pd.CategoricalIndex(day_order, categories=day_order, ordered=True),
-                columns=pd.CategoricalIndex(month_order, categories=month_order, ordered=True)
+                columns=pd.CategoricalIndex(self.month_order, categories=self.month_order, ordered=True)
             )
 
         df['Date'] = df['time_stamp'].dt.normalize()
@@ -927,6 +930,29 @@ class QueryProcessorDuck:
         )
 
         return pivot_df
+
+    def calendar_heatmap_generic(self, year, video_category = None, video_type = None):
+
+        df = self.table.copy()
+
+        if year:
+            df = df[(df['time_stamp'].dt.year == year)]
+
+        if video_category:
+            df = df[df['video_category'] == video_category]
+
+        if video_type:
+            df = df[df['video_type'] == video_type]
+
+        df['Date'] = df['time_stamp'].dt.normalize()
+
+        df = df.groupby('Date').size()
+
+        dates = pd.date_range(start=df.index.min(), end=df.index.max())
+
+        df = df.reindex(dates, fill_value=0).rename_axis('Date').reset_index(name='Total Count')
+
+        return df
 
     def all_months(self, year):
         df = self.table.copy()
@@ -962,3 +988,27 @@ class QueryProcessorDuck:
 
         return result.reset_index(), top_5, len(result), minutes, first_video_stamp
 
+    def channel_trend(self, limit=20, year=None, video_type=None, video_category=None):
+        THRESHOLD = 6
+
+        df = self.table.copy()
+        df = df.assign(Year=df['time_stamp'].dt.year, Month=pd.Categorical(df['time_stamp'].dt.month_name(), categories=self.month_order, ordered=True))
+
+        df = df[df['Year'] == year] if year else df
+        df = df[df["video_type"] == video_type] if video_type else df
+        df = df[df["video_category"] == video_category] if video_category else df
+
+        month_or_year = "Month" if year else "Year"
+
+        df = df.groupby([month_or_year, "channel_name", "channel_url"], as_index=False, observed=True).size()
+        df["Rank"] = df.groupby(month_or_year, observed=True)["size"].rank(method="first", ascending=False).astype(int)
+        df = df.rename(columns={"channel_name": "Channel Name", "channel_url": "Channel URL", "size": "Count"})
+
+        df = df[df["Rank"] <= limit]
+
+        threshold = df[month_or_year].nunique() * THRESHOLD // 10
+        periods_in_top = df.groupby("Channel Name", observed=True)[month_or_year].nunique()
+        channels_top = periods_in_top[periods_in_top >= threshold].index.tolist()
+
+        df = df.sort_values([month_or_year, "Rank"]).reset_index(drop=True)
+        return df, channels_top

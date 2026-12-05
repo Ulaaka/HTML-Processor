@@ -5,7 +5,8 @@ path_pagename_map_channels = {
     "/channels/most_watched": "Most Watched",
     "/channels/channel_month": "Channel of the Month",
     "/channels/rabbit_hole": "Rabbit Hole",
-    "/channels/forgotten_favorites": "Forgotten Favorites"
+    "/channels/forgotten_favorites": "Forgotten Favorites",
+    "/channels/channel_trend": "Channels Trend"
 }
 
 def sidebar_channels(current_path):

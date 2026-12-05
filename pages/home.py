@@ -1,6 +1,5 @@
 import dash
 from dash import html, dcc, dash_table, Input, Output, callback
-
 from queries.query_connection import query
 from visual_functions import TABLE_STYLE, table
 
@@ -29,14 +28,15 @@ layout = html.Div([
     ),
     html.Br(),
     html.Br(),
-    dash_table.DataTable(id="table_home", **TABLE_STYLE),
+    dash_table.DataTable(id="table_home", **TABLE_STYLE)
 ])
 
 
 @callback(
     Output("table_home", "data"),
     Output("table_home", "columns"),
-    Input("search_home", "value"),
+    Input("search_home", "value")
+
 )
 def update_home_table(search):
     url_list = ['Video URL', 'Channel URL']

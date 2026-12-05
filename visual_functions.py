@@ -6,9 +6,11 @@ import plotly.graph_objects as go
 from dash import dash_table
 import dash_mantine_components as dmc
 import dash_bootstrap_components as dbc
+from plotly.subplots import make_subplots
 
 from dash import html
 import numpy as np
+
 # ---- Table ----
 TABLE_STYLE = dict(
     page_size=10, 
@@ -25,6 +27,8 @@ TIMELINE_CENTRE = {
     "position": "absolute", "left": "50%", "top": 0, "bottom": 0,
     "width": "2px", "background": "#dee2e6", "transform": "translateX(-50%)",
     }
+
+MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
 def timeline_format(iteration):
     on_left = iteration % 2 == 0
@@ -111,7 +115,6 @@ def timestamp_formatter(mins):
         remain = mins - (hours * 60)
         return f"{hours} H {remain} M"
 
-
 def table(table_df, url=None, accordion = True, search = None):
     table_df = table_df.copy()
 
@@ -164,12 +167,13 @@ def clock(df):
         radialaxis=dict(showticklabels=False, gridcolor="#e9ecef")))
     return fig
 
-def bar_graph(graph_df, chosen, x_axis, y_axis, hover, title = None):
+def bar_graph(graph_df, chosen, x_axis, y_axis, hover, generic = True, title = None):
     title = "" if title is None else title
 
     if not isinstance(hover, list):
         hover = [hover]
 
+    order = x_axis if generic else y_axis
 
     figure = px.bar(
         graph_df,
@@ -179,6 +183,7 @@ def bar_graph(graph_df, chosen, x_axis, y_axis, hover, title = None):
         title=title,
         barmode='stack',
         hover_data=hover,
+        category_orders={x_axis: sorted(graph_df[order].unique())}
     )
     figure.update_xaxes(type='category')
 
@@ -206,14 +211,6 @@ def pie_graph(graph_df, value_col, name_col):
     figure = px.pie(graph_df, values=value_col, names=name_col, hole=.3)
     if graph_df.empty:
         figure = figure.add_annotation(text="No data for the selected filters", showarrow=False)
-    return figure
-
-def heatmap_graph(graph_df, x_label = "Week Number", y_label = "Week Day"):
-    figure = px.imshow(
-        graph_df,
-        labels=dict(x=x_label, y=y_label, color_continuous_scale="Greens")
-    )
-
     return figure
 
 
@@ -254,6 +251,161 @@ def tree_map(df, constant, layer_list, value, color, hover_value = None):
                     color_continuous_scale='RdBu',
                     color_continuous_midpoint=np.average(df[color], weights=df[value]))
     fig.update_layout(margin = dict(t=50, l=25, r=25, b=25))
+    return fig
+
+
+
+def week_and_day(d):
+    """Column (weeks since the Monday on or before Jan 1) and row (0 = Monday)."""
+    jan1 = pd.Timestamp(d.year, 1, 1)
+    return (d - jan1 + pd.Timedelta(days=jan1.weekday())).days // 7, d.weekday()
+
+
+def make_calendar_heatmap(df, date, value, colorscale="Blues", zmid=None):
+    """
+    sourced from: https://plotly.com/blog/calendar-heatmap-guide/
+    """
+
+    VERTICAL_SPACE_DEFAULT = 0.04
+    HEIGHT_DEFAULT = 180
+
+    s = df.set_index(pd.to_datetime(df[date]))[value]
+    years = sorted(s.index.year.unique())
+
+    fig = make_subplots(
+        rows=len(years),
+        cols=1,
+        vertical_spacing=min(VERTICAL_SPACE_DEFAULT, 0.15 / len(years))
+    )
+
+    for i, year in enumerate(years, start=1):
+        days = pd.date_range(f"{year}-01-01", f"{year}-12-31")
+        x, y = np.array([week_and_day(d) for d in days]).T
+
+        fig.add_trace(go.Heatmap(
+            x=x, y=y, z=np.zeros(len(days)),
+            colorscale=[[0, "#e3e2dc"], [1, "#e3e2dc"]],
+            showscale=False, xgap=2, ygap=2, hoverinfo="skip"
+        ), i, 1)
+
+        fig.add_trace(go.Heatmap(
+            x=x, y=y, z=s.reindex(days),
+            coloraxis="coloraxis", xgap=2, ygap=2,
+            customdata=days.strftime("%b %d, %Y"),
+            hoverongaps=False,
+            hovertemplate="%{customdata}: %{z}<extra></extra>"
+        ), i, 1)
+
+        fig.update_xaxes(
+            tickvals=[week_and_day(pd.Timestamp(year, m, 15))[0]
+                      for m in range(1, 13)],
+            ticktext=MONTHS,
+            side="top",
+            showgrid=False,
+            zeroline=False,
+            row=i, col=1
+        )
+
+        fig.update_yaxes(
+            tickvals=[0, 2, 4, 6],
+            ticktext=["Mon", "Wed", "Fri", "Sun"],
+            autorange="reversed",
+            title_text=str(year),
+            showgrid=False,
+            zeroline=False,
+            row=i, col=1
+        )
+
+    fig.update_layout(
+        coloraxis=dict(colorscale=colorscale, cmid=zmid),
+        plot_bgcolor="white",
+        height=max(HEIGHT_DEFAULT, 145 * len(years) + 50),
+        autosize=True,
+        margin=dict(l=55, r=20, t=40, b=20)
+    )
+
+    return fig
+
+def heatmap_graph(graph_df, x_label = "Week Number", y_label = "Week Day"):
+    """
+    Heatmap that can be used for year and month selection
+    """
+    figure = px.imshow(
+        graph_df,
+        labels=dict(x=x_label, y=y_label, color_continuous_scale="Greens")
+    )
+    return figure
+
+def pareto_chart(df, x_axis, y_axis_bar, y_axis_line):
+    fig = go.Figure()
+    fig.add_trace(
+        go.Bar(
+            x=df[x_axis],
+            y=df[y_axis_bar],
+            name=y_axis_bar,
+            yaxis="y1",
+        )
+    )
+    fig.add_trace(
+        go.Scatter(
+            x=df[x_axis],
+            y=df[y_axis_line],
+            name="Cumulative %",
+            mode="lines+markers",
+            yaxis="y2",
+        )
+    )
+
+    fig.update_layout(
+        xaxis=dict(title=x_axis),
+        yaxis=dict(title=y_axis_bar, rangemode="tozero"),
+        yaxis2=dict(
+            title="Cumulative %",
+            overlaying="y",
+            side="right",
+            range=[0, 105],
+        ),
+        hovermode="x unified",
+        margin = dict(t=25, l=50, r=50, b=25)
+
+    )
+
+    return fig
+
+def bump_graph(df, x, entity, rank, top_n=10, highlight=(), spline=True):
+    """
+    sourced from: https://plotly.com/blog/bump-chart-guide/?utm_source=chatgpt.com
+    """
+    palette = [
+        "#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#6250d6",
+        "#e0316b", "#0097a7", "#8d6e63", "#3949ab", "#c0ca33",
+    ]
+    unique_highlight = list(dict.fromkeys(highlight))
+    colors = {e: palette[i % len(palette)] for i, e in enumerate(unique_highlight)}
+    present = set(df[x].dropna())
+    if isinstance(df[x].dtype, pd.CategoricalDtype):
+        xs = [v for v in df[x].cat.categories if v in present]
+    else:
+        xs = sorted(present)
+    df = df.assign(**{x: df[x].astype(object)})
+    shown = df.loc[df[rank] <= top_n, entity].unique()
+    fig = go.Figure()
+    for e in sorted(shown, key=lambda e: e in colors):
+        r = df[df[entity] == e].set_index(x)[rank].reindex(xs)
+        r = r.where(r <= top_n)
+        c = colors.get(e, "#c3c2bc")
+        fig.add_trace(go.Scatter(
+            x=xs, y=r, name=e, mode="lines+markers", connectgaps=False,
+            line=dict(color=c, width=4 if e in colors else 2, shape="spline" if spline else "linear"),
+            marker=dict(color=c, size=10 if e in colors else 6),
+        ))
+        for i, side, shift in ((0, "right", -10), (-1, "left", 10)):
+            if pd.notna(r.iloc[i]):
+                fig.add_annotation(x=xs[i], y=r.iloc[i], text=e, xanchor=side, xshift=shift,
+                                   showarrow=False, font=dict(color=c if e in colors else "#52514e"))
+    fig.update_yaxes(range=[top_n + 0.7, 0.7], visible=False)
+    fig.update_xaxes(tickvals=xs, showgrid=False)
+    fig.update_layout(showlegend=False, plot_bgcolor="white", margin=dict(l=40, r=40, t=40, b=40))
     return fig
 
 def filter_data(table_df, search):

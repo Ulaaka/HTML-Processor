@@ -59,7 +59,7 @@ def update_graph(limit, start_date, end_date, chosen):
         lower_range=start_date,
         upper_range=end_date,
     )
-    figure = bar_graph(df, chosen, x_axis='Week' , y_axis='Sub Count', hover='Total Count')
+    figure = bar_graph(df, chosen, x_axis='Week' , y_axis='Sub Count', hover='Total Count', generic=False)
 
     return figure, [dbc.AccordionItem(table(table_df=df), title="Show Table")]
 
