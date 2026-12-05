@@ -23,6 +23,13 @@ def interests_layout():
                     end_date=last_day
                 ),
             ], md=4),
+            dbc.Col([
+                html.H6("Video Type:", className="content"),
+                dcc.Dropdown(id='dropdown_interest_type',
+                        options=['All', 'Video', 'Reel', 'Unavailable'],
+                        value='All', clearable=False
+                ),
+            ], md=4)
         ]),
         html.Br(),
         dcc.Graph(id='category_count_graph'),
@@ -39,11 +46,12 @@ def interests_layout():
     Output("category_count_table", "children"),
     Input('slider_category_count', "value"),
     Input('data_range_category_count', 'start_date'),
-    Input('data_range_category_count', 'end_date')
+    Input('data_range_category_count', 'end_date'),
+    Input('dropdown_interest_type', 'value')
 )
-def update_table(value, start_date, end_date):
-    df = query.interest_analysis(limit=value, lower_range=start_date, upper_range=end_date)
-    #figure = hbar(df, x='Total Count', y="Category").update_layout(height=420)
+def update_table(value, start_date, end_date, video_type):
+    video_type = None if video_type == "All" else video_type.lower()
+    df = query.interest_analysis(limit=value, video_type=video_type, lower_range=start_date, upper_range=end_date)
 
     figure = pie_graph(graph_df=df, value_col=df['Total Count'], name_col=df['Category'])
 
@@ -55,9 +63,11 @@ def update_table(value, start_date, end_date):
     State('slider_category_count', "value"),
     State('data_range_category_count', 'start_date'),
     State('data_range_category_count', 'end_date'),
+    State('dropdown_interest_type', 'value'),
     prevent_initial_call=True,
 )
-def download_category_count_csv(_, value, start_date, end_date):
+def download_category_count_csv(_, value, start_date, end_date, video_type):
+    video_type = None if video_type == "All" else video_type.lower()
     df = query.interest_analysis(limit=value, lower_range=start_date, upper_range=end_date)
 
     return dcc.send_data_frame(df.to_csv, f"category_count_{start_date}_to_{end_date}.csv", index=False)

@@ -37,7 +37,7 @@ def favorite_words_layout():
                         options=['All', 'Video', 'Reel', 'Unavailable'],
                         value='All', clearable=False
                 ),
-            ], md=4),
+            ], md=4)
         ]),
         html.Br(),
         dcc.Graph(id='most_repeated_words_graph'),
