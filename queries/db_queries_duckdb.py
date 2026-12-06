@@ -592,7 +592,6 @@ class QueryProcessorDuck:
         return result
 
     def interest_analysis(self, limit = 20, video_type=None, lower_range = None, upper_range = None):
-
         """
         Find the most common interests given time duration
         """
@@ -611,6 +610,10 @@ class QueryProcessorDuck:
     def number_of_unique_channels_watched_month(self, year_choice=None, month_choice=None):
         """
         Finds the number of unique channels within the given time
+        :param year_choice: If given, defines the year the dataframe should be filtered to
+        :param month_choice: If given, defines the month the dataframe should be filtered to
+        if both params are not given, the result should include for all months found in the watch history
+        :return df: Filtered dataframe to the given args
         """
         last_day = self.last_day()
         year_choice = last_day.strftime('%Y')
@@ -623,8 +626,12 @@ class QueryProcessorDuck:
     def most_watched_week(self, category_or_type, limit = 20, lower_range=None, upper_range=None):
         """
         Finds start and end of the week where the user watched the most (depending on video type)
+        :param lower_range: If given, defines the lower range of dates to consider
+        :param lower_range: If given, defines the upper range of dates to consider
+        :param category_or_type: Defines whether to show the graph in terms of category or type
+        :param limit: Defines number of busiest weeks to show
+        :return df: Filtered dataframe to the given args
         """
-
         chosen = "video_category" if category_or_type == "Category" else "video_type"
 
         df = self.date_range_handler(lower_range, upper_range, as_dataframe=True)
@@ -656,7 +663,12 @@ class QueryProcessorDuck:
 
     def time_of_the_day(self, lower_range=None, upper_range=None, video_type=None, video_category = None):
         """
-        Total count for each of the hour
+        Finds total count of videos for each of the hour adjusted to the args
+        :param lower_range: If given, defines the lower range of dates to consider
+        :param lower_range: If given, defines the upper range of dates to consider
+        :param video_type: If given, filters the dataframe set to the given video type (reel, video, unavailable)
+        :param video_category: If given, filters the dataframe set to the given video category (Music, Blogs etc)
+        :return df: Filtered dataframe to the given args
         """
 
         df = self.date_range_handler(lower_range, upper_range, as_dataframe=True)
@@ -671,8 +683,13 @@ class QueryProcessorDuck:
         return result
 
     def weekday_vs_weekend(self, category_or_type, lower_range=None, upper_range=None):
-        # average number of videos, reels, category, can find top categories of each
-
+        """
+        Finds the average number of videos watched for weekend and weekdays
+        :param category_or_type: Defines whether to show the graph in terms of category or type
+        :param lower_range: If given, defines the lower range of dates to consider
+        :param lower_range: If given, defines the upper range of dates to consider
+        :return df: Filtered dataframe to the given args
+        """
         time_query , params  = self.date_range_handler(lower_range, upper_range, as_dataframe=False)
 
         chosen = 'video_category' if category_or_type == 'Category' else 'video_type'
@@ -709,6 +726,13 @@ class QueryProcessorDuck:
         pass
 
     def streak_analysis(self, limit = 20, lower_range=None, upper_range=None):
+        """
+        Finds the longest streaks over given data range
+        :param limit: Defines total number of longest streaks to show
+        :param lower_range: If given, defines the lower range of dates to consider
+        :param lower_range: If given, defines the upper range of dates to consider
+        :return df: Filtered dataframe to the given args
+        """
 
         time_query , params = self.date_range_handler(lower_range, upper_range, as_dataframe=False)
 
@@ -732,8 +756,7 @@ class QueryProcessorDuck:
         """
 
         df = self.con.execute(sql, params).df().rename(columns = {'streak_start' : 'Start', 'streak_end' : 'End', 'streak' : 'Total Days'})
-        df.index = np.arange(1, len(df) + 1)
-        return df.reset_index().head(limit)
+        return self.add_index_col(df=df, video_limit=limit)
 
     def video_length_preference(self, video_category = None, lower_range=None, upper_range=None):
         df = self.date_range_handler(lower_range, upper_range, as_dataframe=True)
@@ -748,6 +771,11 @@ class QueryProcessorDuck:
         return df
 
     def video_length_trend_over_month(self, video_category = None):
+        """
+        Finds video type trend (video, reel, unavailable) over the entire history (in months)
+        :param video_category: If given, filters the dataframe to that video category (Music, Blogs etc)
+        :return df: Filtered dataframe to the given args
+        """
 
         sql_category = ""
         params = []
@@ -772,6 +800,12 @@ class QueryProcessorDuck:
         return pivoted.fillna(0)
 
     def unavailable_videos(self, lower_range=None, upper_range=None):
+        """
+        Finds the first or last number of videos videos watched
+        :param lower_range: Lower range of dates
+        :param upper_range: Upper range of dates
+        :return df: Filtered dataframe to the given args
+        """
 
         df = self.date_range_handler(lower_range, upper_range, as_dataframe=True)
 
@@ -779,13 +813,16 @@ class QueryProcessorDuck:
                 .rename(columns = {'video_name' : 'Name',  'video_type' : 'Type', 'channel_name' : 'Channel Name', 'channel_url' : 'Channel URL', 'time_stamp' : 'Timestamp'})\
                 .sort_values('Timestamp', ascending = False)
 
-        df.index = np.arange(1, len(df) + 1)
-
-        return df.reset_index()
+        return self.add_index_col(df=df)
 
     def first_last_videos_ever_watched(self, video_limit=20, video_category = None, video_type = None, first_or_last = True):
         """
-        Finds the first ever video watched
+        Finds the first or last number of videos videos watched
+        :param video_limit: Defines total number of videos to show
+        :param video_category: If given, filters the dataframe to that video category (Music, Blogs etc)
+        :param video_type:  If given, filters the dataframe to that video type (reel, video, unavailable)
+        :param first_or_last: Defines whether to find first or last videos (If true, find first, else, last)
+        :return df: Filtered dataframe to the given args
         """
 
         df = self.table.copy()
@@ -799,15 +836,16 @@ class QueryProcessorDuck:
         df = df.sort_values("time_stamp", ascending = first_or_last)[['video_name', 'video_url', 'video_type', 'video_category', 'time_stamp']]\
                 .rename(columns = {'video_name' : 'Name', 'video_url' : 'URL', 'video_type' : 'Type', 'video_category' : 'Category', 'time_stamp' : 'Timestamp'})
 
-        df.index = np.arange(1, len(df) + 1)
-
-        return df.reset_index().head(video_limit)
+        return self.add_index_col(df=df, video_limit=video_limit)
 
     def the_longest_untouched_channel(self, limit = 20, lower_range=None, upper_range=None):
         """
         Needs to have a neglect score where the user can discover channels they used to watch long before
-
         Calculation: number of days since the last video was watched * the total number videos watched by a channel
+        :param video_limit: Defines total number of longest unwatched channels to show
+        :param lower_range: If given, defines the lower range of dates to consider
+        :param upper_range:  If given, defines the upper range of dates to consider
+        :return df: Filtered dataframe to the given args
         """
 
         time_query , params = self.date_range_handler(lower_range, upper_range, as_dataframe=False)
@@ -835,14 +873,39 @@ class QueryProcessorDuck:
 
         df = self.con.execute(sql, params).df()\
             .rename(columns = {'channel_name': 'Channel Name', 'channel_url' : 'URL', 'total_count' : 'Total Watch', 'days_since_last' : 'Since Last Watched', 'neglect_score' : 'Neglect Score'})
+
+        return self.add_index_col(df=df, video_limit=limit)
+
+    def add_index_col(self, df, video_limit=None):
+        """
+        Adds index column to a dataframe to show it in the tables
+        :param df: Dataframe to modify
+        :param video_limit: If given, limits number of videos to return
+        :return df: Dataframe adjusted to the given args
+        """
         df.index = np.arange(1, len(df) + 1)
-        return df.reset_index().head(limit)
+        if video_limit:
+            df.reset_index().head(video_limit)
+        return df.reset_index()
 
     def random_date(self):
+        """
+        Selects random date from known dates in the watch history (used as a helper function for random day discovery page and its accompanies by random_day_discovery)
+        :returns string:  String of random date
+        """
+
         self.con.execute("SELECT DISTINCT DATE(time_stamp) FROM watch_history ORDER BY random() LIMIT 1")
         return str(self.con.fetchone()[0])
 
-    def random_day_discovery(self, category_or_type, date):
+    def random_day_discovery(self, category_or_type, random_date):
+        """
+        Finds the itinerary of videos for randomly selected date
+        :param category_or_type: Defines whether to show the graph in terms of video types or video categories
+        :param random_date: Defines randomly selected date (it set before calling this func in the respective page)
+        :return df: Filtered dataframe to the given args (to be used for the table)
+        :return pivot: Filtered dataframe to the given args (to be used for the graph)
+        """
+
         sql = """
             SELECT video_name, video_url, video_type, video_category, time_stamp, channel_url, channel_name
             FROM watch_history
@@ -850,13 +913,12 @@ class QueryProcessorDuck:
             AND time_stamp <  CAST(? AS DATE) + INTERVAL 1 DAY
             ORDER BY time_stamp ASC
         """
-        df = self.con.execute(sql, (date, date)).df()\
+        df = self.con.execute(sql, (random_date, random_date)).df()\
             .rename(columns = {'video_url' : 'Video URL', 'video_name' : 'Name',
                                 'video_type' : 'Type', 'channel_url' : 'Channel URL',
                                 'channel_name' : 'Channel Name', 'time_stamp' : 'Timestamp',
                                 'video_category' : 'Category'}
                     )
-
 
         pivoted = (
             pd.crosstab(df['Timestamp'].dt.hour, df[category_or_type])
@@ -864,12 +926,17 @@ class QueryProcessorDuck:
             .rename_axis('Hour')
         )
 
-        df.index = np.arange(1, len(df) + 1)
-        return df.reset_index(), pivoted
+        return self.add_index_col(df=df), pivoted
 
     def the_longest_titled_video(self, video_limit=20, video_category = None, video_type=None, lower_range = None, upper_range = None):
         """
         Finds the longest titles video
+        :param video_limit: Defines total number of longest titles videos to show
+        :param video_category: If given, filters the dataframe to that video category (Music, Blogs etc)
+        :param video_type:  If given, filters the dataframe to that video type (reel, video, unavailable)
+        :param lower_range: If given, defines the lower range of dates to consider
+        :param upper_range:  If given, defines the upper range of dates to consider
+        :return df: Filtered dataframe to the given args
         """
 
         df = self.date_range_handler(lower_range, upper_range, as_dataframe=True)
@@ -884,12 +951,16 @@ class QueryProcessorDuck:
                 .sort_values('length_video', ascending = False)\
                 .rename(columns = {'video_name' : 'Name', 'video_url' : 'URL', 'length_video' : 'Title Length', 'time_stamp' : 'Timestamp'})
 
-        df.index = np.arange(1, len(df) + 1)
-        return df.reset_index().head(video_limit)
+        return self.add_index_col(df=df, video_limit=video_limit)
 
     def calendar_heatmap(self, year, month, video_category = None, video_type = None):
         """
-        Heatmap query that can be used for year and month selection
+        Heatmap query that can be used for year and also month selection
+        :param year: Filters the dataframe to that year
+        :param month: Filters the dataframe to that month
+        :param video_category: If given, filters the dataframe to that video category (Music, Blogs etc)
+        :param video_type:  If given, filters the dataframe to that video type (reel, video, unavailable)
+        :return df: Filtered dataframe to the given args
         """
 
         day_order = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
@@ -932,6 +1003,13 @@ class QueryProcessorDuck:
         return pivot_df
 
     def calendar_heatmap_generic(self, year, video_category = None, video_type = None):
+        """
+        Finds totals number of videos watched for each day recorded in the given year
+        :param year: Filters the dataframe to that year
+        :param video_category: If given, filters the dataframe to that video category (Music, Blogs etc)
+        :param video_type:  If given, filters the dataframe to that video type (reel, video, unavailable)
+        :return df: Filtered dataframe to the given args
+        """
 
         df = self.table.copy()
 
@@ -964,11 +1042,24 @@ class QueryProcessorDuck:
         return df['month_name'].to_list()
 
     def longest_rabbit_hole(self, lower_range=None, upper_range=None):
+        """
+        Finds the longest uninterrupted watching session (the break is no more than 20  = THRESHOLD)
+        :param lower_range: Lower range of dates
+        :param upper_range: Upper range of dates
+        :return result: Dataframe containing number of videos and their correlating info (Video Name, Video Category, Video URL, Channel Name, Channel URL) within that session
+        :return top_5: Top channels which were watched the most during the session
+        :return len(result): Total number of videos during the session
+        :return minutes: Total minutes found as a difference between Last video timestamp vs First video timestamp
+        :return first_video_stamp: Timestamp of the first video of the session
+        """
+
+        THRESHOLD = 20
+
         df = self.date_range_handler(lower_range, upper_range, as_dataframe=True)
         df = df.sort_values("time_stamp", ascending=True)
 
         df["diff_mins"] = (df["time_stamp"].diff().dt.total_seconds() / 60).fillna(0)
-        df["group"] = (df["diff_mins"] > 20).cumsum()
+        df["group"] = (df["diff_mins"] > THRESHOLD).cumsum()
 
         result = df[df["group"] == df["group"].value_counts().idxmax()].drop(columns = ['diff_mins', 'group', 'historyID']).sort_values("time_stamp", ascending=True)
         result = result.rename(columns = {'video_url' : 'Video URL', 'video_name' : 'Name',
@@ -989,7 +1080,20 @@ class QueryProcessorDuck:
         return result.reset_index(), top_5, len(result), minutes, first_video_stamp
 
     def channel_trend(self, limit=20, year=None, video_type=None, video_category=None):
-        THRESHOLD = 6
+        """
+        Finds channel trend over the selected year (split into months) or the whole time (years)
+
+        THRESHOLD defines in the top given channels, how many times does the channel have to appear to show it as highlighted.
+        Basically, what number should justify that channel to be highlighted.
+
+        :param limit: Defines the number of top channels to show (Top 10, 20 etc)
+        :param year: If given, the result is in months, else, in distinct number of years found.
+        :param video_type: if given, filters the dataframe to video type (reel, video, unavailable)
+        :param video_category: if given, filters the dataframe to video category (Music, Blogs etc)
+        :return df, channels_top :  Filtered dataframe and a list of channels to be highlighted
+        """
+
+        THRESHOLD = 60
 
         df = self.table.copy()
         df = df.assign(Year=df['time_stamp'].dt.year, Month=pd.Categorical(df['time_stamp'].dt.month_name(), categories=self.month_order, ordered=True))
@@ -1006,7 +1110,7 @@ class QueryProcessorDuck:
 
         df = df[df["Rank"] <= limit]
 
-        threshold = df[month_or_year].nunique() * THRESHOLD // 10
+        threshold = df[month_or_year].nunique() * THRESHOLD // 100
         periods_in_top = df.groupby("Channel Name", observed=True)[month_or_year].nunique()
         channels_top = periods_in_top[periods_in_top >= threshold].index.tolist()
 
