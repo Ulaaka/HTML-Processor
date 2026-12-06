@@ -66,8 +66,12 @@ class QueryProcessorDuck:
 
     def the_most_watched_channel_pareto(self, limit = 20, lower_range = None, upper_range = None):
         """
-        Finds the most watched channels
+        Finds the most watched channel with the addition of pareto (showing how many percent of total watch do these channels represent)
+        :param lower_range: Defines the lower range of dates to consider
+        :param upper_range: Defines the upper range of dates to consider
+        :return df: Filtered dataframe to the given args with the addition of cumulative percentage
         """
+
 
         df = self.date_range_handler(lower_range, upper_range, as_dataframe=True)
 
@@ -81,13 +85,20 @@ class QueryProcessorDuck:
         return df.reset_index().head(limit)
 
     def distinct_categories(self):
+        """
+        Finds distinct categories found in watch history
+        """
+
         df = self.table.copy()
         result = df['video_category'].nunique()
         return result
 
     def most_watched_channel_alternative(self, limit = 20, lower_range = None, upper_range = None):
         """
-        Finds the most watched channels
+        Finds the most watched channel
+        :param lower_range: Defines the lower range of dates to consider
+        :param upper_range: Defines the upper range of dates to consider
+        :return df: Filtered dataframe to the given args
         """
 
         df = self.date_range_handler(lower_range, upper_range, as_dataframe=True)
@@ -96,10 +107,15 @@ class QueryProcessorDuck:
                 .rename(columns = {'channel_name' : 'Channel Name', 'channel_url' : "URL", 'video_type': 'Type', 'size' : 'Total Watch'})\
                 .sort_values('Total Watch', ascending = False)
 
-        df.index = np.arange(1, len(df) + 1)
-        return df.reset_index().head(limit)
+        return self.add_index_col(df=df, video_limit=limit)
 
     def most_watched_channel_per_month(self, lower_range = None, upper_range = None):
+        """
+        Finds the most watched channel for each month
+        :param lower_range: Defines the lower range of dates to consider
+        :param upper_range: Defines the upper range of dates to consider
+        :return df: Filtered dataframe to the given args
+        """
 
         time_query, params = self.date_range_handler(lower_range, upper_range, as_dataframe=False)
 
@@ -126,13 +142,19 @@ class QueryProcessorDuck:
 
         df =  self.con.execute(sql, params).df().rename(columns = {'month' : 'Year - Month', 'channel_name' : 'Channel Name', 'channel_url' : 'Channel URL' , 'total_watched' : 'Total Watch', 'category' : 'Category'})
 
-        df.index = np.arange(1, len(df) + 1)
-        return df.reset_index()
+        return self.add_index_col(df=df)
 
     def the_most_watched_videos(self, limit = 20, video_category = None, video_type =  None, lower_range = None, upper_range = None):
         """
         Finds the most watched videos
+        :param limit: Defines the number of most watched videos to show
+        :param video_category: If given, filters the dataframe to this exact video category (Music, Blogs etc)
+        :param video_type: If given, filters the dataframe to this exact video type (reel, video, unavailable)
+        :param lower_range: Defines the lower range of dates to consider
+        :param upper_range: Defines the upper range of dates to consider
+        :return df: Filtered dataframe to the given args
         """
+
         df = self.date_range_handler(lower_range, upper_range, as_dataframe=True)
 
 
@@ -147,11 +169,20 @@ class QueryProcessorDuck:
 
         df = df.groupby(default_group, as_index = False).size().sort_values("size", ascending = False).rename(columns = columns)
 
-        df.index = np.arange(1, len(df) + 1)
-        return df.reset_index().head(limit)
+        return self.add_index_col(df=df, video_limit=limit)
 
 
     def the_most_repeated_words(self, limit=20, video_category=None, video_type=None, lower_range=None, upper_range=None):
+        """
+        Finds the most used words
+        :param limit: Defines the number of most used words to show
+        :param video_category: If given, filters the dataframe to this exact video category (Music, Blogs etc)
+        :param video_type: If given, filters the dataframe to this exact video type (reel, video, unavailable)
+        :param lower_range: Defines the lower range of dates to consider
+        :param upper_range: Defines the upper range of dates to consider
+        :return df: Filtered dataframe to the given args
+        """
+
         df = self.date_range_handler(lower_range, upper_range, as_dataframe=True)
 
         if 'video_name' not in df.columns:
@@ -175,29 +206,18 @@ class QueryProcessorDuck:
 
         df = (df.groupby('video_name').size().reset_index(name='Total Count').sort_values('Total Count', ascending=False).rename(columns={'video_name': 'Word'}))
 
-        df.index = np.arange(1, len(df) + 1)
-        return df.reset_index().head(limit)
-
-
-    def return_by_name_combination(self, sentence, lower_range = None, upper_range = None):
-        """
-        Finds videos by the combination of words instead of full description
-        """
-        time_query, params = self.date_range_handler(lower_range, upper_range, as_dataframe=False)
-
-        words = sentence.split()
-
-        sql = f"SELECT DISTINCT video_name, video_url, time_stamp FROM watch_history WHERE {time_query}"  + " AND ".join(["video_name LIKE ?"] * len(words)) + ' ORDER BY time_stamp DESC'
-
-        params += [f"%{word}%" for word in words]
-
-        df = self.con.execute(sql, params).df().rename(columns = {'video_name' : 'Video Name', 'video_url' : 'URL', 'time_stamp' : 'Timestamp'})
-        return df
+        return self.add_index_col(df=df, video_limit=limit)
 
     def the_busiest_day(self, category_or_type, limit=20, lower_range=None, upper_range=None):
         """
         Finds the busiest days recorded (pandas version)
+        :param category_or_type: Defines whether to show the graph in terms of categories or video types
+        :param limit: Defines the number of latest days to show
+        :param lower_range: Defines the lower range of dates to consider
+        :param upper_range: Defines the upper range of dates to consider
+        :return df: Filtered dataframe to the given args
         """
+
         chosen = "video_category" if category_or_type == "Category" else "video_type"
 
         df = self.date_range_handler(lower_range, upper_range, as_dataframe=True)
@@ -222,7 +242,11 @@ class QueryProcessorDuck:
     def last_days_trend(self, category_or_type, limit = 7):
         """
         Finds the trend for the 7 days
+        :param category_or_type: Defines whether to show the graph in terms of categories or video types
+        :param limit: Defines the number of latest days to show
+        :return df: Filtered dataframe to the given args
         """
+
         chosen = "video_category" if category_or_type == "Category" else "video_type"
 
         df = self.table.copy()
@@ -246,6 +270,7 @@ class QueryProcessorDuck:
                                     })\
                     .sort_values('Date').reset_index(drop = True)
         return result
+
     def unique_type_find(self):
 
         type_set = set()
@@ -253,7 +278,6 @@ class QueryProcessorDuck:
         self.con.execute(sql)
         output = self.con.fetchall()
 
-        # https://www.youtube.com/watch?v=zFWaI9_ZXJM
         for i in output:
             match = re.search(r"(?:https?://)?(?:www\.)?youtube\.com/([^/?#]+)", i[0])
             if match:
@@ -265,22 +289,16 @@ class QueryProcessorDuck:
         return type_set
 
 
-    def date_type_time_func(
-            self,
-            limit = 2,
-            video_type = None,
-            video_category = None,
-            time:Literal["morning", "afternoon", "evening", "night"] = None,
-            category = None,
-            lower_range=None,
-            upper_range=None):
+    def date_type_time_func(self, limit = 2, video_type = None, video_category = None, time = None, lower_range=None, upper_range=None):
 
         """
-        Should show the result based on the user's toggles
-
-        video types = Reel, Video, Unavailable
-        time = Morning, Afternoon, Evening, Night
-        category = should be one of the options defined in parser class
+        Should show the result based on the user's toggles (used in explorer page)
+        :param video_type: Defines the video type to filter the dataframe to (reel, video, unavailable)
+        :param time: Defines the time of the day to filter the dataframe to (Morning, Afternoon, Evening, Night)
+        :param video_category: Defines the video category to filter the dataframe to (Music, blogs etc)
+        :param lower_range: Defines the lower range of dates to consider
+        :param upper_range: Defines the upper range of dates to consider
+        :return df: Dataframe adjusted according to args
         """
 
         time_dictionary = {
@@ -303,9 +321,6 @@ class QueryProcessorDuck:
                             np.where(df['hour'].isin(time_dictionary['evening']), 'evening', 'night')))
             df = df[df['time'] == time]
 
-        if category:
-            df = df[df['video_category'] == category]
-
         df = df.sort_values('time_stamp', ascending = False).drop(columns = 'historyID')\
                 .rename(columns = {
                             'video_url' : 'Video URL',
@@ -317,13 +332,13 @@ class QueryProcessorDuck:
                             'time_stamp' : 'Timestamp'
                             })
 
-        df.index = np.arange(1, len(df) + 1)
-        return df.reset_index().head(limit)
+        return self.add_index_col(df=df, video_limit=limit)
 
     def last_day(self):
         """
         Finds the last recorded day
         """
+
         sql_last_date = """SELECT MAX(time_stamp) as last_day from watch_history"""
         self.con.execute(sql_last_date)
         last_date = self.con.fetchone()[0].date()
@@ -331,8 +346,9 @@ class QueryProcessorDuck:
 
     def first_day(self):
         """
-        Finds the last recorded day
+        Finds the first recorded day
         """
+
         sql_first_date = """SELECT MIN(time_stamp) as last_day from watch_history"""
         self.con.execute(sql_first_date)
         first_day = self.con.fetchone()[0].date()
@@ -340,6 +356,12 @@ class QueryProcessorDuck:
 
 
     def daily_trend(self, category_or_type, current_date):
+        """
+        Finds the trend over the given date, show in hours
+        :param category_or_type: Defines whether to show the graph in terms of categories or video types
+        :param current_date: Defines the date to filter to
+        :return df: Filtered dataframe to the given args
+        """
 
         sql = """
             SELECT video_name, video_url, video_type, video_category, time_stamp
@@ -359,33 +381,17 @@ class QueryProcessorDuck:
             .rename_axis('Hour')
         )
 
-        df.index = np.arange(1, len(df) + 1)
-        return df.reset_index(), pivoted
+        return self.add_index_col(df=df), pivoted
 
-    def weekly_trend(self, video_type:Literal["reel", "video", "unavailable"] = None, week_limit = 4):
-        # needs to be able to choose from which date to another date, and just calcualt ehte weeks between and show maybe
-        df = self.table.copy()
-        last_day = df['time_stamp'].max()
-        last_week_start = last_day.normalize() - pd.Timedelta(days=last_day.weekday())
-        first_week_start = last_week_start - pd.Timedelta(weeks=week_limit - 1)
-
-        df = df[df['time_stamp'] >= first_week_start].copy().assign(time_stamp =  df['time_stamp'].dt.normalize())
-        bins = pd.date_range(first_week_start, periods=week_limit + 1, freq='7D')
-
-        labels = [i + 1 for i in range(week_limit)]
-        df['week'] = pd.cut(df['time_stamp'], bins=bins, right=False, labels=labels)
-
-        if video_type:
-            df[df['video_type'] == video_type]
-
-        return  df.groupby('week', as_index = False)\
-                .agg(first_day = ('time_stamp', 'min'), last_day =  ('time_stamp', 'max'), size = ('historyID', 'nunique'))\
-                .rename(columns = {'first_day' : 'First Day', 'last_day' : 'Last Day', 'size' : 'Total Count'})\
 
     def weekly_trend_updated(self, category_or_type, limit = 4):
         """
-        Finds the trend last given number of weeks
+        Finds the trend over the last given number of weeks
+        :param category_or_type: Defines whether to show the graph in terms of categories or video types
+        :param limit: Defines number of latest months to show
+        :return df: Filtered dataframe to the given args
         """
+
         chosen = "video_category" if category_or_type == "Category" else "video_type"
 
         df = self.table.copy()
@@ -414,28 +420,12 @@ class QueryProcessorDuck:
 
         return result
 
-    def monthly_trend(self, year_choice = None, video_type:Literal["reel", "video", "unavailable"] = None):
-        """
-        Should show this month's breakdown of watch by weeks
-        """
-        df = self.table.copy()
-        df = df.assign(year = df['time_stamp'].dt.year, month = df['time_stamp'].dt.month)
-
-        if year_choice is None:
-            year_choice = df['year'].max()
-
-        df = df[df['year'] >= year_choice -  1]
-
-        if video_type:
-            df = df[df['video_type'] == video_type]
-
-        df = df.groupby(['year', 'month'], as_index = False).size().sort_values(['year', 'month'])
-        df['cpc'] = ((df['size'] * 100 / df['size'].shift().fillna(df['size'])) - 100).round(2)
-        return df[df['year'] == year_choice].rename(columns = {'year' : 'Year', 'month' : 'Month' , 'size' : 'Total Count', 'cpc' : 'Change (%)'}).reset_index(drop = True)
-
     def monthly_trend_updated(self, category_or_type, limit = 4):
         """
-        Finds the trend last given number of months
+        Finds the trend over the last given number of months
+        :param category_or_type: Defines whether to show the graph in terms of categories or video types
+        :param limit: Defines number of latest months to show
+        :return df: Filtered dataframe to the given args
         """
         chosen = "video_category" if category_or_type == "Category" else "video_type"
 
@@ -460,34 +450,12 @@ class QueryProcessorDuck:
 
         return result
 
-    def quarter_trend(self, year_choice=None, video_type:Literal["reel", "video", "unavailable"] = None):
-        """
-        Finds the trend of view by the seasons
-        Change is calculated based on diff between prev season
-        """
-
-        df = self.table.copy()
-
-        if year_choice is None:
-            year_choice = df['time_stamp'].dt.year.max()
-
-        df = df.assign(Year = df['time_stamp'].dt.year, month = df['time_stamp'].dt.month)
-
-        df['Quarter'] =  np.where(df['month'].isin(self.quarter_month_map[1]), 1,
-                        np.where(df['month'].isin(self.quarter_month_map[2]), 2,
-                        np.where(df['month'].isin(self.quarter_month_map[3]), 3, 4)))
-
-        if video_type:
-            df = df[df['video_type'] == video_type]
-
-        result =  df.groupby(['Year', 'Quarter'], as_index=False).size().sort_values(["Year", "Quarter"])
-        result['cpc'] = ((result['size'] * 100 / result['size'].shift().fillna(result['size'])) - 100).round(2)
-
-        result =  result[result['Year'] == year_choice].rename(columns = {'size': 'Total Count', 'cpc' : 'Change (Percentage%)'}).reset_index(drop=True)
-
-        return None if result.empty else result
-
     def quarter_trend_updated(self, category_or_type, year):
+        """
+        Finds the trend over each quarters of the given year
+        :param category_or_type: Defines whether to show the graph in terms of categories or video types
+        :return df: Filtered dataframe to the given args
+        """
         chosen = "video_category" if category_or_type == "Category" else "video_type"
 
         df = self.table.copy()
@@ -529,6 +497,7 @@ class QueryProcessorDuck:
         """
         Finds the last year recorded
         """
+
         sql_last_date = """SELECT YEAR(MAX(time_stamp)) from watch_history"""
         self.con.execute(sql_last_date)
         last_year = self.con.fetchone()[0]
@@ -536,25 +505,19 @@ class QueryProcessorDuck:
 
     def all_years(self):
         """
-        Finds all year sorted
+        Finds all yeas found in watch history and returned as sorted
         """
+
         sql_last_date = """SELECT DISTINCT YEAR(time_stamp)from watch_history ORDER BY YEAR(time_stamp) DESC"""
         self.con.execute(sql_last_date)
         return [row[0] for row in self.con.fetchall()]
 
-    def yearly_trend(self, video_type=None):
-        df = self.table.copy()
-
-        if video_type:
-            df = df[df['video_type'] == video_type]
-
-        result = df.assign(Year = df['time_stamp'].dt.year).groupby('Year', as_index = False).size().sort_values('Year')
-        result['Change (Percentage %)'] = ((result['size'] / result['size'].shift().fillna(result['size']) * 100 ) - 100).round(2)
-        return result.rename(columns = {'size' : 'Total Count'})
-
     def yearly_trend_update(self, category_or_type, limit = 6):
         """
-        Finds the trend given months
+        Finds the trend over the distinct found years in watch history
+        :param category_or_type: Defines whether to show the graph in terms of categories or video types
+        :param limit: Defines the latest number of years to show
+        :return df: Filtered dataframe to the given args
         """
 
         chosen = "video_category" if category_or_type == "Category" else "video_type"
@@ -593,9 +556,12 @@ class QueryProcessorDuck:
 
     def interest_analysis(self, limit = 20, video_type=None, lower_range = None, upper_range = None):
         """
-        Find the most common interests given time duration
+        Finds the most common categories given time duration
+        :param limit: Defines total number of most common categories to show
+        :param lower_range: If given, defines the lower range of dates to consider
+        :param upper_range:  If given, defines the upper range of dates to consider
+        :return df: Filtered dataframe to the given args
         """
-
         df = self.date_range_handler(lower_range, upper_range, as_dataframe=True)
 
         if video_type:
@@ -605,8 +571,8 @@ class QueryProcessorDuck:
                 .rename(columns = {'video_category' : 'Category', 'size' : 'Total Count'})\
                 .sort_values('Total Count', ascending = False)
 
-        df.index = np.arange(1, len(df) + 1)
-        return df.reset_index().head(limit)
+        return self.add_index_col(df=df, video_limit=limit)
+
     def number_of_unique_channels_watched_month(self, year_choice=None, month_choice=None):
         """
         Finds the number of unique channels within the given time
