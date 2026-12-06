@@ -7,12 +7,7 @@ from .channels_sub.channel_month_topic import channel_month_layout
 from .channels_sub.rabbit_hole import rabbit_hole_layout
 from .channels_sub.forgotten_favorites_topic import forgotten_favorites_layout
 from.channels_sub.channel_trend_topic import channel_trend_layout
-"""
-Commenting needs to done within this week, and latest month of channels section is missing, so either replace it or finish this.
-Most of the insights use the same type of graph, so user interesting charts and add a feature to filter the types
-Create an upload section where the user is able to upload their watch history and get it processed
-Also, login system would be idea, for this to be done, needs to update the database, and security measures such  as encryption, and RSA
-"""
+
 def title(topic=None):
     return f"Channels page: {topic}"
 

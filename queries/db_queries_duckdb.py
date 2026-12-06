@@ -885,7 +885,7 @@ class QueryProcessorDuck:
         """
         df.index = np.arange(1, len(df) + 1)
         if video_limit:
-            df.reset_index().head(video_limit)
+            return df.reset_index().head(video_limit)
         return df.reset_index()
 
     def random_date(self):
