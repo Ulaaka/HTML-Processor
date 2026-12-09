@@ -3,7 +3,6 @@ from nltk.corpus import stopwords
 import re
 import pandas as pd
 import numpy as np
-from typing import Literal
 
 
 class QueryProcessorDuck:
@@ -1079,12 +1078,17 @@ class QueryProcessorDuck:
         return df, channels_top
 
     def channels_network(self):
+        """
+        Finds clusters of channels connected to each other based on user's watch pattern
+        :return dict: Containing pair of channels with corresponding visit number counts
+        """
 
         score_board = dict()
 
         MIN_EDGE = 2
 
         df = self.create_session_groups(self.table.copy())
+
         df = df[(df["channel_name"] != df["channel_name"].shift()) | (df["group"] != df["group"].shift())]
         result = df.groupby("group", as_index = False)["channel_name"].agg(list)
         result = result["channel_name"].to_list()
@@ -1127,6 +1131,18 @@ class QueryProcessorDuck:
         return df
 
     def interest_trend(self, limit, year=None, video_type=None):
+        """
+        Finds category trend over the selected year (split into months) or the whole time (years)
+
+        THRESHOLD defines in the top given categories, how many times does the category have to appear to show it as highlighted.
+        Basically, what number should justify that channel to be highlighted.
+
+        :param limit: Defines the number of top channels to show (Top 10, 20 etc)
+        :param year: If given, the result is in months, else, in distinct number of years found.
+        :param video_type: if given, filters the dataframe to video type (reel, video, unavailable)
+        :param video_category: if given, filters the dataframe to video category (Music, Blogs etc)
+        :return df, channels_top :  Filtered dataframe and a list of channels to be highlighted
+        """
         THRESHOLD = 100
 
         df = self.table.copy()
@@ -1150,6 +1166,9 @@ class QueryProcessorDuck:
         return df, top_interest
 
     def find_total_videos(self):
+        """
+        Total number of unique videos by type
+        """
         df = self.table.copy()
         result= (
             df.drop_duplicates(subset = "video_url")
@@ -1159,9 +1178,16 @@ class QueryProcessorDuck:
         return result["Count"].to_list() + [result["Count"].sum()]
 
     def total_number_days(self):
+        """
+        Finds total number of days
+        :return datatime object:
+        """
         return  self.last_day() - self.first_day()
 
     def total_channels(self):
+        """
+        Total number of unique channels
+        """
         df = self.table.copy()
         result = df["channel_url"].nunique()
         return result
