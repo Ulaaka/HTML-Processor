@@ -9,6 +9,7 @@ from .content_sub.format_trend_topic import format_trend_layout
 from .content_sub.interests_topic import interests_layout
 from .content_sub.heatmap_topic import heatmap_layout
 from .content_sub.unavailable_topic import unavailable_layout
+from .content_sub.interest_trend_topic import interest_trend_layout
 
 
 def title(topic=None):
@@ -30,7 +31,8 @@ def description(topic=None):
         return ""
     elif topic == "unavailable":
         return ""
-
+    elif topic == "interest_trend":
+        return ""
     return "Here is general info about the topics on this page"
 
 
@@ -59,6 +61,8 @@ def layout(topic=None, **other_unknown_query_strings):
         topic_card =  heatmap_layout()
     elif topic == "unavailable":
         topic_card =  unavailable_layout()
+    elif topic == "interest_trend":
+        topic_card =  interest_trend_layout()
     else:
         topic_card= ""
 
