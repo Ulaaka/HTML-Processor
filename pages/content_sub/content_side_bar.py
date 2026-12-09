@@ -8,7 +8,9 @@ path_pagename_map_content = {
     "/content/format_mix": "Format Mix",
     "/content/format_trend": "Format Trend",
     "/content/heatmap": "Heatmap",
-    "/content/unavailable": "Unavailable"
+    "/content/unavailable": "Unavailable",
+    "/content/interest_trend": "Category Trend",
+
 }
 
 def sidebar_content(current_path):
