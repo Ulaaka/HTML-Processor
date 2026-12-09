@@ -1,63 +1,85 @@
-import dash_bootstrap_components as dbc
-from queries.query_connection import query
-from dash import html, dcc, callback, Output, Input, State
-from visual_functions import hbar, table, tree_map, pareto_chart
 
-def channels_network_layout():
-    first_day = query.first_day()
-    last_day = query.last_day()
+import networkx as nx
+import plotly.graph_objects as go
+import dash_bootstrap_components as dbc
+from dash import html, dcc, callback, Output, Input
+from visual_functions import cluster_graph
+from queries.query_connection import query
+
+def channel_network_layout():
+    _, comms, strength, _ = get_network()
+    SHOW_CHANNEL = 3
+
+    options = []
+    for index, comm in enumerate(comms):
+        ranked = sorted(comm, key=lambda n: strength[n], reverse=True)
+        label = f"Cluster {index + 1} · {len(comm)} nodes · {", ".join(str(c) for c in ranked[:SHOW_CHANNEL])}"
+        options.append({"label": label, "value": index})
 
     return html.Div([
-        dbc.Card("Discover your pattern. Which channels are often followed by others", body=True, className="mt-2"),
+        dbc.Card(
+            "Discover your pattern. Which channels are often followed by others",
+            body=True,
+            className="mt-2",
+        ),
         html.Br(),
         dbc.Row([
             dbc.Col([
-                html.H6("Clusters:"),
-                dcc.DatePickerRange(
-                    id='data_range_most_watched_channels',
-                    min_date_allowed=first_day,
-                    max_date_allowed=last_day,
-                    initial_visible_month=first_day,
-                    end_date=last_day
+                html.H6("Select Cluster:", className="content"),
+                dcc.Dropdown(
+                    id="dropdown_channel_clusters",
+                    options=options,
+                    value=options[0]["value"],
+                    clearable=False,
                 ),
-            ], md=4),
+            ], md=6),
         ]),
         html.Br(),
-        dcc.Graph(id='most_watched_channels'),
-        html.Br(),
-        dcc.Graph(id='most_watched_pareto'),
-        html.Br(),
-        dbc.Row([
-            dbc.Col(html.Button("Download CSV", id="download_most_watched_channels_btn"), md=2, className="ms-auto text-end"),
-        ]),
-        dbc.Accordion(id='most_watched_channels_table', start_collapsed=True, flush=True),
-        dcc.Download(id="download_most_watched_channels"),
+        dcc.Graph(id="channel_cluster_graph"),
     ])
 
-@callback(
-    Output("most_watched_channels", "figure"),
-    Output("most_watched_pareto", "figure"),
-    Output("most_watched_channels_table", "children"),
-    Input('slider_most_watched_channels', "value"),
-    Input('data_range_most_watched_channels', 'start_date'),
-    Input('data_range_most_watched_channels', 'end_date')
-)
-def update_table(value, start_date, end_date):
-    df_tree_map = query.most_watched_channel_alternative(limit=value, lower_range=start_date, upper_range=end_date)
+def get_network():
+    score_board = query.channels_network()
+    G = nx.Graph()
+    for (a, b), w in score_board.items():
+        if G.has_edge(a, b):
+            G[a][b]["weight"] += w
+        else:
+            G.add_edge(a, b, weight=w)
 
-    df_pareto = query.the_most_watched_channel_pareto(limit=value, lower_range=start_date, upper_range=end_date)
-    fig_tree_map = tree_map(df_tree_map, constant='Channels', layer_list=['Channel Name', 'Type'], value='Total Watch', color='Total Watch')
-    fig_pareto = pareto_chart(df_pareto, x_axis='Channel Name', y_axis_bar='Total Watch', y_axis_line="cum_pct")
-    return fig_tree_map, fig_pareto, [dbc.AccordionItem(table(table_df=df_tree_map, url="URL"), title="Show data")]
-@callback(
-    Output("download_most_watched_channels", "data"),
-    Input("download_most_watched_channels_btn", "n_clicks"),
-    State('slider_most_watched_channels', "value"),
-    State('data_range_most_watched_channels', 'start_date'),
-    State('data_range_most_watched_channels', 'end_date'),
-    prevent_initial_call=True,
-)
-def download_most_watched_channels_csv(_, value, start_date, end_date):
-    df = query.most_watched_channel_alternative(limit=value, lower_range=start_date, upper_range=end_date)
+    comms = nx.community.louvain_communities(G, weight="weight", seed=42)
+    comms.sort(key=len, reverse=True)
 
-    return dcc.send_data_frame(df.to_csv, f"most_watched_channels_{start_date}_to_{end_date}.csv", index=False)
+    strength = dict(G.degree(weight="weight"))
+
+    G = nx.Graph()
+    for (a, b), w in score_board.items():
+        if G.has_edge(a, b):
+            G[a][b]["weight"] += w
+        else:
+            G.add_edge(a, b, weight=w)
+
+    comms = nx.community.louvain_communities(G, weight="weight", seed=42)
+    comms.sort(key=len, reverse=True)
+
+    strength = dict(G.degree(weight="weight"))
+    return G, comms, strength, max(strength.values(), default=1) or 1
+
+def get_positions(ci):
+    G, comms, _, _ = get_network()
+    return nx.spring_layout(G.subgraph(comms[ci]), weight="weight", seed=42)
+
+
+@callback(
+    Output("channel_cluster_graph", "figure"),
+    Input("dropdown_channel_clusters", "value"),
+)
+def update_channel_cluster(chosen_cluster):
+    G, comms, strength, max_s = get_network()
+    if chosen_cluster is None or chosen_cluster >= len(comms):
+        return go.Figure()
+
+    return cluster_graph(
+        G, comms[chosen_cluster], chosen_cluster, strength, max_s,
+        pos=get_positions(chosen_cluster),
+    )
