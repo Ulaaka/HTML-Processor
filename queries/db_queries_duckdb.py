@@ -1019,13 +1019,8 @@ class QueryProcessorDuck:
         :return first_video_stamp: Timestamp of the first video of the session
         """
 
-        THRESHOLD = 20
-
         df = self.date_range_handler(lower_range, upper_range, as_dataframe=True)
-        df = df.sort_values("time_stamp", ascending=True)
-
-        df["diff_mins"] = (df["time_stamp"].diff().dt.total_seconds() / 60).fillna(0)
-        df["group"] = (df["diff_mins"] > THRESHOLD).cumsum()
+        df = self.create_session_groups(df)
 
         result = df[df["group"] == df["group"].value_counts().idxmax()].drop(columns = ['diff_mins', 'group', 'historyID']).sort_values("time_stamp", ascending=True)
         result = result.rename(columns = {'video_url' : 'Video URL', 'video_name' : 'Name',
@@ -1087,15 +1082,9 @@ class QueryProcessorDuck:
 
         score_board = dict()
 
-        THRESHOLD = 20
         MIN_EDGE = 2
 
-        df = self.table.copy()
-        df = df.sort_values("time_stamp", ascending=True)
-
-        df["diff_mins"] = (df["time_stamp"].diff().dt.total_seconds() / 60).fillna(0)
-        df["group"] = (df["diff_mins"] > THRESHOLD).cumsum()
-
+        df = self.create_session_groups(self.table.copy())
         df = df[(df["channel_name"] != df["channel_name"].shift()) | (df["group"] != df["group"].shift())]
         result = df.groupby("group", as_index = False)["channel_name"].agg(list)
         result = result["channel_name"].to_list()
@@ -1111,3 +1100,68 @@ class QueryProcessorDuck:
 
         filtered = {k: v for k, v in score_board.items() if v > MIN_EDGE}
         return filtered
+
+    def average_number_videos_per_session(self, lower_range = None, upper_range = None,  video_type = None, video_category = None):
+        """
+        Finds average number of videos watched per session
+        """
+
+        df = self.date_range_handler(lower_range, upper_range, as_dataframe=True)
+        df = self.create_session_groups(df)
+
+        if video_type:
+            df = df[df['video_type'] == video_type]
+        if video_category:
+            df = df[df['video_category'] == video_category]
+
+        result = df.groupby("group", as_index = False)['historyID'].count()["historyID"].mean().astype("int")
+        return result
+
+    def create_session_groups(self, df):
+        THRESHOLD = 20
+        df = df.sort_values("time_stamp", ascending=True)
+
+        df["diff_mins"] = (df["time_stamp"].diff().dt.total_seconds() / 60).fillna(0)
+        df["group"] = (df["diff_mins"] > THRESHOLD).cumsum()
+
+        return df
+
+    def interest_trend(self, limit, year=None, video_type=None):
+        THRESHOLD = 100
+
+        df = self.table.copy()
+        df = df.assign(Year=df['time_stamp'].dt.year, Month=pd.Categorical(df['time_stamp'].dt.month_name(), categories=self.month_order, ordered=True))
+
+        df = df[df['Year'] == year] if year else df
+        df = df[df["video_type"] == video_type] if video_type else df
+
+        month_or_year = "Month" if year else "Year"
+
+        df = df.groupby([month_or_year, "video_category"], as_index=False, observed=True).size()
+        df["Rank"] = df.groupby(month_or_year, observed=True)["size"].rank(method="first", ascending=False).astype(int)
+        df = df.rename(columns={"video_category": "Video Category",  "size": "Count"})
+        df = df[df["Rank"] <= limit]
+
+        threshold = df[month_or_year].nunique() * THRESHOLD // 100
+        periods_in_top = df.groupby("Video Category", observed=True)[month_or_year].nunique()
+        top_interest = periods_in_top[periods_in_top >= threshold].index.tolist()
+
+        df = df.sort_values([month_or_year, "Rank"]).reset_index(drop=True)
+        return df, top_interest
+
+    def find_total_videos(self):
+        df = self.table.copy()
+        result= (
+            df.drop_duplicates(subset = "video_url")
+            .groupby("video_type", as_index = False)["historyID"].count()
+            .rename(columns = {"historyID" : "Count"})
+        )
+        return result["Count"].to_list() + [result["Count"].sum()]
+
+    def total_number_days(self):
+        return  self.last_day() - self.first_day()
+
+    def total_channels(self):
+        df = self.table.copy()
+        result = df["channel_url"].nunique()
+        return result
