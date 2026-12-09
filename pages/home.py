@@ -1,9 +1,12 @@
 import dash
 from dash import html, dcc, dash_table, Input, Output, callback
 from queries.query_connection import query
-from visual_functions import TABLE_STYLE, table
+from visual_functions import TABLE_STYLE, table, block
+import dash_bootstrap_components as dbc
 
 dash.register_page(__name__, path="/", name="Home")
+
+URL_COLS = ["Video URL", "Channel URL"]
 
 df = (
     query.table.copy()
@@ -20,25 +23,35 @@ df = (
     .drop(columns="historyID")
 )
 
-layout = html.Div([
-    dcc.Input(
-        id="search_home",
-        type="text",
-        placeholder="Search anything (videos, channel etc...)"
-    ),
-    html.Br(),
-    html.Br(),
-    dash_table.DataTable(id="table_home", **TABLE_STYLE)
-])
+
+def layout():
+    total_days = query.total_number_days()
+    reel, _, video, _ = query.find_total_videos()
+    total_channels = query.total_channels()
+
+    stats = [
+        block(f"{total_days}", "Since the first date"),
+        block(f"{total_channels}", "Total Watched Channels"),
+        block(f"Reels: {reel} | Videos: {video}", "Total Unique Content"),
+    ]
+
+    return html.Div([
+        dbc.Row(stats, id="blocks_home", className="mb-3 g-3"),
+        dcc.Input(
+            id="search_home",
+            type="text",
+            debounce=True,
+            placeholder="Search anything (videos, channel etc...)",
+            className="mb-3",
+        ),
+        dash_table.DataTable(id="table_home", **TABLE_STYLE),
+    ])
 
 
 @callback(
     Output("table_home", "data"),
     Output("table_home", "columns"),
-    Input("search_home", "value")
-
+    Input("search_home", "value"),
 )
 def update_home_table(search):
-    url_list = ['Video URL', 'Channel URL']
-    data, cols = table(table_df=df, url=url_list, accordion=False, search=search)
-    return data, cols
+    return table(table_df=df, url=URL_COLS, accordion=False, search=search)
