@@ -7,6 +7,7 @@ from .channels_sub.channel_month_topic import channel_month_layout
 from .channels_sub.rabbit_hole import rabbit_hole_layout
 from .channels_sub.forgotten_favorites_topic import forgotten_favorites_layout
 from.channels_sub.channel_trend_topic import channel_trend_layout
+from .channels_sub.channels_network_topic import channel_network_layout
 
 def title(topic=None):
     return f"Channels page: {topic}"
@@ -23,7 +24,8 @@ def description(topic=None):
         return ""
     elif topic == "channel_trend":
         return ""
-
+    elif topic == "channel_network":
+        return ""
     return "Here is general info about the topics on this page"
 
 
@@ -48,6 +50,8 @@ def layout(topic=None, **other_unknown_query_strings):
         topic_card =  forgotten_favorites_layout()
     elif topic == "channel_trend":
         topic_card = channel_trend_layout()
+    elif topic == "channel_network":
+        topic_card = channel_network_layout()
     else:
         topic_card= ""
 

@@ -6,10 +6,10 @@ from dash import dash_table
 import dash_mantine_components as dmc
 import dash_bootstrap_components as dbc
 from plotly.subplots import make_subplots
-import networkx as nx
 from dash import html
 import numpy as np
 import math
+from functools import lru_cache
 
 # ---- Table ----
 TABLE_STYLE = dict(
@@ -27,6 +27,12 @@ TIMELINE_CENTRE = {
     "position": "absolute", "left": "50%", "top": 0, "bottom": 0,
     "width": "2px", "background": "#dee2e6", "transform": "translateX(-50%)",
     }
+
+NETWORKS_STYLE = {
+    "palette" : px.colors.qualitative.Plotly + px.colors.qualitative.Set2,
+    "edge_widths" : [0.5, 1.0, 2.0, 3.5]
+
+}
 
 MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
@@ -408,91 +414,64 @@ def bump_graph(df, x, entity, rank, top_n=10, highlight=(), spline=True):
     fig.update_layout(showlegend=False, plot_bgcolor="white", margin=dict(l=40, r=40, t=40, b=40))
     return fig
 
-def exp(score_board, n_labels=25):
-    PALETTE = px.colors.qualitative.Plotly + px.colors.qualitative.Set2
-    EDGE_WIDTHS = [0.5, 1.0, 2.0, 3.5]
 
-    G = nx.Graph()
-    for (a, b), w in score_board.items():
-        if G.has_edge(a, b):
-            G[a][b]["weight"] += w
-        else:
-            G.add_edge(a, b, weight=w)
-    G.remove_nodes_from(list(nx.isolates(G)))
+def cluster_graph(G, comm, ci, strength, max_s, pos, n_labels=25):
 
-    comms = sorted(nx.community.louvain_communities(G, weight="weight", seed=42),
-                   key=len, reverse=True)
-    strength = dict(G.degree(weight="weight"))
-    max_s = max(strength.values())
+    palette = NETWORKS_STYLE["palette"]
+    edge_widths = NETWORKS_STYLE["edge_widths"]
+    color = palette[ci % len(palette)]
+    H = G.subgraph(comm)
+    ranked = sorted(comm, key=lambda n: strength.get(n, 0), reverse=True)
+    labelled = set(ranked[:n_labels])
 
     fig = go.Figure()
-    trace_owner = []   # cluster index for every trace, used to build visibility masks
-    menu_labels = []
 
-    for ci, comm in enumerate(comms):
-        color = PALETTE[ci % len(PALETTE)]
-        H = G.subgraph(comm)
-        pos = nx.spring_layout(H, weight="weight", seed=42)  # layout per cluster
-        ranked = sorted(comm, key=strength.get, reverse=True)
-        labelled = set(ranked[:n_labels])
+    buckets = [([], []) for _ in edge_widths]
+    max_w = max((d.get("weight", 1) for *_, d in H.edges(data=True)), default=1) or 1
+    for a, b, d in H.edges(data=True):
+        i = min(
+            len(edge_widths) - 1,
+            int(len(edge_widths) * math.sqrt(d.get("weight", 1) / max_w)),
+        )
+        xs, ys = buckets[i]
+        xs += [pos[a][0], pos[b][0], None]
+        ys += [pos[a][1], pos[b][1], None]
 
-        # --- edges, bucketed by weight ---
-        buckets = [([], []) for _ in EDGE_WIDTHS]
-        max_w = max((d["weight"] for *_, d in H.edges(data=True)), default=1)
-        for a, b, d in H.edges(data=True):
-            i = min(len(EDGE_WIDTHS) - 1,
-                    int(len(EDGE_WIDTHS) * math.sqrt(d["weight"] / max_w)))
-            xs, ys = buckets[i]
-            xs += [pos[a][0], pos[b][0], None]
-            ys += [pos[a][1], pos[b][1], None]
-        for width, (xs, ys) in zip(EDGE_WIDTHS, buckets):
-            fig.add_trace(go.Scatter(
-                x=xs, y=ys, mode="lines", hoverinfo="skip", showlegend=False,
-                line=dict(width=width, color="rgba(120,120,120,0.3)"),
-                visible=(ci == 0)))
-            trace_owner.append(ci)
-
-        # --- nodes ---
-        nodes = list(H.nodes())
+    for width, (xs, ys) in zip(edge_widths, buckets):
+        if not xs:
+            continue
         fig.add_trace(go.Scatter(
-            x=[pos[n][0] for n in nodes],
-            y=[pos[n][1] for n in nodes],
-            mode="markers+text",
-            text=[str(n) if n in labelled else "" for n in nodes],
-            textposition="top center",
-            hovertext=[f"{n}<br>strength: {strength[n]:.1f}" for n in nodes],
-            hoverinfo="text",
-            marker=dict(color=color,
-                        size=[8 + 22 * math.sqrt(strength[n] / max_s) for n in nodes],
-                        line=dict(width=1, color="white")),
-            showlegend=False,
-            visible=(ci == 0)))
-        trace_owner.append(ci)
-
-        top = ", ".join(str(n) for n in ranked[:2])
-        menu_labels.append(f"Cluster {ci + 1} · {len(comm)} nodes · {top}")
-
-    # --- dropdown ---
-    buttons = []
-    for ci, label in enumerate(menu_labels):
-        buttons.append(dict(
-            label=label,
-            method="update",
-            args=[{"visible": [owner == ci for owner in trace_owner]},
-                  {"title": label}],
+            x=xs, y=ys, mode="lines", hoverinfo="skip", showlegend=False,
+            line=dict(width=width, color="rgba(120,120,120,0.3)"),
         ))
 
+    nodes = list(H.nodes())
+    s = {n: strength.get(n, 0) for n in nodes}
+    fig.add_trace(go.Scatter(
+        x=[pos[n][0] for n in nodes],
+        y=[pos[n][1] for n in nodes],
+        mode="markers+text",
+        text=[str(n) if n in labelled else "" for n in nodes],
+        textposition="top center",
+        hovertext=[f"{n}<br>strength: {s[n]:.1f}" for n in nodes],
+        hoverinfo="text",
+        marker=dict(
+            color=color,
+            size=[8 + 22 * math.sqrt(s[n] / max_s) for n in nodes],
+            line=dict(width=1, color="white"),
+        ),
+        showlegend=False,
+    ))
+
     fig.update_layout(
-        title=menu_labels[0],
-        updatemenus=[dict(buttons=buttons, direction="down", x=0.0, y=1.12,
-                          xanchor="left", yanchor="top", showactive=True)],
-        xaxis=dict(visible=False),
-        yaxis=dict(visible=False, scaleanchor="x"),
-        plot_bgcolor="white",
-        height=700,
-        margin=dict(t=100),
-    )
+            xaxis=dict(visible=False),
+            yaxis=dict(visible=False, scaleanchor="x"),
+            plot_bgcolor="white",
+            height=700,
+            margin=dict(t=80),
+        )
     return fig
+
 
 def filter_data(table_df, search):
     return table_df[table_df.astype(str).apply(lambda c: c.str.contains(search, case=False, regex=False)).any(axis=1)]
