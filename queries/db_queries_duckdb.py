@@ -1082,3 +1082,32 @@ class QueryProcessorDuck:
 
         df = df.sort_values([month_or_year, "Rank"]).reset_index(drop=True)
         return df, channels_top
+
+    def channels_network(self):
+
+        score_board = dict()
+
+        THRESHOLD = 20
+        MIN_EDGE = 2
+
+        df = self.table.copy()
+        df = df.sort_values("time_stamp", ascending=True)
+
+        df["diff_mins"] = (df["time_stamp"].diff().dt.total_seconds() / 60).fillna(0)
+        df["group"] = (df["diff_mins"] > THRESHOLD).cumsum()
+
+        df = df[(df["channel_name"] != df["channel_name"].shift()) | (df["group"] != df["group"].shift())]
+        result = df.groupby("group", as_index = False)["channel_name"].agg(list)
+        result = result["channel_name"].to_list()
+
+        for sub_list in result:
+            for index in range(len(sub_list) - 1):
+                temp = (sub_list[index], sub_list[index + 1])
+                if temp not in score_board:
+                    score_board[temp] = 1
+                else:
+                    score_board[temp] += 1
+
+
+        filtered = {k: v for k, v in score_board.items() if v > MIN_EDGE}
+        return filtered
