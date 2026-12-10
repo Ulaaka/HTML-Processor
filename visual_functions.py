@@ -9,9 +9,7 @@ from plotly.subplots import make_subplots
 from dash import html
 import numpy as np
 import math
-from functools import lru_cache
 
-# ---- Table ----
 TABLE_STYLE = dict(
     page_size=10, 
     sort_action="native", 
@@ -477,4 +475,3 @@ def cluster_graph(G, comm, ci, strength, max_s, pos, n_labels=25):
 
 def filter_data(table_df, search):
     return table_df[table_df.astype(str).apply(lambda c: c.str.contains(search, case=False, regex=False)).any(axis=1)]
-
