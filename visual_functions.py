@@ -55,7 +55,6 @@ def timeline_format(iteration):
         'position' : {"position": "relative"}
         }
 
-
 def block(value, label):
     return dbc.Col(dbc.Card(dbc.CardBody([
         html.H4(value, className="mb-0 text-truncate"),
@@ -416,6 +415,9 @@ def bump_graph(df, x, entity, rank, top_n=10, highlight=(), spline=True):
 
 
 def cluster_graph(G, comm, ci, strength, max_s, pos, n_labels=25):
+    """
+    Creates graphs for each cluster
+    """
 
     palette = NETWORKS_STYLE["palette"]
     edge_widths = NETWORKS_STYLE["edge_widths"]
