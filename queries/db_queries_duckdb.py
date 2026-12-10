@@ -1180,9 +1180,11 @@ class QueryProcessorDuck:
     def total_number_days(self):
         """
         Finds total number of days
-        :return datatime object:
+        :return datetime object:
         """
-        return  self.last_day() - self.first_day()
+        df = self.table.copy()
+        result  = df["time_stamp"].max() - df["time_stamp"].min()
+        return result
 
     def total_channels(self):
         """
