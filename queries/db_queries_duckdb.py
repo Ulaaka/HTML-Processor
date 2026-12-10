@@ -1143,6 +1143,7 @@ class QueryProcessorDuck:
         :param video_category: if given, filters the dataframe to video category (Music, Blogs etc)
         :return df, channels_top :  Filtered dataframe and a list of channels to be highlighted
         """
+
         THRESHOLD = 100
 
         df = self.table.copy()
@@ -1169,6 +1170,7 @@ class QueryProcessorDuck:
         """
         Total number of unique videos by type
         """
+
         df = self.table.copy()
         result= (
             df.drop_duplicates(subset = "video_url")
@@ -1182,6 +1184,7 @@ class QueryProcessorDuck:
         Finds total number of days
         :return datetime object:
         """
+
         df = self.table.copy()
         result  = df["time_stamp"].max() - df["time_stamp"].min()
         return result
@@ -1190,6 +1193,7 @@ class QueryProcessorDuck:
         """
         Total number of unique channels
         """
+
         df = self.table.copy()
         result = df["channel_url"].nunique()
         return result
