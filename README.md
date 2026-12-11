@@ -10,7 +10,7 @@
  Mini project for discovering youtube watch history insights.
  Export YouTube watch history and load it once, and explore what, when, which you watch and keeps coming back to and how your habits change over time.
 
-**Pipeline:** parse the HTML → with YouTube Data API enrich videos→ store it in a DB → query with (SQL + pandas) → plot with Dash.
+**Pipeline:** parse HTML → enrich videos with API→ DB storage → query with (SQL + pandas) → plot with Dash.
 
 ## Contents
 - [Demo](#demo-video)
@@ -26,11 +26,7 @@
 ## Demo video
 
 
-
-
-
 https://github.com/user-attachments/assets/b1e5febd-1446-4376-9b25-368bdb295e4d
-
 
 
 ## Key features
@@ -64,7 +60,9 @@ Home
 ├── Channels
 │   ├── Most watched
 │   ├── Channel of the month
-│   ├── Forgotten favourites
+|   ├── Forgotten favourites
+|   ├── Channel Trend
+|   ├── Channel Network
 │   └── Rabbit Hole
 ├── Content
 │   ├── Most watched content
@@ -73,6 +71,7 @@ Home
 │   ├── Heatmap
 │   ├── Interests (categories)
 │   ├── Favorite words
+│   ├── Interest Trend
 │   └── Unavailable videos
 ├── Time Patterns
 │   ├── Time of day
@@ -101,14 +100,17 @@ Home
 ├── html_parser.py          # BeautifulSoup parsing and enrichment
 ├── html_processor.py       # Inserts the parsed list into DuckDB
 ├── query_connection.py     # Allows for using the same 'query' connection
-├── load_data.py            # Loads HTMK history
+├── organiser.py            # Temp file with a func for organising page IDs
+├── load_data.py            # Loads HTML history
 ├── database/
 │   ├── database_connection_duckdb.py # DuckDB
-│   └── database_connection.py      # MySQL
+│   ├── database_creation             # MySQL schema and DuckDB translation
+│   └── database_connection.py        # MySQL
 ├── queries/
 │   ├── db_queries_duckdb.py
-│   └── db_queries.py               # MySQL
-├── database_creation       # MySQL schema and DuckDB translation)
+│   └── db_queries.py                 # MySQL
+├── assets/
+│   └── style.css                     # App style
 ├── pages/
 │   ├── home.py
 │   ├── highlight.py
@@ -121,10 +123,10 @@ Home
 │   ├── time_patterns_sub/
 │   ├── habits.py
 │   └── habits_sub/
-├── watch_history.duckdb    # Created automatically on first run
-├── .env                   
-└── data_folder/            
-    └── watch-history.html  # Your watch history
+├── watch_history.duckdb              # Created automatically on first run
+├── .env
+└── data_folder/
+    └── watch-history.html            # Your watch history
 ```
 
 ## Installation
@@ -151,10 +153,9 @@ python -c "import nltk; nltk.download('stopwords')"
 ### 2. Step by step on how to get your watch history
 
 1. Go to [Google Takeout](https://takeout.google.com/).
-2. Deselect everything first and then select the bottom **YouTube and YouTube Music**.
-3. Under *All YouTube data included*, keep only **history**, and under *Multiple formats* set history to **HTML**.
-4. Export and download the archive, then find `watch-history.html` inside it.
-5. In the main, create a folder named `data_folder` and copy the history into it:
+2. Deselect everything first and then select the last **YouTube and YouTube Music**.
+3. Export and download the archive, then find `watch-history.html` inside it.
+4. In the main, create a folder named `data_folder` and copy the history into it:
 
    ```bash
    mkdir data_folder
@@ -261,7 +262,7 @@ query.insert_history(parser.history_list)
 ## Usage
 
 ```bash
-python load_data.py     # Run it only once
+python load_data.py     # Running once is enough
 python app.py
 ```
 
@@ -282,6 +283,9 @@ python app.py
   - [dcc.DatePickerRange](https://dash.plotly.com/dash-core-components/datepickerrange)
   - [Pie Charts in Python](https://plotly.com/python/pie-charts/)
   - [Polar Charts in Python](https://plotly.com/python/polar-chart/)
+  - [Bump Chart Guide]( https://plotly.com/blog/bump-chart-guide/?utm_source=chatgpt.com)
+
+
 
 ---
 
