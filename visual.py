@@ -61,7 +61,7 @@ def block(value, label):
 
 def create_download_button(id, label = "Download CSV", md = 2, col_class = "ms-auto text-end"):
     return dbc.Row([
-            dbc.Col(html.Button(label, id=id), md=md, className=col_class)
+            dbc.Col(dbc.Button(label, id=id), md=md, className=col_class)
             ])
 def create_accordion(id):
     return dbc.Accordion(id=id, start_collapsed=True, flush=True)
@@ -96,7 +96,8 @@ def create_dropdown(id, text, options=None, value=None, size = 3, as_row = False
 
     dropdown = dcc.Dropdown(id=id, options=options, value=value, clearable=False) if options else dcc.Dropdown(id=id)
 
-    col = dbc.Col([html.H6(text, className="content"),dropdown], md=size)
+    col = dbc.Col([html.H6(text, className="content"),dropdown], md=size
+)
 
     if as_row:
         return dbc.Row([col])

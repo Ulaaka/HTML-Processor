@@ -61,6 +61,7 @@ def first_watched_layout():
         html.Br(),
         dcc.Input(id=SEARCH_ID, type="text", placeholder="Search"),
         html.Br(),
+        html.Br(),
         download_button,
         dash_table.DataTable(id=TABLE_ID, **TABLE_STYLE),
         dcc.Download(id=DOWNLOAD_ID),

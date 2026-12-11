@@ -75,6 +75,7 @@ def longest_titles_layout():
         html.Br(),
         dcc.Input(id=SEARCH_ID, type="text", placeholder="Search"),
         html.Br(),
+        html.Br(),
         download_button,
         accordion,
         dcc.Download(id=DOWNLOAD_ID),
