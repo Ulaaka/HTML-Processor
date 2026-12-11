@@ -1,17 +1,9 @@
-
 from database.database_connection import Database
 from nltk.corpus import stopwords
 import re
-from datetime import  datetime
-import pandas as pd 
-from typing import Literal
+import pandas as pd
 import numpy as np
 
-"""
-Needs to be divided into separate files.
-Some of the funcs can be combines and better explained
-Needs to finish the rest of the query funcs to start the front-end work
-"""
 
 class QueryProcessor:
 
@@ -23,6 +15,7 @@ class QueryProcessor:
         """
         Constructor for database querying class
         """
+
         # database connection
         self.connection = Database()
         connection = self.connection
@@ -37,7 +30,8 @@ class QueryProcessor:
             3: [7, 8, 9],
             4: [10, 11, 12]
         }
-
+        self.month_order = ['January', 'February', 'March', 'April', 'May', 'June',
+                    'July', 'August', 'September', 'October', 'November', 'December']
 
     def insert_history(self, history_list):
         """
@@ -49,19 +43,28 @@ class QueryProcessor:
         self.db.commit()
 
     def date_range_handler(self, lower_range=None, upper_range=None, as_dataframe=False):
-        time_query = ""
+        """
+        :param lower_range: lower boundary of date range
+        :param upper_range: upper boundary of data range
+        :param as_dataframe: if want to return as dataframe or not
+        :return df: when as_dataframe is set to True, returns the filtered df
+        :return time_query, params: string to use into a sql statement and parameters needed to execute
+        """
+        conditions = []
         params = []
 
         if lower_range:
-            time_query += " AND time_stamp >= %s"
+            conditions.append("time_stamp >= %s")
             params.append(lower_range)
 
         if upper_range:
-            time_query += " AND time_stamp <= %s"
+            conditions.append("time_stamp <= %s")
             params.append(upper_range)
 
+        time_query = f"WHERE {' AND '.join(conditions)}" if conditions else ""
+
         if as_dataframe:
-            query = "SELECT * FROM watch_history WHERE 1=1" + time_query
+            query = "SELECT * FROM watch_history " + time_query
             self.cursor.execute(query, params)
             return pd.DataFrame(
                 self.cursor.fetchall(),
@@ -70,113 +73,221 @@ class QueryProcessor:
 
         return time_query, params
 
-    def the_most_watched_channel(self):
+    def the_most_watched_channel_pareto(self, limit = 20, lower_range = None, upper_range = None):
         """
-        Finds the most watched channels (top 20)
+        Finds the most watched channel with the addition of pareto (showing how many percent of total watch do these channels represent)
+        :param lower_range: Defines the lower range of dates to consider
+        :param upper_range: Defines the upper range of dates to consider
+        :return df: Filtered dataframe to the given args with the addition of cumulative percentage
         """
-        sql = "SELECT channel_name, channel_url, COUNT(*) AS count FROM watch_history GROUP BY channel_name, channel_url ORDER BY count DESC LIMIT 20"
 
-        self.cursor.execute(sql)
-        df = pd.DataFrame(self.cursor.fetchall(), columns=['Channel Name', 'Channel URL', 'Total Watch'])
-        return df
+        df = self.date_range_handler(lower_range, upper_range, as_dataframe=True)
+
+        df = df.groupby(['channel_name', 'channel_url'], as_index = False).size()\
+                .rename(columns = {'channel_name' : 'Channel Name', 'channel_url' : "URL", 'size' : 'Total Watch'})\
+                .sort_values('Total Watch', ascending = False)
+
+        df['cum_pct'] = df['Total Watch'].cumsum() / df['Total Watch'].sum() * 100
+
+        df.index = np.arange(1, len(df) + 1)
+        return df.reset_index().head(limit)
+
+    def distinct_categories(self):
+        """
+        Finds distinct categories found in watch history
+        """
+
+        df = self.table.copy()
+        result = df['video_category'].nunique()
+        return result
+
+    def most_watched_channel_alternative(self, limit = 20, lower_range = None, upper_range = None):
+        """
+        Finds the most watched channel
+        :param lower_range: Defines the lower range of dates to consider
+        :param upper_range: Defines the upper range of dates to consider
+        :return df: Filtered dataframe to the given args
+        """
+
+        df = self.date_range_handler(lower_range, upper_range, as_dataframe=True)
+
+        df = df.groupby(['channel_name', 'channel_url', 'video_type'], as_index = False).size()\
+                .rename(columns = {'channel_name' : 'Channel Name', 'channel_url' : "URL", 'video_type': 'Type', 'size' : 'Total Watch'})\
+                .sort_values('Total Watch', ascending = False)
+
+        return self.add_index_col(df=df, video_limit=limit)
 
     def most_watched_channel_per_month(self, lower_range = None, upper_range = None):
+        """
+        Finds the most watched channel for each month
+        :param lower_range: Defines the lower range of dates to consider
+        :param upper_range: Defines the upper range of dates to consider
+        :return df: Filtered dataframe to the given args
+        """
 
         time_query, params = self.date_range_handler(lower_range, upper_range, as_dataframe=False)
 
+        # MySQL has no mode(), so the most common category is picked with GROUP_CONCAT ordered by count
         sql = f"""
-            select month, channel_name, total_watched
-            from (
-                select *, rank() over (partition by month order by  total_watched desc) as ranked
-                from (
-                        select
-                        DATE_FORMAT(time_stamp, "%Y-%m") as month,
-                        channel_name,
-                        count(*) as total_watched
-                        from watch_history
-                        {time_query}
-                        group by DATE_FORMAT(time_stamp, "%Y-%m"), channel_name, channel_url
-                ) as t
-            ) as t1
-            where ranked =  1
-            order by month asc
+            WITH category_counts AS (
+                SELECT
+                    CONCAT(YEAR(time_stamp), '-', LPAD(MONTH(time_stamp), 2, '0')) AS month,
+                    channel_name,
+                    channel_url,
+                    video_category,
+                    COUNT(*) AS category_total
+                FROM watch_history
+                {time_query}
+                GROUP BY month, channel_name, channel_url, video_category
+            ),
+            channel_month AS (
+                SELECT
+                    month,
+                    channel_name,
+                    channel_url,
+                    CAST(SUM(category_total) AS UNSIGNED) AS total_watched,
+                    SUBSTRING_INDEX(GROUP_CONCAT(video_category ORDER BY category_total DESC SEPARATOR '||'), '||', 1) AS category
+                FROM category_counts
+                GROUP BY month, channel_name, channel_url
+            )
+            SELECT month, channel_name, channel_url, total_watched, category
+            FROM (
+                SELECT *, RANK() OVER (PARTITION BY month ORDER BY total_watched DESC) AS ranked
+                FROM channel_month
+            ) AS t
+            WHERE ranked = 1
+            ORDER BY month ASC
         """
 
         self.cursor.execute(sql, params)
-        df = pd.DataFrame(self.cursor.fetchall(), columns=['Year - Month', 'Channel Name', 'Total Watch'])
-        return df
+        df = pd.DataFrame(self.cursor.fetchall(), columns=['Year - Month', 'Channel Name', 'Channel URL', 'Total Watch', 'Category'])
 
+        return self.add_index_col(df=df)
 
-    def the_most_watched_videos(self, lower_range = None, upper_range = None):
+    def the_most_watched_videos(self, limit = 20, video_category = None, video_type =  None, lower_range = None, upper_range = None):
         """
-        Finds the most watched videos (top 20)
+        Finds the most watched videos
+        :param limit: Defines the number of most watched videos to show
+        :param video_category: If given, filters the dataframe to this exact video category (Music, Blogs etc)
+        :param video_type: If given, filters the dataframe to this exact video type (reel, video, unavailable)
+        :param lower_range: Defines the lower range of dates to consider
+        :param upper_range: Defines the upper range of dates to consider
+        :return df: Filtered dataframe to the given args
         """
-        time_query, params = self.date_range_handler(lower_range, upper_range, as_dataframe=False)
 
+        df = self.date_range_handler(lower_range, upper_range, as_dataframe=True)
 
-        sql = f"SELECT video_name, video_url, COUNT(*) AS count FROM watch_history {time_query} GROUP BY video_name, video_url ORDER BY count DESC LIMIT 20"
-        self.cursor.execute(sql, params)
+        default_group = ['video_name', 'video_url']
+        columns = {'video_name' : 'Name', 'video_url' : 'URL', 'size' : 'Total Watch'}
 
-        df = pd.DataFrame(self.cursor.fetchall(), columns=['Video Name', 'Video URL', 'Total Watch'])
+        if video_type:
+            df = df[df['video_type'] == video_type]
 
-        return df
+        if video_category:
+            df = df[df['video_category'] == video_category]
 
+        df = df.groupby(default_group, as_index = False).size().sort_values("size", ascending = False).rename(columns = columns)
 
-    def the_most_repeated_words(self, lower_range = None, upper_range = None):
+        return self.add_index_col(df=df, video_limit=limit)
 
-        df= self.date_range_handler(lower_range, upper_range, as_dataframe=True).drop_duplicates(subset='video_name')
+    def the_most_repeated_words(self, limit=20, video_category=None, video_type=None, lower_range=None, upper_range=None):
+        """
+        Finds the most used words
+        :param limit: Defines the number of most used words to show
+        :param video_category: If given, filters the dataframe to this exact video category (Music, Blogs etc)
+        :param video_type: If given, filters the dataframe to this exact video type (reel, video, unavailable)
+        :param lower_range: Defines the lower range of dates to consider
+        :param upper_range: Defines the upper range of dates to consider
+        :return df: Filtered dataframe to the given args
+        """
 
-        df['video_name'] = df['video_name'].str.strip().str.lower().str.split().to_list()
+        df = self.date_range_handler(lower_range, upper_range, as_dataframe=True)
+
+        if 'video_name' not in df.columns:
+            return pd.DataFrame(columns=['Word', 'Total Count'])
+
+        if video_category:
+            df = df[df['video_category'] == video_category]
+
+        if video_type:
+            df = df[df['video_type'] == video_type]
+
+        df['video_name'] = (df['video_name'].fillna('').astype(str).str.strip().str.lower().str.split())
+
         df = df.explode('video_name')
-        df['video_name'] = df['video_name'].str.replace(r'[^a-zA-Z0-9]', '', regex=True)
-        df = df[(~df['video_name'].isin(list(self.stop_words))) & (df['video_name'].str.len() >= 2)]
 
-        result = df.groupby('video_name', as_index=False).size()\
-                .sort_values('size', ascending=False)\
-                .rename(columns = {'video_name' : 'Word', 'size' : 'Total Count'})\
-                .reset_index(drop=True)
+        df['video_name'] = df['video_name'].str.replace(
+            r'[^\w]', '', regex=True
+        )
 
+        df = df[(df['video_name'].str.len() >= 2) &(~df['video_name'].isin(self.stop_words))]
 
-        return result.head(20)
+        df = (df.groupby('video_name').size().reset_index(name='Total Count').sort_values('Total Count', ascending=False).rename(columns={'video_name': 'Word'}))
 
+        return self.add_index_col(df=df, video_limit=limit)
 
-    def return_by_name_combination(self, sentence, lower_range = None, upper_range = None):
+    def the_busiest_day(self, category_or_type, limit=20, lower_range=None, upper_range=None):
         """
-        Finds videos by the combination of words instead of full description
-        """
-        time_query, params = self.date_range_handler(lower_range, upper_range, as_dataframe=False)
-
-        words = sentence.split()
-
-        sql = f"SELECT DISTINCT video_name, video_url, time_stamp FROM watch_history WHERE {time_query}"  + " AND ".join(["video_name LIKE %s"] * len(words)) + 'ORDER BY time_stamp DESC'
-
-        params += [f"%{word}%" for word in words]
-
-        self.cursor.execute(sql, params)
-        df = pd.DataFrame(self.cursor.fetchall(), columns = ['Video Name', 'Video URL', 'Timestamp'])
-        return df
-
-
-    def the_busiest_day(self, lower_range=None, upper_range=None):
-        """
-        Finds the busiest days recorded
+        Finds the busiest days recorded (pandas version)
+        :param category_or_type: Defines whether to show the graph in terms of categories or video types
+        :param limit: Defines the number of latest days to show
+        :param lower_range: Defines the lower range of dates to consider
+        :param upper_range: Defines the upper range of dates to consider
+        :return df: Filtered dataframe to the given args
         """
 
-        time_query, params = self.date_range_handler(lower_range, upper_range, as_dataframe=False)
+        chosen = "video_category" if category_or_type == "Category" else "video_type"
 
-        sql = f"""
-            select
-                date(time_stamp) as date,
-                dayname(time_stamp) as week_day,
-                count(*) as total_count
-            from watch_history
-            {time_query}
-            group by date, week_day
-            order by total_count desc, week_day asc
+        df = self.date_range_handler(lower_range, upper_range, as_dataframe=True)
+        df["time_stamp"] = pd.to_datetime(df["time_stamp"])
+        df["date"] = df["time_stamp"].dt.date
+        df["week_day"] = df["time_stamp"].dt.day_name()
+
+        daily = df.groupby(["date", "week_day", chosen]).size().reset_index(name="type_count")
+        daily["total_count"] = daily.groupby("date")["type_count"].transform("sum")
+
+        top_days = daily[["date", "total_count"]].drop_duplicates()\
+                    .sort_values(["total_count", "date"], ascending=False).head(limit)["date"]
+
+        result = daily[daily["date"].isin(top_days)].sort_values(["total_count", "date", "type_count"], ascending=False)\
+                    .rename(columns={"date": "Date", "week_day": "Day of Week",
+                                    chosen: category_or_type,   "type_count": "Sub Count",
+                                    "total_count": "Total Count"
+                                    })\
+                    .reset_index(drop=True)
+        return result
+
+    def last_days_trend(self, category_or_type, limit = 7):
         """
-        self.cursor.execute(sql, params)
-        df = pd.DataFrame( self.cursor.fetchall(), columns=['Date', 'Day of Week', 'Total Count'])
-        return df.head(20)
+        Finds the trend for the 7 days
+        :param category_or_type: Defines whether to show the graph in terms of categories or video types
+        :param limit: Defines the number of latest days to show
+        :return df: Filtered dataframe to the given args
+        """
+
+        chosen = "video_category" if category_or_type == "Category" else "video_type"
+
+        df = self.table.copy()
+
+        last_day = self.last_day()
+        df['time_stamp'] = df['time_stamp'].dt.normalize()
+
+        df = pd.merge(
+                pd.DataFrame(pd.date_range(last_day - pd.Timedelta(days=limit - 1), last_day), columns=['time_stamp']),
+                df,
+                on = 'time_stamp'
+        )
+
+        df["week_day"] = df["time_stamp"].dt.day_name()
+        daily = df.groupby(["time_stamp", "week_day", chosen]).size().reset_index(name="type_count")
+        daily["total_count"] = daily.groupby("time_stamp")["type_count"].transform("sum")
+        daily["time_stamp"] = daily["time_stamp"].dt.strftime("%Y-%m-%d")
+        result = daily.rename(columns={"time_stamp": "Date", "week_day": "Day of Week",
+                                    chosen: category_or_type,   "type_count": "Sub Count",
+                                    "total_count": "Total Count"
+                                    })\
+                    .sort_values('Date').reset_index(drop = True)
+        return result
 
     def unique_type_find(self):
 
@@ -185,7 +296,6 @@ class QueryProcessor:
         self.cursor.execute(sql)
         output = self.cursor.fetchall()
 
-        # https://www.youtube.com/watch?v=zFWaI9_ZXJM
         for i in output:
             match = re.search(r"(?:https?://)?(?:www\.)?youtube\.com/([^/?#]+)", i[0])
             if match:
@@ -196,21 +306,16 @@ class QueryProcessor:
 
         return type_set
 
-
-    def date_type_time_func(
-            self,
-            video_type:Literal["reel", "video", "unavailable"] = None,
-            time:Literal["morning", "afternoon", "evening", "night"] = None,
-            category = None,
-            lower_range=None,
-            upper_range=None):
+    def date_type_time_func(self, limit = 2, video_type = None, video_category = None, time = None, lower_range=None, upper_range=None):
 
         """
-        Should show the result based on the user's toggles
-
-        video types = Reel, Video, Unavailable
-        time = Morning, Afternoon, Evening, Night
-        category = should be one of the options defined in parser class
+        Should show the result based on the user's toggles (used in explorer page)
+        :param video_type: Defines the video type to filter the dataframe to (reel, video, unavailable)
+        :param time: Defines the time of the day to filter the dataframe to (Morning, Afternoon, Evening, Night)
+        :param video_category: Defines the video category to filter the dataframe to (Music, blogs etc)
+        :param lower_range: Defines the lower range of dates to consider
+        :param upper_range: Defines the upper range of dates to consider
+        :return df: Dataframe adjusted according to args
         """
 
         time_dictionary = {
@@ -224,6 +329,8 @@ class QueryProcessor:
         if video_type:
             df = df[df['video_type'] == video_type]
 
+        if video_category:
+            df = df[df['video_category'] == video_category]
         if time:
             df['hour'] = df['time_stamp'].dt.hour
             df['time'] =   np.where(df['hour'].isin(time_dictionary['afternoon']), 'afternoon',
@@ -231,224 +338,351 @@ class QueryProcessor:
                             np.where(df['hour'].isin(time_dictionary['evening']), 'evening', 'night')))
             df = df[df['time'] == time]
 
-        if category:
-            df = df[df['video_category'] == category]
+        df = df.sort_values('time_stamp', ascending = False).drop(columns = 'historyID')\
+                .rename(columns = {
+                            'video_url' : 'Video URL',
+                            'video_name' : 'Video Name',
+                            'video_type' : 'Type',
+                            'video_category' : 'Category',
+                            'channel_name' : 'Channel Name',
+                            'channel_url' : 'Channel URL',
+                            'time_stamp' : 'Timestamp'
+                            })
 
-        return df.sort_values('time_stamp').drop(columns = ['hour', 'historyID', 'time_stamp']).reset_index(drop = True).head(20)
+        return self.add_index_col(df=df, video_limit=limit)
+
     def last_day(self):
         """
         Finds the last recorded day
         """
-        sql_last_date = """SELECT MAX(time_stamp) from watch_history"""
+
+        sql_last_date = """SELECT MAX(time_stamp) as last_day from watch_history"""
         self.cursor.execute(sql_last_date)
         last_date = self.cursor.fetchone()[0].date()
         return last_date
 
+    def first_day(self):
+        """
+        Finds the first recorded day
+        """
 
-    def daily_trend(self, video_type:Literal["reel", "video", "unavailable"] = None, current_date=None):
+        sql_first_date = """SELECT MIN(time_stamp) as first_day from watch_history"""
+        self.cursor.execute(sql_first_date)
+        first_day = self.cursor.fetchone()[0].date()
+        return first_day
 
-        last_date = self.last_day()
+    def daily_trend(self, category_or_type, current_date):
+        """
+        Finds the trend over the given date, show in hours
+        :param category_or_type: Defines whether to show the graph in terms of categories or video types
+        :param current_date: Defines the date to filter to
+        :return df: Filtered dataframe to the given args
+        """
 
-        if not current_date or datetime.strptime(current_date, "%Y-%m-%d").date() > last_date:
-            current_date = last_date
-
-        add_sql = "COUNT(*)"
-        params = []
-
-        if video_type:
-            add_sql = "COUNT(CASE WHEN video_type = %s THEN 1 END)"
-            params.append(video_type)
-
-        sql = f"""
-            SELECT
-                DATE(time_stamp) as day,
-                HOUR(time_stamp) as hour,
-                {add_sql} AS hour_count
+        sql = """
+            SELECT video_name, video_url, video_type, video_category, time_stamp
             FROM watch_history
-            WHERE DATE(time_stamp) = %s
-            GROUP BY day, hour
-            ORDER BY hour ASC
+            WHERE time_stamp >= CAST(%s AS DATE)
+            AND time_stamp <  CAST(%s AS DATE) + INTERVAL 1 DAY
+            ORDER BY time_stamp ASC
         """
 
-        params.append(current_date)
+        self.cursor.execute(sql, (current_date, current_date))
+        df = pd.DataFrame(self.cursor.fetchall(), columns=['Name', 'URL', 'Type', 'Category', 'Timestamp'])
+        df['Timestamp'] = pd.to_datetime(df['Timestamp'])
 
-        self.cursor.execute(sql, params=params)
-        df = pd.DataFrame(self.cursor.fetchall(),columns=['day', 'Hour', 'Total Count'])
+        pivoted = (
+            pd.crosstab(df['Timestamp'].dt.hour, df[category_or_type])
+            .reindex(range(24), fill_value=0)
+            .rename_axis('Hour')
+        )
 
-        return df
+        return self.add_index_col(df=df), pivoted
 
-    def weekly_trend(self, video_type:Literal["reel", "video", "unavailable"] = None, week_limit = 4):
-
-        df = self.table.copy()
-        last_day = df['time_stamp'].max()
-        last_week_start = last_day.normalize() - pd.Timedelta(days=last_day.weekday())
-        first_week_start = last_week_start - pd.Timedelta(weeks=week_limit - 1)
-
-        df = df[df['time_stamp'] >= first_week_start].copy().assign(time_stamp =  df['time_stamp'].dt.normalize())
-        bins = pd.date_range(first_week_start, periods=week_limit + 1, freq='7D')
-
-        labels = [i + 1 for i in range(week_limit)]
-        df['week'] = pd.cut(df['time_stamp'], bins=bins, right=False, labels=labels)
-
-        if video_type:
-            df[df['video_type'] == video_type]
-
-        return  df.groupby('week', as_index = False)\
-                .agg(first_day = ('time_stamp', 'min'), last_day =  ('time_stamp', 'max'), size = ('historyID', 'nunique'))\
-                .rename(columns = {'first_day' : 'First Day', 'last_day' : 'Last Day', 'size' : 'Total Count'})\
-
-
-    def monthly_trend(self, year_choice = None, video_type:Literal["reel", "video", "unavailable"] = None):
+    def weekly_trend_updated(self, category_or_type, limit = 4):
         """
-        Should show this month's breakdown of watch by weeks
+        Finds the trend over the last given number of weeks
+        :param category_or_type: Defines whether to show the graph in terms of categories or video types
+        :param limit: Defines number of latest months to show
+        :return df: Filtered dataframe to the given args
         """
-        df = self.table.copy()
-        df = df.assign(year = df['time_stamp'].dt.year, month = df['time_stamp'].dt.month)
 
-        if year_choice is None:
-            year_choice = df['year'].max()
-
-        df = df[df['year'] >= year_choice -  1]
-
-        if video_type:
-            df = df[df['video_type'] == video_type]
-
-        df = df.groupby(['year', 'month'], as_index = False).size().sort_values(['year', 'month'])
-        df['cpc'] = ((df['size'] * 100 / df['size'].shift().fillna(df['size'])) - 100).round(2)
-        return df[df['year'] == year_choice].reset_index(drop = True)
-
-    def seasonal_trend(self, year_choice=None, video_type:Literal["reel", "video", "unavailable"] = None):
-        """
-        Finds the trend of view by the seasons
-        Change is calculated based on diff between prev season
-        """
+        chosen = "video_category" if category_or_type == "Category" else "video_type"
 
         df = self.table.copy()
 
-        if year_choice is None:
-            year_choice = df['time_stamp'].dt.year.max()
+        df['time_stamp'] = df['time_stamp'].dt.normalize()
 
-        df = df.assign(year = df['time_stamp'].dt.year, month = df['time_stamp'].dt.month)
+        df['first_day'] = df['time_stamp'] - df['time_stamp'].dt.weekday * pd.Timedelta(days=1)
+        df['combined'] = df['first_day'].astype(str) + ' - ' +(df['first_day'] + pd.Timedelta(days=6)).astype(str)
 
-        df['quarter'] =  np.where(df['month'].isin(self.quarter_month_map[1]), 1,
+        df['ranked'] = df['first_day'].rank(method = 'dense', ascending = False)
+
+        df = df[df['ranked'] <= limit]
+        daily = df.groupby(['combined', chosen]).size().reset_index(name="type_count")
+
+        daily["total_count"] = daily.groupby(['combined'])['type_count'].transform('sum')
+
+        result = daily.sort_values(["combined", "total_count", "type_count"])\
+                    .rename(columns={
+                        "combined": "Week",
+                        chosen: category_or_type,
+                        "type_count": "Sub Count",
+                        "total_count": "Total Count"
+                    })\
+                    .reset_index(drop=True)
+
+        return result
+
+    def monthly_trend_updated(self, category_or_type, limit = 4):
+        """
+        Finds the trend over the last given number of months
+        :param category_or_type: Defines whether to show the graph in terms of categories or video types
+        :param limit: Defines number of latest months to show
+        :return df: Filtered dataframe to the given args
+        """
+        chosen = "video_category" if category_or_type == "Category" else "video_type"
+
+        df = self.table.copy()
+
+        df['combined'] = df['time_stamp'].dt.strftime("%Y-%m")
+        df['ranked'] =  df['combined'].rank(method = 'dense', ascending = False)
+
+        df = df[df['ranked'] <= limit]
+        daily = df.groupby(['combined', chosen]).size().reset_index(name="type_count")
+
+        daily["total_count"] = daily.groupby(['combined'])['type_count'].transform('sum')
+
+        result = daily.sort_values(["combined", "total_count", "type_count"])\
+                    .rename(columns={
+                        "combined": "Month",
+                        chosen: category_or_type,
+                        "type_count": "Sub Count",
+                        "total_count": "Total Count"
+                    })\
+                    .reset_index(drop=True)
+
+        return result
+
+    def quarter_trend_updated(self, category_or_type, year):
+        """
+        Finds the trend over each quarters of the given year
+        :param category_or_type: Defines whether to show the graph in terms of categories or video types
+        :return df: Filtered dataframe to the given args
+        """
+        chosen = "video_category" if category_or_type == "Category" else "video_type"
+
+        df = self.table.copy()
+
+        df = df.assign(Year=df['time_stamp'].dt.year, month=df['time_stamp'].dt.month)
+
+        df['Quarter'] = np.where(df['month'].isin(self.quarter_month_map[1]), 1,
                         np.where(df['month'].isin(self.quarter_month_map[2]), 2,
                         np.where(df['month'].isin(self.quarter_month_map[3]), 3, 4)))
 
-        if video_type:
-            df = df[df['video_type'] == video_type]
+        df['Quarter_Start'] = df.groupby(['Year', 'Quarter'])['time_stamp'].transform('min').dt.strftime("%Y-%m-%d")
+        df['Quarter_End'] = df.groupby(['Year', 'Quarter'])['time_stamp'].transform('max').dt.strftime("%Y-%m-%d")
 
-        result =  df.groupby(['year', 'quarter'], as_index=False).size().sort_values(["year", "quarter"])
-        result['cpc'] = ((result['size'] * 100 / result['size'].shift().fillna(result['size'])) - 100).round(2)
+        daily = df.groupby(['Year', 'Quarter', chosen]).agg(
+            type_count=('historyID', 'nunique'),
+            min_date=('Quarter_Start', 'first'),
+            max_date=('Quarter_End', 'first')
+        ).reset_index()
 
-        result =  result[result['year'] == year_choice].rename(columns = {'size': 'Total Count', 'cpc' : 'Change (Percentage%)'}).reset_index(drop=True)
+        daily["total_count"] = daily.groupby(['Year', 'Quarter'])['type_count'].transform('sum')
 
-        return None if result.empty else result
+        daily = daily[daily['Year'] == year]
+
+        result = daily.sort_values(['Year', 'Quarter', "total_count", "type_count"])\
+                    .rename(columns={
+                        'min_date': 'Start Date',
+                        'max_date': 'End Date',
+                        chosen: category_or_type,
+                        "type_count": "Sub Count",
+                        "total_count": "Total Count"
+                    })\
+                    .reset_index(drop=True)
+
+        result['Year-Quarter'] = result['Year'].astype('str') + " - " + result['Quarter'].astype('str')
+        return result.drop(columns=['Year', 'Quarter'])
 
     def last_year(self):
         """
         Finds the last year recorded
         """
+
         sql_last_date = """SELECT YEAR(MAX(time_stamp)) from watch_history"""
         self.cursor.execute(sql_last_date)
         last_year = self.cursor.fetchone()[0]
         return last_year
 
-    def yearly_trend(self, video_type=None):
+    def all_years(self):
+        """
+        Finds all yeas found in watch history and returned as sorted
+        """
+
+        sql_last_date = """SELECT DISTINCT YEAR(time_stamp) from watch_history ORDER BY YEAR(time_stamp) DESC"""
+        self.cursor.execute(sql_last_date)
+        return [row[0] for row in self.cursor.fetchall()]
+
+    def yearly_trend_update(self, category_or_type, limit = 6):
+        """
+        Finds the trend over the distinct found years in watch history
+        :param category_or_type: Defines whether to show the graph in terms of categories or video types
+        :param limit: Defines the latest number of years to show
+        :return df: Filtered dataframe to the given args
+        """
+
+        chosen = "video_category" if category_or_type == "Category" else "video_type"
+
         df = self.table.copy()
 
-        if video_type:
-            df = df[df['video_type'] == video_type]
+        df['year'] = df['time_stamp'].dt.year
 
-        result = df.assign(year = df['time_stamp'].dt.year).groupby('year', as_index = False).size().sort_values('year')
-        result['Change (Percentage %)'] = ((result['size'] / result['size'].shift().fillna(result['size']) * 100 ) - 100).round(2)
-        return result.rename(columns = {'size' : 'Total Count'})
+        df['ranked'] =  df['year'].rank(method = 'dense', ascending = False)
 
-    def channel_life_cycle(self, channel):
+        df = df[df['ranked'] <= limit]
 
-        pass
+        df['yearly_start'] = df.groupby('year')['time_stamp'].transform('min').dt.strftime("%Y-%m-%d")
+        df['yearly_end'] = df.groupby('year')['time_stamp'].transform('max').dt.strftime("%Y-%m-%d")
 
-    def topic_obsession_cluster(self):
+        daily = df.groupby(['year', chosen]).agg(
+            type_count=('historyID', 'nunique'),
+            min_date=('yearly_start', 'first'),
+            max_date=('yearly_end', 'first')
+        ).reset_index()
 
-        pass
+        daily["total_count"] = daily.groupby('year')['type_count'].transform('sum')
 
-    def interest_analysis(self, year, month=None, video_type=None):
-
-        """
-        Find the most common interests given time duration
-        """
-        params = [year]
-
-        month_query = ""
-        if month:
-            month_query+= " AND MONTH(time_stamp) = %s"
-            params.append(month)
-
-        type_sql = ""
-        if  video_type:
-            type_sql = " AND video_type = %s "
-            params.append(video_type)
-
-        sql = "SELECT DISTINCT video_category, COUNT(*)  FROM watch_history WHERE YEAR(time_stamp) = %s" + month_query + type_sql + " GROUP BY video_category ORDER BY COUNT(*) DESC "
-        self.cursor.execute(sql, params)
-
-        df = pd.DataFrame(self.cursor.fetchall(), columns=['Video Category', 'Total Count'])
-
-        return df
-
-    def number_of_unique_channels_watched_month(self, year, month):
-        """
-        Finds the number of unique channels within the given time
-        """
-        sql = """ SELECT DISTINCT channel_name, channel_url, COUNT(*) as count FROM watch_history WHERE YEAR(time_stamp) = %s AND MONTH(time_stamp) = %s GROUP BY channel_name, channel_url ORDER BY count DESC"""
-        self.cursor.execute(sql, [year, month])
-        output = self.cursor.fetchall()
-        return output
-
-    def most_watched_week(self, lower_range=None, upper_range=None, video_type=None):
-        """
-        Finds start and end of the week where the user watched the most (depending on video type)
-        """
-
-        df = self.date_range_handler(lower_range, upper_range, as_dataframe=True)
-        df['time_stamp'] = df['time_stamp'].dt.normalize()
-
-        df['first_day'] = df['time_stamp'] - df['time_stamp'].dt.weekday * pd.Timedelta(days=1)
-        df['last_day'] = df['first_day'] + pd.Timedelta(days=6)
-
-        if video_type:
-            df = df[df['video_type'] == video_type]
-
-        result = df.groupby(['first_day', 'last_day'], as_index=False).size()\
-                    .sort_values('size', ascending=False).rename(columns = {'size' : 'Total Count'}).reset_index(drop = True)
+        result = daily.sort_values(["year", "total_count", "type_count"])\
+                    .rename(columns={
+                        "year": "Year",
+                        chosen: category_or_type,
+                        "type_count": "Sub Count",
+                        "total_count": "Total Count",
+                        "min_date" : 'Year Start',
+                        "max_date" : "Year End"
+                    })\
+                    .reset_index(drop=True)
 
         return result
 
-    def max_time_of_the_day(self, lower_range=None, upper_range=None, video_type=None):
-        """Finds the time of the day where the most videos/reel are watched"""
+    def interest_analysis(self, limit = 20, video_type=None, lower_range = None, upper_range = None):
+        """
+        Finds the most common categories given time duration
+        :param limit: Defines total number of most common categories to show
+        :param lower_range: If given, defines the lower range of dates to consider
+        :param upper_range:  If given, defines the upper range of dates to consider
+        :return df: Filtered dataframe to the given args
+        """
+        df = self.date_range_handler(lower_range, upper_range, as_dataframe=True)
+
+        if video_type:
+            df = df[df['video_type'] == video_type]
+
+        df = df.groupby('video_category', as_index = False).size()\
+                .rename(columns = {'video_category' : 'Category', 'size' : 'Total Count'})\
+                .sort_values('Total Count', ascending = False)
+
+        return self.add_index_col(df=df, video_limit=limit)
+
+    def number_of_unique_channels_watched_month(self, year_choice=None, month_choice=None):
+        """
+        Finds the number of unique channels within the given time
+        :param year_choice: If given, defines the year the dataframe should be filtered to
+        :param month_choice: If given, defines the month the dataframe should be filtered to
+        if both params are not given, the result should include for all months found in the watch history
+        :return df: Filtered dataframe to the given args
+        """
+        last_day = self.last_day()
+        year_choice = last_day.strftime('%Y')
+        month_choice = last_day.strftime('%m')
+
+        sql = """ SELECT DISTINCT channel_name, channel_url, COUNT(*) as count FROM watch_history WHERE YEAR(time_stamp) = %s AND MONTH(time_stamp) = %s GROUP BY channel_name, channel_url ORDER BY count DESC"""
+        self.cursor.execute(sql, [year_choice, month_choice])
+        df = pd.DataFrame(self.cursor.fetchall(), columns=['Channel Name', 'URL', 'Total Count'])
+        return df
+
+    def most_watched_week(self, category_or_type, limit = 20, lower_range=None, upper_range=None):
+        """
+        Finds start and end of the week where the user watched the most (depending on video type)
+        :param lower_range: If given, defines the lower range of dates to consider
+        :param lower_range: If given, defines the upper range of dates to consider
+        :param category_or_type: Defines whether to show the graph in terms of category or type
+        :param limit: Defines number of busiest weeks to show
+        :return df: Filtered dataframe to the given args
+        """
+        chosen = "video_category" if category_or_type == "Category" else "video_type"
+
+        df = self.date_range_handler(lower_range, upper_range, as_dataframe=True)
+
+        df['time_stamp'] = df['time_stamp'].dt.normalize()
+
+        df['first_day'] = df['time_stamp'] - df['time_stamp'].dt.weekday * pd.Timedelta(days=1)
+        df['combined'] = df['first_day'].astype(str) + ' - ' +(df['first_day'] + pd.Timedelta(days=6)).astype(str)
+
+        daily = df.groupby(['combined', chosen]).size().reset_index(name="type_count")
+
+        daily["total_count"] = daily.groupby(['combined'])['type_count'].transform('sum')
+
+        top_weeks = daily[['combined', 'total_count']].drop_duplicates().sort_values(["total_count", "combined"], ascending=False).head(limit)["combined"]
+
+        result = (
+            daily[daily["combined"].isin(top_weeks)]
+            .sort_values(["total_count", "combined", "type_count"], ascending=False)
+            .rename(columns={
+                "combined": "Week",
+                chosen: category_or_type,
+                "type_count": "Sub Count",
+                "total_count": "Total Count"
+            })
+            .reset_index(drop=True)
+        )
+
+        return result
+
+    def time_of_the_day(self, lower_range=None, upper_range=None, video_type=None, video_category = None):
+        """
+        Finds total count of videos for each of the hour adjusted to the args
+        :param lower_range: If given, defines the lower range of dates to consider
+        :param lower_range: If given, defines the upper range of dates to consider
+        :param video_type: If given, filters the dataframe set to the given video type (reel, video, unavailable)
+        :param video_category: If given, filters the dataframe set to the given video category (Music, Blogs etc)
+        :return df: Filtered dataframe to the given args
+        """
 
         df = self.date_range_handler(lower_range, upper_range, as_dataframe=True)
         if video_type:
             df = df[df['video_type'] == video_type]
+
+        if video_category:
+            df = df[df['video_category'] == video_category]
 
         result = df.assign(hour = df['time_stamp'].dt.hour).groupby('hour', as_index = False).size()\
                 .sort_values('size', ascending=False).rename(columns={'size' : 'Total Count'}).reset_index(drop = True)
         return result
 
-    def weekday_vs_weekend(self, lower_range=None, upper_range=None):
-        # average number of videos, reels, category, can find top categories of each
-
+    def weekday_vs_weekend(self, category_or_type, lower_range=None, upper_range=None):
+        """
+        Finds the average number of videos watched for weekend and weekdays
+        :param category_or_type: Defines whether to show the graph in terms of category or type
+        :param lower_range: If given, defines the lower range of dates to consider
+        :param lower_range: If given, defines the upper range of dates to consider
+        :return df: Filtered dataframe to the given args
+        """
         time_query , params  = self.date_range_handler(lower_range, upper_range, as_dataframe=False)
 
+        chosen = 'video_category' if category_or_type == 'Category' else 'video_type'
 
         sql_define_days = f"""
             select
-                video_type,
+                {chosen},
                 sum(case when day_type = 'weekday' then avg else 0 end) as weekday_avg,
                 sum(case when day_type = 'weekend' then avg else 0 end) as weekend_avg
             from (
                     select
                         day_type,
-                        video_type,
+                        {chosen},
                         round(count(*) / (case when day_type = 'weekday' then 5 else 2 end), 2) as avg
                     from (
                             select
@@ -458,21 +692,31 @@ class QueryProcessor:
                                     else 'weekend'
                                     end AS day_type
                             from watch_history
+                            {time_query}
                         ) as t
-                    group by day_type, video_type
+                    group by day_type, {chosen}
                 ) as t
-            {time_query}
-            group by video_type
+            group by {chosen}
         """
 
         self.cursor.execute(sql_define_days, params)
-        df = pd.DataFrame(self.cursor.fetchall(), columns=['Video Type', 'Weekday Average', 'Weekend Average'])
+        df = pd.DataFrame(self.cursor.fetchall(), columns=[category_or_type, 'Weekday Average', 'Weekend Average'])
+
+        # MySQL returns SUM() as Decimal, converting so it can be plotted
+        df[['Weekday Average', 'Weekend Average']] = df[['Weekday Average', 'Weekend Average']].astype(float)
         return df
 
     def binge_watch_detection(self, lower_range=None, upper_range=None):
         pass
 
-    def streak_analysis(self, lower_range=None, upper_range=None):
+    def streak_analysis(self, limit = 20, lower_range=None, upper_range=None):
+        """
+        Finds the longest streaks over given data range
+        :param limit: Defines total number of longest streaks to show
+        :param lower_range: If given, defines the lower range of dates to consider
+        :param lower_range: If given, defines the upper range of dates to consider
+        :return df: Filtered dataframe to the given args
+        """
 
         time_query , params = self.date_range_handler(lower_range, upper_range, as_dataframe=False)
 
@@ -488,95 +732,112 @@ class QueryProcessor:
                     FROM (
                             SELECT DISTINCT DATE(time_stamp) AS d
                             FROM watch_history
+                            {time_query}
                         ) AS days
                 ) AS t
-            {time_query}
             GROUP BY grp
             ORDER BY streak DESC
         """
 
         self.cursor.execute(sql, params)
-        df = pd.DataFrame(self.cursor.fetchall(), columns=['Streak Start', 'Streak End', 'Total Count'])
+        df = pd.DataFrame(self.cursor.fetchall(), columns=['Start', 'End', 'Total Days'])
+        return self.add_index_col(df=df, video_limit=limit)
+
+    def video_length_preference(self, video_category = None, lower_range=None, upper_range=None):
+        df = self.date_range_handler(lower_range, upper_range, as_dataframe=True)
+
+        if video_category:
+            df = df[df['video_category'] == video_category]
+
+        df = df.groupby('video_type', as_index = False).size()\
+                .rename(columns = {'video_type' : 'Type', 'size' : 'Total Count'})\
+                .sort_values('Total Count', ascending = False)
+
         return df
 
-    def video_length_preference(self, lower_range=None, upper_range=None):
-        time_query , params = self.date_range_handler(lower_range, upper_range, as_dataframe=False)
+    def video_length_trend_over_month(self, video_category = None):
+        """
+        Finds video type trend (video, reel, unavailable) over the entire history (in months)
+        :param video_category: If given, filters the dataframe to that video category (Music, Blogs etc)
+        :return df: Filtered dataframe to the given args
+        """
+
+        sql_category = ""
+        params = []
+        if video_category:
+            sql_category+="where video_category = %s"
+            params.append(video_category)
 
         sql = f"""
             select
-                video_type,
-                count(*) as total
-            from watch_history
-            {time_query}
-            group by video_type
-            order by total desc
-        """
-
-        self.cursor.execute(sql, params)
-        df = pd.DataFrame(self.cursor.fetchall(), columns=['Video Type', 'Total Count'])
-        return df
-
-    def video_length_trend_over_month(self):
-
-        sql = """
-            select
-                date_format(time_stamp, "%Y-%m") as month,
+                CONCAT(YEAR(time_stamp), '-', LPAD(MONTH(time_stamp), 2, '0')) as month,
                 video_type,
                 count(*) as video_type_month_total
             from watch_history
+            {sql_category}
             group by month, video_type
             order by month
         """
 
-        self.cursor.execute(sql)
+        self.cursor.execute(sql, params)
         df = pd.DataFrame(self.cursor.fetchall(), columns=['Month', 'Video Type', 'Month Total'])
 
-        pivoted = pd.pivot_table(df, index='Video Type', columns='Month', values='Month Total')
-        return pivoted
+        pivoted = pd.pivot_table(df, index='Video Type', columns='Month', values='Month Total').reset_index()
+        return pivoted.fillna(0)
 
-    def unavailable_videos(self, category_type=None, lower_range=None, upper_range=None):
-
-        time_query, params = self.date_range_handler(lower_range, upper_range, as_dataframe=False)
-
-        sql = f"""
-            select
-                count(case when video_type = 'unavailable' then 1 end)
-            from watch_history
-            {time_query}
+    def unavailable_videos(self, lower_range=None, upper_range=None):
         """
-        self.cursor.execute(sql, params)
-        unavailable = self.cursor.fetchone()
-        return unavailable
+        Finds the first or last number of videos videos watched
+        :param lower_range: Lower range of dates
+        :param upper_range: Upper range of dates
+        :return df: Filtered dataframe to the given args
+        """
 
-    def first_video_ever_watched(self, video_limit=1):
-        """
-        Finds the first ever video watched
-        """
-        sql = f"SELECT video_name, video_url, video_type, video_category FROM watch_history ORDER BY time_stamp ASC LIMIT {video_limit} "
-        self.cursor.execute(sql)
-        output = self.cursor.fetchall()
-        return output if output else None
+        df = self.date_range_handler(lower_range, upper_range, as_dataframe=True)
 
-    def last_videos_ever_watched(self, video_limit=1):
-        """
-        Finds the last video watched
-        """
-        sql = f"SELECT video_name, video_url, video_type, video_category FROM watch_history ORDER BY time_stamp DESC LIMIT {video_limit} "
-        self.cursor.execute(sql)
-        output = self.cursor.fetchall()
-        return output if output else None
+        df = df[df['video_type'] == 'unavailable'][['video_name', 'video_type', 'channel_url', 'channel_name', 'time_stamp']]\
+                .rename(columns = {'video_name' : 'Name',  'video_type' : 'Type', 'channel_name' : 'Channel Name', 'channel_url' : 'Channel URL', 'time_stamp' : 'Timestamp'})\
+                .sort_values('Timestamp', ascending = False)
 
-    def the_longest_untouched_channel(self, lower_range=None, upper_range=None):
+        return self.add_index_col(df=df)
+
+    def first_last_videos_ever_watched(self, video_limit=20, video_category = None, video_type = None, first_or_last = True):
+        """
+        Finds the first or last number of videos videos watched
+        :param video_limit: Defines total number of videos to show
+        :param video_category: If given, filters the dataframe to that video category (Music, Blogs etc)
+        :param video_type:  If given, filters the dataframe to that video type (reel, video, unavailable)
+        :param first_or_last: Defines whether to find first or last videos (If true, find first, else, last)
+        :return df: Filtered dataframe to the given args
+        """
+
+        df = self.table.copy()
+
+        if video_type:
+            df = df[df['video_type'] == video_type]
+
+        if video_category:
+            df = df[df['video_category'] == video_category]
+
+        df = df.sort_values("time_stamp", ascending = first_or_last)[['video_name', 'video_url', 'video_type', 'video_category', 'time_stamp']]\
+                .rename(columns = {'video_name' : 'Name', 'video_url' : 'URL', 'video_type' : 'Type', 'video_category' : 'Category', 'time_stamp' : 'Timestamp'})
+
+        return self.add_index_col(df=df, video_limit=video_limit)
+
+    def the_longest_untouched_channel(self, limit = 20, lower_range=None, upper_range=None):
         """
         Needs to have a neglect score where the user can discover channels they used to watch long before
-
         Calculation: number of days since the last video was watched * the total number videos watched by a channel
+        :param video_limit: Defines total number of longest unwatched channels to show
+        :param lower_range: If given, defines the lower range of dates to consider
+        :param upper_range:  If given, defines the upper range of dates to consider
+        :return df: Filtered dataframe to the given args
         """
 
         time_query , params = self.date_range_handler(lower_range, upper_range, as_dataframe=False)
 
         custom_table = f"""
-            SELECT COUNT(*) AS total_count, 
+            SELECT COUNT(*) AS total_count,
             MAX(time_stamp) AS last_watch,
             channel_name,
             channel_url
@@ -597,37 +858,359 @@ class QueryProcessor:
         """
 
         self.cursor.execute(sql, params)
-        df = pd.DataFrame(self.cursor.fetchall(), columns=['Channel Name', 'Channel URL', 'Total Watch', 'Since Last Watched', 'Neglect Score'])
-        return None if df.empty else df
+        df = pd.DataFrame(self.cursor.fetchall(), columns=['Channel Name', 'URL', 'Total Watch', 'Since Last Watched', 'Neglect Score'])
 
-    def random_day_discovery(self):
+        return self.add_index_col(df=df, video_limit=limit)
+
+    def add_index_col(self, df, video_limit=None):
         """
-        Shows the itinerary of one random day
+        Adds index column to a dataframe to show it in the tables
+        :param df: Dataframe to modify
+        :param video_limit: If given, limits number of videos to return
+        :return df: Dataframe adjusted to the given args
         """
-        self.cursor.execute("SELECT DISTINCT DATE(time_stamp) AS d FROM watch_history ORDER BY RAND() LIMIT 1")
-        random_date = self.cursor.fetchone()[0]
+        df.index = np.arange(1, len(df) + 1)
+        if video_limit:
+            return df.reset_index().head(video_limit)
+        return df.reset_index()
+
+    def random_date(self):
+        """
+        Selects random date from known dates in the watch history (used as a helper function for random day discovery page and its accompanies by random_day_discovery)
+        :returns string:  String of random date
+        """
+
+        self.cursor.execute("SELECT DISTINCT DATE(time_stamp) FROM watch_history ORDER BY RAND() LIMIT 1")
+        return str(self.cursor.fetchone()[0])
+
+    def random_day_discovery(self, category_or_type, random_date):
+        """
+        Finds the itinerary of videos for randomly selected date
+        :param category_or_type: Defines whether to show the graph in terms of video types or video categories
+        :param random_date: Defines randomly selected date (it set before calling this func in the respective page)
+        :return df: Filtered dataframe to the given args (to be used for the table)
+        :return pivot: Filtered dataframe to the given args (to be used for the graph)
+        """
 
         sql = """
-            SELECT video_name, video_url, video_type, video_category, time_stamp
+            SELECT video_name, video_url, video_type, video_category, time_stamp, channel_url, channel_name
             FROM watch_history
-            WHERE time_stamp >= %s AND time_stamp < %s + INTERVAL 1 DAY
+            WHERE time_stamp >= CAST(%s AS DATE)
+            AND time_stamp <  CAST(%s AS DATE) + INTERVAL 1 DAY
             ORDER BY time_stamp ASC
         """
-        self.cursor.execute(sql, (random_date, random_date))
-        df = pd.DataFrame(self.cursor.fetchall(), columns=['Name', 'URL', 'Type', 'Category', 'Timestamp'])
-        return df
 
-    def the_longest_titled_video(self, video_type=None, video_limit=10):
+        self.cursor.execute(sql, (random_date, random_date))
+        df = pd.DataFrame(self.cursor.fetchall(), columns=['Name', 'Video URL', 'Type', 'Category', 'Timestamp', 'Channel URL', 'Channel Name'])
+        df['Timestamp'] = pd.to_datetime(df['Timestamp'])
+
+        pivoted = (
+            pd.crosstab(df['Timestamp'].dt.hour, df[category_or_type])
+            .reindex(range(24), fill_value=0)
+            .rename_axis('Hour')
+        )
+
+        return self.add_index_col(df=df), pivoted
+
+    def the_longest_titled_video(self, video_limit=20, video_category = None, video_type=None, lower_range = None, upper_range = None):
         """
         Finds the longest titles video
+        :param video_limit: Defines total number of longest titles videos to show
+        :param video_category: If given, filters the dataframe to that video category (Music, Blogs etc)
+        :param video_type:  If given, filters the dataframe to that video type (reel, video, unavailable)
+        :param lower_range: If given, defines the lower range of dates to consider
+        :param upper_range:  If given, defines the upper range of dates to consider
+        :return df: Filtered dataframe to the given args
         """
-        where_query = ""
-        if video_type:
-            where_query = f" WHERE video_type = {video_type} "
 
-        sql = f"SELECT video_name, video_url, video_type, LENGTH(video_name) as length_video FROM watch_history " + where_query + f"ORDER BY length_video DESC LIMIT {video_limit} "
-        self.cursor.execute(sql)
-        df = pd.DataFrame(self.cursor.fetchall(), columns=['Name', 'URL', 'Type', 'Title Length'])
+        df = self.date_range_handler(lower_range, upper_range, as_dataframe=True)
+
+        if video_type:
+            df = df[df['video_type'] == video_type]
+
+        if video_category:
+            df = df[df['video_category'] == video_category]
+
+        df = df.assign(length_video = df['video_name'].str.len())[['video_name', 'video_url', 'video_type', 'length_video', 'time_stamp']]\
+                .sort_values('length_video', ascending = False)\
+                .rename(columns = {'video_name' : 'Name', 'video_url' : 'URL', 'length_video' : 'Title Length', 'time_stamp' : 'Timestamp'})
+
+        return self.add_index_col(df=df, video_limit=video_limit)
+
+    def calendar_heatmap(self, year, month, video_category = None, video_type = None):
+        """
+        Heatmap query that can be used for year and also month selection
+        :param year: Filters the dataframe to that year
+        :param month: Filters the dataframe to that month
+        :param video_category: If given, filters the dataframe to that video category (Music, Blogs etc)
+        :param video_type:  If given, filters the dataframe to that video type (reel, video, unavailable)
+        :return df: Filtered dataframe to the given args
+        """
+
+        day_order = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+
+        df = self.table.copy()
+        df = df[(df['time_stamp'].dt.year == year) & (df['time_stamp'].dt.month_name() == month)]
+
+        if video_category:
+            df = df[df['video_category'] == video_category]
+
+        if video_type:
+            df = df[df['video_type'] == video_type]
+
+        if df.empty:
+            return pd.DataFrame(0, index=pd.CategoricalIndex(day_order, categories=day_order, ordered=True),
+                columns=pd.CategoricalIndex(self.month_order, categories=self.month_order, ordered=True)
+            )
+
+        df['Date'] = df['time_stamp'].dt.normalize()
+
+        df = df.groupby('Date').size()
+
+        dates = pd.date_range(start=df.index.min(), end=df.index.max())
+
+        df = df.reindex(dates, fill_value=0).rename_axis('Date').reset_index(name='Total Count')
+
+        df = df.assign(
+            week_number = df['Date'].apply(lambda x : (x.day - 1)//7+1),
+            day_name = pd.Categorical(df['Date'].dt.day_name(), categories=day_order, ordered=True),
+        )
+
+        pivot_df = df.pivot_table(
+            index="day_name",
+            columns="week_number",
+            values="Total Count",
+            aggfunc='sum',
+            fill_value=0
+        )
+
+        return pivot_df
+
+    def calendar_heatmap_generic(self, year, video_category = None, video_type = None):
+        """
+        Finds totals number of videos watched for each day recorded in the given year
+        :param year: Filters the dataframe to that year
+        :param video_category: If given, filters the dataframe to that video category (Music, Blogs etc)
+        :param video_type:  If given, filters the dataframe to that video type (reel, video, unavailable)
+        :return df: Filtered dataframe to the given args
+        """
+
+        df = self.table.copy()
+
+        if year:
+            df = df[(df['time_stamp'].dt.year == year)]
+
+        if video_category:
+            df = df[df['video_category'] == video_category]
+
+        if video_type:
+            df = df[df['video_type'] == video_type]
+
+        df['Date'] = df['time_stamp'].dt.normalize()
+
+        df = df.groupby('Date').size()
+
+        dates = pd.date_range(start=df.index.min(), end=df.index.max())
+
+        df = df.reindex(dates, fill_value=0).rename_axis('Date').reset_index(name='Total Count')
+
         return df
 
+    def all_months(self, year):
+        df = self.table.copy()
+        df = df[df['time_stamp'].dt.year == year]
+        df = df.assign(
+            month_name = df['time_stamp'].dt.month_name(),
+            month_number = df['time_stamp'].dt.month
+            ).sort_values("month_number").drop_duplicates(subset = 'month_number')[['month_name']].reset_index(drop = True)
+        return df['month_name'].to_list()
 
+    def longest_rabbit_hole(self, lower_range=None, upper_range=None):
+        """
+        Finds the longest uninterrupted watching session (the break is no more than 20  = THRESHOLD)
+        :param lower_range: Lower range of dates
+        :param upper_range: Upper range of dates
+        :return result: Dataframe containing number of videos and their correlating info (Video Name, Video Category, Video URL, Channel Name, Channel URL) within that session
+        :return top_5: Top channels which were watched the most during the session
+        :return len(result): Total number of videos during the session
+        :return minutes: Total minutes found as a difference between Last video timestamp vs First video timestamp
+        :return first_video_stamp: Timestamp of the first video of the session
+        """
+
+        df = self.date_range_handler(lower_range, upper_range, as_dataframe=True)
+        df = self.create_session_groups(df)
+
+        result = df[df["group"] == df["group"].value_counts().idxmax()].drop(columns = ['diff_mins', 'group', 'historyID']).sort_values("time_stamp", ascending=True)
+        result = result.rename(columns = {'video_url' : 'Video URL', 'video_name' : 'Name',
+                                        'video_type' : 'Type', 'channel_url' : 'Channel URL',
+                                        'channel_name' : 'Channel Name', 'time_stamp' : 'Timestamp', 'video_category' : 'Category'})
+        result.index = np.arange(1, len(result) + 1)
+
+        first_video_stamp  = result["Timestamp"].iloc[0]
+        last_video_stamp = result["Timestamp"].iloc[-1]
+
+        minutes = int((last_video_stamp - first_video_stamp).total_seconds() // 60)
+
+        top_5 = result.groupby(["Channel Name", 'Channel URL'], as_index = False)\
+                .agg(video=("Name", "size"), category=("Category", lambda c: c.mode().iat[0]))\
+                .nlargest(5, "video")
+
+        return result.reset_index(), top_5, len(result), minutes, first_video_stamp
+
+    def channel_trend(self, limit=20, year=None, video_type=None, video_category=None):
+        """
+        Finds channel trend over the selected year (split into months) or the whole time (years)
+
+        THRESHOLD defines in the top given channels, how many times does the channel have to appear to show it as highlighted.
+        Basically, what number should justify that channel to be highlighted.
+
+        :param limit: Defines the number of top channels to show (Top 10, 20 etc)
+        :param year: If given, the result is in months, else, in distinct number of years found.
+        :param video_type: if given, filters the dataframe to video type (reel, video, unavailable)
+        :param video_category: if given, filters the dataframe to video category (Music, Blogs etc)
+        :return df, channels_top :  Filtered dataframe and a list of channels to be highlighted
+        """
+
+        THRESHOLD = 60
+
+        df = self.table.copy()
+        df = df.assign(Year=df['time_stamp'].dt.year, Month=pd.Categorical(df['time_stamp'].dt.month_name(), categories=self.month_order, ordered=True))
+
+        df = df[df['Year'] == year] if year else df
+        df = df[df["video_type"] == video_type] if video_type else df
+        df = df[df["video_category"] == video_category] if video_category else df
+
+        month_or_year = "Month" if year else "Year"
+
+        df = df.groupby([month_or_year, "channel_name", "channel_url"], as_index=False, observed=True).size()
+        df["Rank"] = df.groupby(month_or_year, observed=True)["size"].rank(method="first", ascending=False).astype(int)
+        df = df.rename(columns={"channel_name": "Channel Name", "channel_url": "Channel URL", "size": "Count"})
+
+        df = df[df["Rank"] <= limit]
+
+        threshold = df[month_or_year].nunique() * THRESHOLD // 100
+        periods_in_top = df.groupby("Channel Name", observed=True)[month_or_year].nunique()
+        channels_top = periods_in_top[periods_in_top >= threshold].index.tolist()
+
+        df = df.sort_values([month_or_year, "Rank"]).reset_index(drop=True)
+        return df, channels_top
+
+    def channels_network(self):
+        """
+        Finds clusters of channels connected to each other based on user's watch pattern
+        :return dict: Containing pair of channels with corresponding visit number counts
+        """
+
+        score_board = dict()
+
+        MIN_EDGE = 2
+
+        df = self.create_session_groups(self.table.copy())
+
+        df = df[(df["channel_name"] != df["channel_name"].shift()) | (df["group"] != df["group"].shift())]
+        result = df.groupby("group", as_index = False)["channel_name"].agg(list)
+        result = result["channel_name"].to_list()
+
+        for sub_list in result:
+            for index in range(len(sub_list) - 1):
+                temp = (sub_list[index], sub_list[index + 1])
+                if temp not in score_board:
+                    score_board[temp] = 1
+                else:
+                    score_board[temp] += 1
+
+        filtered = {k: v for k, v in score_board.items() if v > MIN_EDGE}
+        return filtered
+
+    def average_number_videos_per_session(self, lower_range = None, upper_range = None,  video_type = None, video_category = None):
+        """
+        Finds average number of videos watched per session
+        """
+
+        df = self.date_range_handler(lower_range, upper_range, as_dataframe=True)
+        df = self.create_session_groups(df)
+
+        if video_type:
+            df = df[df['video_type'] == video_type]
+        if video_category:
+            df = df[df['video_category'] == video_category]
+
+        result = df.groupby("group", as_index = False)['historyID'].count()["historyID"].mean().astype("int")
+        return result
+
+    def create_session_groups(self, df):
+        THRESHOLD = 20
+        df = df.sort_values("time_stamp", ascending=True)
+
+        df["diff_mins"] = (df["time_stamp"].diff().dt.total_seconds() / 60).fillna(0)
+        df["group"] = (df["diff_mins"] > THRESHOLD).cumsum()
+
+        return df
+
+    def interest_trend(self, limit, year=None, video_type=None):
+        """
+        Finds category trend over the selected year (split into months) or the whole time (years)
+
+        THRESHOLD defines in the top given categories, how many times does the category have to appear to show it as highlighted.
+        Basically, what number should justify that channel to be highlighted.
+
+        :param limit: Defines the number of top channels to show (Top 10, 20 etc)
+        :param year: If given, the result is in months, else, in distinct number of years found.
+        :param video_type: if given, filters the dataframe to video type (reel, video, unavailable)
+        :param video_category: if given, filters the dataframe to video category (Music, Blogs etc)
+        :return df, channels_top :  Filtered dataframe and a list of channels to be highlighted
+        """
+
+        THRESHOLD = 100
+
+        df = self.table.copy()
+        df = df.assign(Year=df['time_stamp'].dt.year, Month=pd.Categorical(df['time_stamp'].dt.month_name(), categories=self.month_order, ordered=True))
+
+        df = df[df['Year'] == year] if year else df
+        df = df[df["video_type"] == video_type] if video_type else df
+
+        month_or_year = "Month" if year else "Year"
+
+        df = df.groupby([month_or_year, "video_category"], as_index=False, observed=True).size()
+        df["Rank"] = df.groupby(month_or_year, observed=True)["size"].rank(method="first", ascending=False).astype(int)
+        df = df.rename(columns={"video_category": "Video Category",  "size": "Count"})
+        df = df[df["Rank"] <= limit]
+
+        threshold = df[month_or_year].nunique() * THRESHOLD // 100
+        periods_in_top = df.groupby("Video Category", observed=True)[month_or_year].nunique()
+        top_interest = periods_in_top[periods_in_top >= threshold].index.tolist()
+
+        df = df.sort_values([month_or_year, "Rank"]).reset_index(drop=True)
+        return df, top_interest
+
+    def find_total_videos(self):
+        """
+        Total number of unique videos by type
+        """
+
+        df = self.table.copy()
+        result= (
+            df.drop_duplicates(subset = "video_url")
+            .groupby("video_type", as_index = False)["historyID"].count()
+            .rename(columns = {"historyID" : "Count"})
+        )
+        return result["Count"].to_list() + [result["Count"].sum()]
+
+    def total_number_days(self):
+        """
+        Finds total number of days
+        :return datetime object:
+        """
+
+        df = self.table.copy()
+        result  = df["time_stamp"].max() - df["time_stamp"].min()
+        return result
+
+    def total_channels(self):
+        """
+        Total number of unique channels
+        """
+
+        df = self.table.copy()
+        result = df["channel_url"].nunique()
+        return result
