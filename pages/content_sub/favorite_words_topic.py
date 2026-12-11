@@ -1,97 +1,158 @@
+
 import dash_bootstrap_components as dbc
 from queries.query_connection import query
 from dash import html, dcc, callback, Output, Input, State
-from visual_functions import hbar, table, scatter_graph
+
+from organiser import create_id_name
+from visual import (
+    table,
+    scatter_graph,
+    create_card,
+    create_date_range,
+    create_slider,
+    create_dropdown,
+    create_download_button,
+    create_accordion
+)
 from html_parser import category_mapping
 
+
+PAGE_NAME = "favorite_words"
+name_dict = create_id_name(page_name=PAGE_NAME)
+
+GRAPH_ID = name_dict["graph"]
+SLIDER_ID = name_dict["slider"]
+DATE_RANGE_ID = name_dict["date_range"]
+CATEGORY_DROPDOWN_ID = name_dict["dropdown"] + "_category"
+TYPE_DROPDOWN_ID = name_dict["dropdown"] + "_type"
+DOWNLOAD_ID = name_dict["download"]
+DOWNLOAD_BUTTON_ID = name_dict["download_button"]
+ACCORDION_ID = name_dict["accordion"]
+
+
 def favorite_words_layout():
-    first_day = query.first_day()
-    last_day = query.last_day()
+    card = create_card(name="Favorite Words During Selected Period")
+
+    date_range = create_date_range(
+        id=DATE_RANGE_ID,
+        first_day=query.first_day(),
+        last_day=query.last_day(),
+        as_row=False
+    )
+
+    slider = create_slider(
+        id=SLIDER_ID,
+        min_value=5,
+        max_value=40,
+        value=20,
+        increment=5
+    )
+
+    category_dropdown = create_dropdown(
+        id=CATEGORY_DROPDOWN_ID,
+        text="Category:",
+        options=["All"] + list(category_mapping.values()),
+        value="All",
+        size=4
+    )
+
+    type_dropdown = create_dropdown(
+        id=TYPE_DROPDOWN_ID,
+        text="Video Type:",
+        options=["All", "Video", "Reel", "Unavailable"],
+        value="All",
+        size=4
+    )
+
+    download_button = create_download_button(id=DOWNLOAD_BUTTON_ID)
+    accordion = create_accordion(id=ACCORDION_ID)
 
     return html.Div([
-        dbc.Card("Favorite Words During Selected Period", body=True, className="mt-2"),
+        card,
         html.Br(),
-        dcc.Slider(5, 40, 5, value=20, id='slider_most_repeated_words'),
-        html.Br(),
-        dbc.Row([
-            dbc.Col([
-                html.H6("Date Range:"),
-                dcc.DatePickerRange(
-                    id='data_range_most_repeated_words',
-                    min_date_allowed=first_day,
-                    max_date_allowed=last_day,
-                    initial_visible_month=first_day,
-                    end_date=last_day
-                ),
-            ], md=4),
-            dbc.Col([
-                html.H6("Category:", className="content"),
-                dcc.Dropdown(id='dropdown_favorite_words_category',
-                        options=['All'] + list(category_mapping.values()),
-                        value='All', clearable=False
-                ),
-            ], md=4),
-            dbc.Col([
-                html.H6("Video Type:", className="content"),
-                dcc.Dropdown(id='dropdown_favorite_words_type',
-                        options=['All', 'Video', 'Reel', 'Unavailable'],
-                        value='All', clearable=False
-                ),
-            ], md=4)
-        ]),
-        html.Br(),
-        dcc.Graph(id='most_repeated_words_graph'),
+        slider,
         html.Br(),
         dbc.Row([
-            dbc.Col(html.Button("Download CSV", id="download_favorite_words_btn"), md=2, className="ms-auto text-end"),
+            date_range,
+            category_dropdown,
+            type_dropdown
         ]),
-        dbc.Accordion(id='most_repeated_words_table', start_collapsed=True, flush=True),
-        dcc.Download(id="download_favorite_words"),
+        html.Br(),
+        dcc.Graph(id=GRAPH_ID),
+        html.Br(),
+        download_button,
+        accordion,
+        dcc.Download(id=DOWNLOAD_ID),
     ])
 
+
 @callback(
-    Output("most_repeated_words_graph", "figure"),
-    Output("most_repeated_words_table", "children"),
-    Input('slider_most_repeated_words', "value"),
-    Input('data_range_most_repeated_words', 'start_date'),
-    Input('data_range_most_repeated_words', 'end_date'),
-    Input('dropdown_favorite_words_category', 'value'),
-    Input('dropdown_favorite_words_type', 'value')
+    Output(GRAPH_ID, "figure"),
+    Output(ACCORDION_ID, "children"),
+    Input(SLIDER_ID, "value"),
+    Input(DATE_RANGE_ID, "start_date"),
+    Input(DATE_RANGE_ID, "end_date"),
+    Input(CATEGORY_DROPDOWN_ID, "value"),
+    Input(TYPE_DROPDOWN_ID, "value")
 )
 def update_table(value, start_date, end_date, video_category, video_type):
-    if video_category == 'All':
+    if video_category == "All":
         video_category = None
 
-    if video_type == 'All':
+    if video_type == "All":
         video_type = None
     else:
         video_type = video_type.lower()
 
-    df = query.the_most_repeated_words(limit=value, video_type=video_type, video_category=video_category, lower_range=start_date, upper_range=end_date)
-    #figure = hbar(df, x='Total Count', y="Word").update_layout(height=420)
-    figure = scatter_graph(graph_df=df, x_axis="Total Count", y_axis="Word", size_value="Total Count")
-    return figure, [dbc.AccordionItem(table(df), title="Show data")]
+    df = query.the_most_repeated_words(
+        limit=value,
+        video_type=video_type,
+        video_category=video_category,
+        lower_range=start_date,
+        upper_range=end_date
+    )
+
+    figure = scatter_graph(
+        graph_df=df,
+        x_axis="Total Count",
+        y_axis="Word",
+        size_value="Total Count"
+    )
+
+    return figure, [
+        dbc.AccordionItem(table(df), title="Show data")
+    ]
+
 
 @callback(
-    Output("download_favorite_words", "data"),
-    Input("download_favorite_words_btn", "n_clicks"),
-    State('slider_most_repeated_words', "value"),
-    State('data_range_most_repeated_words', 'start_date'),
-    State('data_range_most_repeated_words', 'end_date'),
-    State('dropdown_favorite_words_category', 'value'),
-    State('dropdown_favorite_words_type', 'value'),
+    Output(DOWNLOAD_ID, "data"),
+    Input(DOWNLOAD_BUTTON_ID, "n_clicks"),
+    State(SLIDER_ID, "value"),
+    State(DATE_RANGE_ID, "start_date"),
+    State(DATE_RANGE_ID, "end_date"),
+    State(CATEGORY_DROPDOWN_ID, "value"),
+    State(TYPE_DROPDOWN_ID, "value"),
     prevent_initial_call=True,
 )
 def download_favorite_words_csv(_, value, start_date, end_date, video_category, video_type):
-    if video_category == 'All':
+    if video_category == "All":
         video_category = None
 
-    if video_type == 'All':
+    if video_type == "All":
         video_type = None
     else:
         video_type = video_type.lower()
 
-    df = query.the_most_repeated_words(limit=value, video_type=video_type, video_category=video_category, lower_range=start_date, upper_range=end_date)
+    df = query.the_most_repeated_words(
+        limit=value,
+        video_type=video_type,
+        video_category=video_category,
+        lower_range=start_date,
+        upper_range=end_date
+    )
 
-
-    return dcc.send_data_frame(df.to_csv, f"favorite_words_{start_date}_to_{end_date}.csv", index=False)
+    return dcc.send_data_frame(
+        df.to_csv,
+        f"favorite_words_{start_date}_to_{end_date}.csv",
+        index=False
+    )

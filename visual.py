@@ -2,7 +2,7 @@
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
-from dash import dash_table
+from dash import dash_table, dcc
 import dash_mantine_components as dmc
 import dash_bootstrap_components as dbc
 from plotly.subplots import make_subplots
@@ -58,6 +58,52 @@ def block(value, label):
         html.H4(value, className="mb-0 text-truncate"),
         html.Small(label, className="text-muted"),
     ])), md=4)
+
+def create_download_button(id, label = "Download CSV", md = 2, col_class = "ms-auto text-end"):
+    return dbc.Row([
+            dbc.Col(html.Button(label, id=id), md=md, className=col_class)
+            ])
+def create_accordion(id):
+    return dbc.Accordion(id=id, start_collapsed=True, flush=True)
+
+def create_scroll_area(id, height = 500):
+    return dmc.ScrollArea(html.Div(id=id),h=height,type="auto")
+
+def create_date_range(id, first_day, last_day, name = "Date Range:", size = 4, as_row=True):
+     col = dbc.Col([
+                html.H6(name),
+                dcc.DatePickerRange(
+                    id=id,
+                    min_date_allowed=first_day,
+                    max_date_allowed=last_day,
+                    initial_visible_month=first_day,
+                    end_date=last_day
+                ),
+            ], md=size)
+
+     if  as_row:
+         return dbc.Row([col])
+
+     return col
+
+def create_card(name):
+    return dbc.Card(name, body=True, className="mt-2")
+
+def create_slider(id, min_value, max_value, value, increment = 1):
+    return dcc.Slider(min_value, max_value, increment, value=value, id=id)
+
+def create_dropdown(id, text, options=None, value=None, size = 3, as_row = False):
+
+    dropdown = dcc.Dropdown(id=id, options=options, value=value, clearable=False) if options else dcc.Dropdown(id=id)
+
+    col = dbc.Col([html.H6(text, className="content"),dropdown], md=size)
+
+    if as_row:
+        return dbc.Row([col])
+    return  col
+
+def create_row_3(id):
+    return dbc.Row(id=id, className="mb-3 g-3")
 
 def timeline_videos_old(df, main, main_url, badge, timestamp, side, side_url):
     dict =  df.to_dict("records")

@@ -1,65 +1,132 @@
+
 import dash_bootstrap_components as dbc
 from queries.query_connection import query
 from dash import html, dcc, callback, Output, Input, State
-from visual_functions import hbar, table, tree_map, pareto_chart
+
+from visual import (
+    table,
+    tree_map,
+    pareto_chart,
+    create_card,
+    create_slider,
+    create_date_range,
+    create_download_button,
+    create_accordion
+)
+from organiser import create_id_name
+
+
+PAGE_NAME = "most_watched_channels"
+name_dict = create_id_name(page_name=PAGE_NAME)
+
+GRAPH_ID = name_dict["graph"]
+PARETO_GRAPH_ID = name_dict["graph"] + "_pareto"
+SLIDER_ID = name_dict["slider"]
+DATE_RANGE_ID = name_dict["date_range"]
+DOWNLOAD_ID = name_dict["download"]
+DOWNLOAD_BUTTON_ID = name_dict["download_button"]
+ACCORDION_ID = name_dict["accordion"]
+
 
 def most_watched_layout():
-    first_day = query.first_day()
-    last_day = query.last_day()
+    card = create_card(name="Most Watched Channels During Selected Period")
+
+    slider = create_slider(
+        id=SLIDER_ID,
+        min_value=5,
+        max_value=100,
+        value=20,
+        increment=5
+    )
+
+    date_range = create_date_range(
+        id=DATE_RANGE_ID,
+        first_day=query.first_day(),
+        last_day=query.last_day(),
+        name="Date Range:"
+    )
+
+    download_button = create_download_button(id=DOWNLOAD_BUTTON_ID)
+    accordion = create_accordion(id=ACCORDION_ID)
 
     return html.Div([
-        dbc.Card("Most Watched Channels During Selected Period", body=True, className="mt-2"),
+        card,
         html.Br(),
-        dcc.Slider(5, 100, 5, value=20, id='slider_most_watched_channels'),
+        slider,
         html.Br(),
-        dbc.Row([
-            dbc.Col([
-                html.H6("Date Range:"),
-                dcc.DatePickerRange(
-                    id='data_range_most_watched_channels',
-                    min_date_allowed=first_day,
-                    max_date_allowed=last_day,
-                    initial_visible_month=first_day,
-                    end_date=last_day
-                ),
-            ], md=4),
-        ]),
+        date_range,
         html.Br(),
-        dcc.Graph(id='most_watched_channels'),
+        dcc.Graph(id=GRAPH_ID),
         html.Br(),
-        dcc.Graph(id='most_watched_pareto'),
+        dcc.Graph(id=PARETO_GRAPH_ID),
         html.Br(),
-        dbc.Row([
-            dbc.Col(html.Button("Download CSV", id="download_most_watched_channels_btn"), md=2, className="ms-auto text-end"),
-        ]),
-        dbc.Accordion(id='most_watched_channels_table', start_collapsed=True, flush=True),
-        dcc.Download(id="download_most_watched_channels"),
+        download_button,
+        accordion,
+        dcc.Download(id=DOWNLOAD_ID)
     ])
 
+
 @callback(
-    Output("most_watched_channels", "figure"),
-    Output("most_watched_pareto", "figure"),
-    Output("most_watched_channels_table", "children"),
-    Input('slider_most_watched_channels', "value"),
-    Input('data_range_most_watched_channels', 'start_date'),
-    Input('data_range_most_watched_channels', 'end_date')
+    Output(GRAPH_ID, "figure"),
+    Output(PARETO_GRAPH_ID, "figure"),
+    Output(ACCORDION_ID, "children"),
+    Input(SLIDER_ID, "value"),
+    Input(DATE_RANGE_ID, "start_date"),
+    Input(DATE_RANGE_ID, "end_date")
 )
 def update_table(value, start_date, end_date):
-    df_tree_map = query.most_watched_channel_alternative(limit=value, lower_range=start_date, upper_range=end_date)
+    df_tree_map = query.most_watched_channel_alternative(
+        limit=value,
+        lower_range=start_date,
+        upper_range=end_date
+    )
 
-    df_pareto = query.the_most_watched_channel_pareto(limit=value, lower_range=start_date, upper_range=end_date)
-    fig_tree_map = tree_map(df_tree_map, constant='Channels', layer_list=['Channel Name', 'Type'], value='Total Watch', color='Total Watch')
-    fig_pareto = pareto_chart(df_pareto, x_axis='Channel Name', y_axis_bar='Total Watch', y_axis_line="cum_pct")
-    return fig_tree_map, fig_pareto, [dbc.AccordionItem(table(table_df=df_tree_map, url="URL"), title="Show data")]
+    df_pareto = query.the_most_watched_channel_pareto(
+        limit=value,
+        lower_range=start_date,
+        upper_range=end_date
+    )
+
+    fig_tree_map = tree_map(
+        df_tree_map,
+        constant="Channels",
+        layer_list=["Channel Name", "Type"],
+        value="Total Watch",
+        color="Total Watch"
+    )
+
+    fig_pareto = pareto_chart(
+        df_pareto,
+        x_axis="Channel Name",
+        y_axis_bar="Total Watch",
+        y_axis_line="cum_pct"
+    )
+
+    return fig_tree_map, fig_pareto, [
+        dbc.AccordionItem(
+            table(table_df=df_tree_map, url="URL"),
+            title="Show data"
+        )
+    ]
+
+
 @callback(
-    Output("download_most_watched_channels", "data"),
-    Input("download_most_watched_channels_btn", "n_clicks"),
-    State('slider_most_watched_channels', "value"),
-    State('data_range_most_watched_channels', 'start_date'),
-    State('data_range_most_watched_channels', 'end_date'),
+    Output(DOWNLOAD_ID, "data"),
+    Input(DOWNLOAD_BUTTON_ID, "n_clicks"),
+    State(SLIDER_ID, "value"),
+    State(DATE_RANGE_ID, "start_date"),
+    State(DATE_RANGE_ID, "end_date"),
     prevent_initial_call=True,
 )
 def download_most_watched_channels_csv(_, value, start_date, end_date):
-    df = query.most_watched_channel_alternative(limit=value, lower_range=start_date, upper_range=end_date)
+    df = query.most_watched_channel_alternative(
+        limit=value,
+        lower_range=start_date,
+        upper_range=end_date
+    )
 
-    return dcc.send_data_frame(df.to_csv, f"most_watched_channels_{start_date}_to_{end_date}.csv", index=False)
+    return dcc.send_data_frame(
+        df.to_csv,
+        f"most_watched_channels_{start_date}_to_{end_date}.csv",
+        index=False
+    )

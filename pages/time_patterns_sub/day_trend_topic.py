@@ -1,76 +1,138 @@
 import dash_bootstrap_components as dbc
-from queries.query_connection import query
-from dash import html, dcc, callback, Output, Input, State
-from visual_functions import table, line_graph, timeline_videos
 import dash_mantine_components as dmc
+from dash import Input, Output, State, callback, dcc, html
+
+from organiser import create_id_name
+from queries.query_connection import query
+from visual import (
+    create_accordion,
+    create_card,
+    create_download_button,
+    create_dropdown,
+    create_scroll_area,
+    line_graph,
+    table,
+    timeline_videos,
+)
+
+
+PAGE_NAME = "day_trend"
+name_dict = create_id_name(page_name=PAGE_NAME)
+
+SCROLL_ID = name_dict["scroll"]
+ACCORDION_ID = name_dict["accordion"]
+DOWNLOAD_ID = name_dict["download"]
+DOWNLOAD_BUTTON_ID = name_dict["download_button"]
+
+DAY_ID = f"{PAGE_NAME}_day"
+FILTER_ID = f"{PAGE_NAME}_filter"
+GRAPH_ID = f"{PAGE_NAME}_graph"
+SEARCH_ID = f"{PAGE_NAME}_search"
+
 
 def day_trend_layout():
     first_day = query.first_day()
     last_day = query.last_day()
-    return dmc.MantineProvider(html.Div([
-        dbc.Card(" Watch Activity For Selected Day By Hour", body=True, className="mt-2"),
-        html.Br(),
-        dbc.Row([
-            dbc.Col([
-                html.H6("Day:"),
-                dcc.DatePickerSingle(
-                    id='date_day_trend',
-                    min_date_allowed=first_day,
-                    max_date_allowed=last_day,
-                    initial_visible_month=last_day,
-                    date=last_day
-                )
-            ], md=4),
-            dbc.Col([
-                html.H6("Filter By:", className="content"),
-                dcc.Dropdown(
-                    id='dropdown_day_trend',
-                    options=["Category", "Type"],
-                    value='Category', clearable=False
-                )
-            ], md=4)
-        ]),
-        html.Br(),
-        dcc.Graph(id="graph_day_trend"),
-        html.Br(),
-        dmc.ScrollArea(html.Div(id="scroll_day_trend"), style={"height": "500px"}),
-        html.Br(),
-        dbc.Row([
-            dbc.Col(dcc.Input(id="search_day_trend", type="text", placeholder="Search"), md=6),
-            dbc.Col(html.Button("Download CSV", id="download_day_trend_btn"), md=2, className="ms-auto text-end"),
-        ]),
-        dbc.Accordion(id='table_day_trend', start_collapsed=True, flush=True),
-        dcc.Download(id="download_day_trend"),
-    ]))
+
+    card_page = create_card(name="Watch Activity For Selected Day By Hour")
+
+    day_picker = dbc.Col([
+        html.H6("Day:"),
+        dcc.DatePickerSingle(
+            id=DAY_ID,
+            min_date_allowed=first_day,
+            max_date_allowed=last_day,
+            initial_visible_month=last_day,
+            date=last_day,
+        ),
+    ], md=4)
+
+    filter_dropdown = create_dropdown(
+        id=FILTER_ID,
+        text="Filter By:",
+        options=["Category", "Type"],
+        value="Category",
+        size=4,
+    )
+
+    scroll_area = create_scroll_area(id=SCROLL_ID)
+    download_button = create_download_button(id=DOWNLOAD_BUTTON_ID)
+    accordion = create_accordion(id=ACCORDION_ID)
+
+    return dmc.MantineProvider(
+        html.Div([
+            card_page,
+            html.Br(),
+            dbc.Row([day_picker, filter_dropdown]),
+            html.Br(),
+            dcc.Graph(id=GRAPH_ID),
+            html.Br(),
+            scroll_area,
+            html.Br(),
+            dcc.Input(id=SEARCH_ID, type="text", placeholder="Search"),
+            html.Br(),
+            download_button,
+            accordion,
+            dcc.Download(id=DOWNLOAD_ID),
+        ])
+    )
+
 
 @callback(
-    Output("graph_day_trend", "figure"),
-    Output("scroll_day_trend", "children"),
-    Output("table_day_trend", "children"),
-    Input("date_day_trend", "date"),
-    Input("dropdown_day_trend", "value"),
-    Input("search_day_trend", "value")
+    Output(GRAPH_ID, "figure"),
+    Output(SCROLL_ID, "children"),
+    Output(ACCORDION_ID, "children"),
+    Input(DAY_ID, "date"),
+    Input(FILTER_ID, "value"),
+    Input(SEARCH_ID, "value"),
 )
 def update(day, category_or_type, search):
-
     table_df, graph_df = query.random_day_discovery(category_or_type, day)
 
-    figure = line_graph(graph_df=graph_df, chosen=category_or_type, title=f"Activity counts by hour on {day}")
-    scroll = timeline_videos(table_df, "Name", "Video URL", "Type", "Timestamp", "Channel Name", "Channel URL")
-    return figure,  scroll, [dbc.AccordionItem(table(table_df, url=["Video URL", "Channel URL"], search=search), title="Show Table")]
+    figure = line_graph(
+        graph_df=graph_df,
+        chosen=category_or_type,
+        title=f"Activity counts by hour on {day}",
+    )
+
+    scroll = timeline_videos(
+        table_df,
+        "Name",
+        "Video URL",
+        "Type",
+        "Timestamp",
+        "Channel Name",
+        "Channel URL",
+    )
+
+    return figure, scroll, [
+        dbc.AccordionItem(
+            table(table_df, url=["Video URL", "Channel URL"], search=search),
+            title="Show Table",
+        )
+    ]
+
 
 @callback(
-    Output("download_day_trend", "data"),
-    Input("download_day_trend_btn", "n_clicks"),
-    State("date_day_trend", "date"),
-    State("dropdown_day_trend", "value"),
-    State("search_day_trend", "value"),
+    Output(DOWNLOAD_ID, "data"),
+    Input(DOWNLOAD_BUTTON_ID, "n_clicks"),
+    State(DAY_ID, "date"),
+    State(FILTER_ID, "value"),
+    State(SEARCH_ID, "value"),
     prevent_initial_call=True,
 )
 def download_day_trend_csv(_, day, category_or_type, search):
-  table_df, _ = query.random_day_discovery(category_or_type, day)
+    table_df, _ = query.random_day_discovery(category_or_type, day)
 
-  if search:
-    table_df = table_df[table_df.astype(str).apply(lambda c: c.str.contains(search, case=False, regex=False)).any(axis=1)]
+    if search:
+        table_df = table_df[
+            table_df.astype(str)
+            .apply(lambda c: c.str.contains(search, case=False, regex=False))
+            .any(axis=1)
+        ]
 
-  return dcc.send_data_frame(table_df.to_csv, f"day_trend_{day}.csv", index=False)
+    return dcc.send_data_frame(
+        table_df.to_csv,
+        f"day_trend_{day}.csv",
+        index=False,
+    )

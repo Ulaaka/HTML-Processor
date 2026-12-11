@@ -1,79 +1,116 @@
 import dash_bootstrap_components as dbc
+from dash import Input, Output, State, callback, dcc, html
+
+from organiser import create_id_name
 from queries.query_connection import query
-from dash import html, dcc, callback, Output, Input, State
-from visual_functions import bar_graph, table
-from datetime import date
+from visual import (
+    bar_graph,
+    create_accordion,
+    create_card,
+    create_date_range,
+    create_download_button,
+    create_dropdown,
+    create_slider,
+    table,
+)
+
+
+PAGE_NAME = "busiest_days"
+name_dict = create_id_name(page_name=PAGE_NAME)
+
+DATE_RANGE_ID = name_dict["date_range"]
+ACCORDION_ID = name_dict["accordion"]
+DOWNLOAD_ID = name_dict["download"]
+DOWNLOAD_BUTTON_ID = name_dict["download_button"]
+
+SLIDER_ID = f"{PAGE_NAME}_slider"
+SHOW_BY_ID = f"{PAGE_NAME}_show_by"
+GRAPH_ID = f"{PAGE_NAME}_graph"
+
 
 def busiest_days_layout():
+    card_page = create_card(
+        name="Watch Activity For Busiest Days During Selected Period and Their Compositions"
+    )
 
-    first_day = query.first_day()
-    last_day = query.last_day()
+    slider = create_slider(id=SLIDER_ID, min_value=5, max_value=20, value=10)
+
+    date_range = create_date_range(
+        id=DATE_RANGE_ID,
+        first_day=query.first_day(),
+        last_day=query.last_day(),
+        as_row=False,
+    )
+
+    show_by_dropdown = create_dropdown(
+        id=SHOW_BY_ID,
+        text="Show By:",
+        options=["Category", "Video Type"],
+        value="Category",
+        size=4,
+    )
+
+    download_button = create_download_button(id=DOWNLOAD_BUTTON_ID)
+    accordion = create_accordion(id=ACCORDION_ID)
 
     return html.Div([
-        dbc.Card("Watch Activity For Busiest Days During Selected Period and Their Compositions", body=True, className="mt-2"),
+        card_page,
         html.Br(),
-        dcc.Slider(5, 20, 1, value=10, id='slider_busiest_days'),
+        slider,
         html.Br(),
-        dbc.Row([
-            dbc.Col([
-                html.H6("Date Range:"),
-                dcc.DatePickerRange(
-                    id='data_range_busiest_days',
-                    min_date_allowed=first_day,
-                    max_date_allowed=last_day,
-                    initial_visible_month=first_day,
-                    end_date=last_day
-                ),
-            ], md=4), 
-            dbc.Col([
-                html.H6("Show By:", className="content"),
-                dcc.Dropdown(id='dropdown_busiest_days',
-                        options=['Category', 'Video Type'],
-                        value='Category', clearable=False
-                    ),
-            ], md=4),
-        ]),
+        dbc.Row([date_range, show_by_dropdown]),
         html.Br(),
-        dcc.Graph(id='busiest_days_graph'),
+        dcc.Graph(id=GRAPH_ID),
         html.Br(),
-        dbc.Row([
-            dbc.Col(html.Button("Download CSV", id="download_busiest_days_btn"), md=2, className="ms-auto text-end"),
-        ]),
-        dbc.Accordion(id='busiest_days_table', start_collapsed=True, flush=True),
-        dcc.Download(id="download_busiest_days"),
+        download_button,
+        accordion,
+        dcc.Download(id=DOWNLOAD_ID),
     ])
 
+
 @callback(
-    Output("busiest_days_graph", "figure"),
-    Output("busiest_days_table", "children"),
-    Input('slider_busiest_days', "value"),
-    Input('data_range_busiest_days', 'start_date'),
-    Input('data_range_busiest_days', 'end_date'),
-    Input('dropdown_busiest_days', 'value')
+    Output(GRAPH_ID, "figure"),
+    Output(ACCORDION_ID, "children"),
+    Input(SLIDER_ID, "value"),
+    Input(DATE_RANGE_ID, "start_date"),
+    Input(DATE_RANGE_ID, "end_date"),
+    Input(SHOW_BY_ID, "value"),
 )
 def update_graph(limit, start_date, end_date, chosen):
-
     df = query.the_busiest_day(
         category_or_type=chosen,
         limit=limit,
         lower_range=start_date,
         upper_range=end_date,
     )
-    figure = bar_graph(df, chosen, x_axis='Date' , y_axis='Sub Count', hover=['Total Count', 'Day of Week'], generic=False)
 
-    return figure, [dbc.AccordionItem(table(table_df=df), title="Show Table")]
+    figure = bar_graph(
+        df,
+        chosen,
+        x_axis="Date",
+        y_axis="Sub Count",
+        hover=["Total Count", "Day of Week"],
+        generic=False,
+    )
+
+    return figure, [
+        dbc.AccordionItem(
+            table(table_df=df),
+            title="Show Table",
+        )
+    ]
+
 
 @callback(
-    Output("download_busiest_days", "data"),
-    Input("download_busiest_days_btn", "n_clicks"),
-    State('slider_busiest_days', "value"),
-    State('data_range_busiest_days', 'start_date'),
-    State('data_range_busiest_days', 'end_date'),
-    State('dropdown_busiest_days', 'value'),
+    Output(DOWNLOAD_ID, "data"),
+    Input(DOWNLOAD_BUTTON_ID, "n_clicks"),
+    State(SLIDER_ID, "value"),
+    State(DATE_RANGE_ID, "start_date"),
+    State(DATE_RANGE_ID, "end_date"),
+    State(SHOW_BY_ID, "value"),
     prevent_initial_call=True,
 )
 def download_busiest_days_csv(_, limit, start_date, end_date, chosen):
-
     df = query.the_busiest_day(
         category_or_type=chosen,
         limit=limit,
@@ -81,4 +118,8 @@ def download_busiest_days_csv(_, limit, start_date, end_date, chosen):
         upper_range=end_date,
     )
 
-    return dcc.send_data_frame(df.to_csv, f"busiest_days_{start_date}_to_{end_date}.csv", index=False)
+    return dcc.send_data_frame(
+        df.to_csv,
+        f"busiest_days_{start_date}_to_{end_date}.csv",
+        index=False,
+    )

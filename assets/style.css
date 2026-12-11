@@ -1,0 +1,249 @@
+/* ==========================================================================
+   Tokens
+   ========================================================================== */
+:root {
+  --page-bg: #eef2f7;
+  --card-bg: #ffffff;
+  --text: #0f172a;
+  --muted: #64748b;
+  --border: #e2e8f0;
+
+  --accent: #6366f1;
+  --accent-dark: #4f46e5;
+  --accent-2: #06b6d4;
+  --accent-grad: linear-gradient(135deg, #6366f1 0%, #06b6d4 100%);
+  --accent-soft: rgb(99 102 241 / 0.12);
+
+  --radius: 1rem;
+  --radius-sm: 0.65rem;
+  --shadow: 0 1px 3px rgb(15 23 42 / 0.06), 0 10px 28px rgb(15 23 42 / 0.07);
+  --shadow-lg: 0 6px 10px rgb(15 23 42 / 0.06), 0 20px 40px rgb(15 23 42 / 0.14);
+  --transition: 0.2s ease;
+
+  /* Re-point Bootstrap's own colors so every component follows the palette */
+  --bs-primary: #6366f1;
+  --bs-primary-rgb: 99, 102, 241;
+  --bs-link-color: #4f46e5;
+  --bs-link-color-rgb: 79, 70, 229;
+  --bs-link-hover-color: #4338ca;
+  --bs-body-color: #0f172a;
+  --bs-body-bg: #eef2f7;
+  --bs-border-radius: 0.65rem;
+}
+
+/* ==========================================================================
+   Base
+   ========================================================================== */
+body {
+  background: var(--page-bg);
+  color: var(--text);
+  font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+/* ==========================================================================
+   Navbar
+   ========================================================================== */
+.app-navbar.navbar {
+  padding: 0.85rem 2rem;
+  box-shadow: 0 6px 24px rgb(79 70 229 / 0.3);
+}
+
+.app-navbar.bg-primary {
+  background: var(--accent-grad) !important;
+}
+
+.app-navbar .navbar-brand {
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #fff;
+}
+
+.app-navbar .navbar-nav .nav-link {
+  margin-left: 0.25rem;
+  padding: 0.5rem 1.1rem;
+  font-weight: 500;
+  color: rgb(255 255 255 / 0.85);
+  border-radius: 999px;
+  transition: background var(--transition), color var(--transition);
+}
+
+.app-navbar .navbar-nav .nav-link:hover {
+  color: #fff;
+  background: rgb(255 255 255 / 0.18);
+}
+
+/* current page: solid white pill */
+.app-navbar .navbar-nav .nav-link.active {
+  font-weight: 600;
+  color: var(--accent-dark);
+  background: #fff;
+  box-shadow: 0 4px 14px rgb(15 23 42 / 0.18);
+}
+
+/* ==========================================================================
+   Page container
+   ========================================================================== */
+.container-fluid.app-container {
+  max-width: 1400px;
+  padding: 2rem 2rem 3rem;
+}
+
+/* ==========================================================================
+   Cards
+   ========================================================================== */
+.card {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  transition: box-shadow var(--transition), transform var(--transition);
+}
+
+.card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-lg);
+}
+
+.card-header {
+  font-weight: 600;
+  background: transparent;
+  border-bottom: 1px solid var(--border);
+}
+
+/* ==========================================================================
+   Buttons
+   ========================================================================== */
+.btn {
+  font-weight: 600;
+  border-radius: var(--radius-sm);
+  transition: transform var(--transition), box-shadow var(--transition);
+}
+
+.btn-primary {
+  --bs-btn-bg: #6366f1;
+  --bs-btn-border-color: #6366f1;
+  --bs-btn-hover-bg: #4f46e5;
+  --bs-btn-hover-border-color: #4f46e5;
+  --bs-btn-active-bg: #4338ca;
+  --bs-btn-active-border-color: #4338ca;
+  box-shadow: 0 8px 18px rgb(99 102 241 / 0.35);
+}
+
+.btn:hover {
+  transform: translateY(-1px);
+}
+
+/* ==========================================================================
+   Forms
+   ========================================================================== */
+.form-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.form-control,
+.form-select {
+  border-color: var(--border);
+  border-radius: var(--radius-sm);
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px var(--accent-soft);
+}
+
+/* dcc.Dropdown */
+.Select-control {
+  border-color: var(--border);
+  border-radius: var(--radius-sm);
+}
+
+/* ==========================================================================
+   Tables
+   ========================================================================== */
+.table {
+  --bs-table-bg: transparent;
+  --bs-table-hover-bg: var(--accent-soft);
+}
+
+.table > :not(caption) > * > * {
+  padding: 0.8rem 1rem;
+}
+
+.table thead th {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+  border-bottom: 2px solid var(--border);
+}
+
+/* ==========================================================================
+   Tabs, accordions, alerts
+   ========================================================================== */
+.nav-tabs .nav-link.active,
+.nav-pills .nav-link.active {
+  font-weight: 600;
+}
+
+.nav-pills .nav-link.active {
+  background: var(--accent-grad);
+  box-shadow: 0 6px 16px rgb(99 102 241 / 0.35);
+}
+
+.accordion-item {
+  border: 1px solid var(--border);
+  border-radius: var(--radius) !important;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.accordion-button:not(.collapsed) {
+  color: var(--accent-dark);
+  background: var(--accent-soft);
+  box-shadow: none;
+}
+
+.alert {
+  border: 0;
+  border-radius: var(--radius);
+}
+
+/* ==========================================================================
+   Accessibility & responsive
+   ========================================================================== */
+:where(a, button, input, select, textarea):focus-visible {
+  outline: 2px solid var(--accent-2);
+  outline-offset: 2px;
+}
+
+@media (max-width: 768px) {
+  .app-navbar.navbar {
+    padding: 0.75rem 1rem;
+  }
+
+  .container-fluid.app-container {
+    padding: 1.25rem 1rem 2rem;
+  }
+
+  .card:hover {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

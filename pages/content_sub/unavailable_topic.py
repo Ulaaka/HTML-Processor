@@ -1,45 +1,57 @@
+from dash import Input, Output, State, callback, dash_table, dcc, html
+
+from organiser import create_id_name
 from queries.query_connection import query
-from dash import html, dcc, callback, Output, Input, State, dash_table
-from visual_functions import TABLE_STYLE, table
-import dash_bootstrap_components as dbc
+from visual import (
+    TABLE_STYLE,
+    create_card,
+    create_date_range,
+    create_download_button,
+    table,
+)
+
+
+PAGE_NAME = "unavailable"
+name_dict = create_id_name(page_name=PAGE_NAME)
+
+DATE_RANGE_ID = name_dict["date_range"]
+DOWNLOAD_ID = name_dict["download"]
+DOWNLOAD_BUTTON_ID = name_dict["download_button"]
+
+SEARCH_ID = f"{PAGE_NAME}_search"
+TABLE_ID = f"{PAGE_NAME}_table"
+
 
 def unavailable_layout():
-    first_day = query.first_day()
-    last_day = query.last_day()
+    card_page = create_card(name="Unavailable Videos During Selected Period")
+
+    date_range = create_date_range(
+        id=DATE_RANGE_ID,
+        first_day=query.first_day(),
+        last_day=query.last_day(),
+    )
+
+    download_button = create_download_button(id=DOWNLOAD_BUTTON_ID)
+
     return html.Div([
-        dbc.Card("Unavailable Videos During Selected Period", body=True, className="mt-2"),
+        card_page,
         html.Br(),
-        dbc.Row([
-            dbc.Col([
-                html.H6("Date Range:"),
-                dcc.DatePickerRange(
-                    id='data_range_unavailable_content',
-                    min_date_allowed=first_day,
-                    max_date_allowed=last_day,
-                    initial_visible_month=first_day,
-                    end_date=last_day
-                ),
-            ], md=4),
-        ]),
+        date_range,
         html.Br(),
-        dbc.Row([
-            dbc.Col(dcc.Input(id="search_unavailable_content", type="text", placeholder="Search"), md=6),
-            dbc.Col(html.Button("Download CSV", id="download_unavailable_btn"), md=2, className="ms-auto text-end"),
-        ]),
+        dcc.Input(id=SEARCH_ID, type="text", placeholder="Search"),
         html.Br(),
-        dash_table.DataTable(
-            id="table_unavailable_content",
-            **TABLE_STYLE
-        ),
-        dcc.Download(id="download_unavailable"),
+        download_button,
+        dash_table.DataTable(id=TABLE_ID, **TABLE_STYLE),
+        dcc.Download(id=DOWNLOAD_ID),
     ])
 
+
 @callback(
-    Output("table_unavailable_content", "data"),
-    Output("table_unavailable_content", "columns"),
-    Input("search_unavailable_content", "value"),
-    Input('data_range_unavailable_content', 'start_date'),
-    Input('data_range_unavailable_content', 'end_date')
+    Output(TABLE_ID, "data"),
+    Output(TABLE_ID, "columns"),
+    Input(SEARCH_ID, "value"),
+    Input(DATE_RANGE_ID, "start_date"),
+    Input(DATE_RANGE_ID, "end_date"),
 )
 def update_table(search, start_date, end_date):
     df = query.unavailable_videos(lower_range=start_date, upper_range=end_date)
@@ -48,18 +60,27 @@ def update_table(search, start_date, end_date):
 
     return data, cols
 
+
 @callback(
-    Output("download_unavailable", "data"),
-    Input("download_unavailable_btn", "n_clicks"),
-    State("search_unavailable_content", "value"),
-    State('data_range_unavailable_content', 'start_date'),
-    State('data_range_unavailable_content', 'end_date'),
+    Output(DOWNLOAD_ID, "data"),
+    Input(DOWNLOAD_BUTTON_ID, "n_clicks"),
+    State(SEARCH_ID, "value"),
+    State(DATE_RANGE_ID, "start_date"),
+    State(DATE_RANGE_ID, "end_date"),
     prevent_initial_call=True,
 )
 def download_unavailable_csv(_, search, start_date, end_date):
     df = query.unavailable_videos(lower_range=start_date, upper_range=end_date)
 
     if search:
-        df = df[df.astype(str).apply(lambda c: c.str.contains(search, case=False, regex=False)).any(axis=1)]
+        df = df[
+            df.astype(str)
+            .apply(lambda c: c.str.contains(search, case=False, regex=False))
+            .any(axis=1)
+        ]
 
-    return dcc.send_data_frame(df.to_csv, f"unavailable_videos_{start_date}_to_{end_date}.csv", index=False)
+    return dcc.send_data_frame(
+        df.to_csv,
+        f"unavailable_videos_{start_date}_to_{end_date}.csv",
+        index=False,
+    )

@@ -1,60 +1,104 @@
 import dash_bootstrap_components as dbc
+from dash import Input, Output, State, callback, dcc, html
+
+from organiser import create_id_name
 from queries.query_connection import query
-from dash import html, dcc, callback, Output, Input, State
-from visual_functions import table, bar_graph
+from visual import (
+    bar_graph,
+    create_accordion,
+    create_card,
+    create_download_button,
+    create_dropdown,
+    table,
+)
+
+
+PAGE_NAME = "quarters_trend"
+name_dict = create_id_name(page_name=PAGE_NAME)
+
+ACCORDION_ID = name_dict["accordion"]
+DOWNLOAD_ID = name_dict["download"]
+DOWNLOAD_BUTTON_ID = name_dict["download_button"]
+
+YEAR_ID = f"{PAGE_NAME}_year"
+SHOW_BY_ID = f"{PAGE_NAME}_show_by"
+GRAPH_ID = f"{PAGE_NAME}_graph"
+
 
 def quarters_trend_layout():
     years = query.all_years()
+
+    card_page = create_card(name="Watch Activity For Selected Year By Quarters")
+
+    year_dropdown = create_dropdown(
+        id=YEAR_ID,
+        text="Year:",
+        options=years,
+        value=max(years),
+        size=4,
+    )
+
+    show_by_dropdown = create_dropdown(
+        id=SHOW_BY_ID,
+        text="Show By:",
+        options=["Category", "Video Type"],
+        value="Category",
+        size=4,
+    )
+
+    download_button = create_download_button(id=DOWNLOAD_BUTTON_ID)
+    accordion = create_accordion(id=ACCORDION_ID)
+
     return html.Div([
-        dbc.Card(" Watch Activity For Selected Year By Quarters", body=True, className="mt-2"),
+        card_page,
         html.Br(),
-        dbc.Row([
-            dbc.Col([
-                html.H6("Year:", className="content"),
-                dcc.Dropdown(id='dropdown_quarter_trend_year',
-                        options=years,
-                        value=max(years), clearable=False
-                    )
-            ], md=4),
-            dbc.Col([
-                html.H6("Show By:", className="content"),
-                dcc.Dropdown(id='dropdown_quarter_trend_category',
-                        options=['Category', 'Video Type'],
-                        value='Category', clearable=False
-                )
-            ], md=4),
-        ]),
+        dbc.Row([year_dropdown, show_by_dropdown]),
         html.Br(),
-        dcc.Graph(id='quarter_trend_graph'),
+        dcc.Graph(id=GRAPH_ID),
         html.Br(),
-        dbc.Row([
-            dbc.Col(html.Button("Download CSV", id="download_quarter_trend_btn"), md=2, className="ms-auto text-end"),
-        ]),
-        dbc.Accordion(id='quarter_trend_table', start_collapsed=True, flush=True),
-        dcc.Download(id="download_quarter_trend"),
+        download_button,
+        accordion,
+        dcc.Download(id=DOWNLOAD_ID),
     ])
 
+
 @callback(
-    Output("quarter_trend_graph", "figure"),
-    Output("quarter_trend_table", "children"),
-    Input('dropdown_quarter_trend_year', "value"),
-    Input('dropdown_quarter_trend_category', 'value')
+    Output(GRAPH_ID, "figure"),
+    Output(ACCORDION_ID, "children"),
+    Input(YEAR_ID, "value"),
+    Input(SHOW_BY_ID, "value"),
 )
 def update_graph(year, chosen):
     df = query.quarter_trend_updated(category_or_type=chosen, year=year)
 
-    figure = bar_graph(df, chosen, x_axis='Year-Quarter' , y_axis='Sub Count', hover=['Total Count', 'Start Date', 'End Date'])
+    figure = bar_graph(
+        df,
+        chosen,
+        x_axis="Year-Quarter",
+        y_axis="Sub Count",
+        hover=["Total Count", "Start Date", "End Date"],
+    )
 
-    return figure, [dbc.AccordionItem(table(table_df=df), title="Show Table")]
+    return figure, [
+        dbc.AccordionItem(
+            table(table_df=df),
+            title="Show Table",
+        )
+    ]
+
 
 @callback(
-    Output("download_quarter_trend", "data"),
-    Input("download_quarter_trend_btn", "n_clicks"),
-    State("dropdown_quarter_trend_year", "value"),
-    State("dropdown_quarter_trend_category", "value"),
+    Output(DOWNLOAD_ID, "data"),
+    Input(DOWNLOAD_BUTTON_ID, "n_clicks"),
+    State(YEAR_ID, "value"),
+    State(SHOW_BY_ID, "value"),
     prevent_initial_call=True,
 )
 def download_quarter_trend_csv(_, year, chosen):
     df = query.quarter_trend_updated(category_or_type=chosen, year=year)
 
-    return dcc.send_data_frame(df.to_csv, f"quarter_trend_{year}.csv", index=False)
+    return dcc.send_data_frame(
+        df.to_csv,
+        f"quarter_trend_{year}.csv",
+        index=False,
+    )

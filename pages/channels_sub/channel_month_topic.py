@@ -1,59 +1,102 @@
 import dash_bootstrap_components as dbc
-from queries.query_connection import query
-from dash import html, dcc, callback, Output, Input, State
-from visual_functions import table, generic_bar, timeline_channel
 import dash_mantine_components as dmc
+from dash import Input, Output, State, callback, dcc, html
+
+from organiser import create_id_name
+from queries.query_connection import query
+from visual import (
+    create_accordion,
+    create_card,
+    create_date_range,
+    create_download_button,
+    create_scroll_area,
+    table,
+    timeline_channel,
+)
+
+
+PAGE_NAME = "channel_month"
+name_dict = create_id_name(page_name=PAGE_NAME)
+
+SCROLL_ID = name_dict["scroll"]
+DATE_RANGE_ID = name_dict["date_range"]
+ACCORDION_ID = name_dict["accordion"]
+DOWNLOAD_ID = name_dict["download"]
+DOWNLOAD_BUTTON_ID = name_dict["download_button"]
+
 
 def channel_month_layout():
-    first_day = query.first_day()
-    last_day = query.last_day()
+    download_button = create_download_button(id=DOWNLOAD_BUTTON_ID)
+    accordion = create_accordion(id=ACCORDION_ID)
+    scroll_area = create_scroll_area(id=SCROLL_ID)
 
-    return dmc.MantineProvider(html.Div([
-        dbc.Card("Most Watched Channels For Each Month", body=True, className="mt-2"),
-        html.Br(),
-        dbc.Row([
-            dbc.Col([
-                html.H6("Date Range:"),
-                dcc.DatePickerRange(
-                    id='data_range_channel_month',
-                    min_date_allowed=first_day,
-                    max_date_allowed=last_day,
-                    initial_visible_month=first_day,
-                    end_date=last_day
-                ),
-            ], md=4),
-        ]),
-        html.Br(),
-        dmc.ScrollArea(html.Div(id="channel_month_scroll"), style={"height": "500"}),
-        html.Br(),
-        dbc.Row([
-            dbc.Col(html.Button("Download CSV", id="download_channel_month_btn"), md=2, className="ms-auto text-end"),
-        ]),
-        dbc.Accordion(id='channel_month_table', start_collapsed=True, flush=True),
-        dcc.Download(id="download_channel_month"),
-    ]))
+    date_range = create_date_range(
+        id=DATE_RANGE_ID,
+        first_day=query.first_day(),
+        last_day=query.last_day(),
+    )
+
+    card_page = create_card(name="Most Watched Channels For Each Month")
+
+    return dmc.MantineProvider(
+        html.Div([
+            card_page,
+            html.Br(),
+            date_range,
+            html.Br(),
+            scroll_area,
+            html.Br(),
+            download_button,
+            accordion,
+            dcc.Download(id=DOWNLOAD_ID),
+        ])
+    )
+
 
 @callback(
-    Output("channel_month_scroll", "children"),
-    Output("channel_month_table", "children"),
-    Input('data_range_channel_month', 'start_date'),
-    Input('data_range_channel_month', 'end_date')
+    Output(SCROLL_ID, "children"),
+    Output(ACCORDION_ID, "children"),
+    Input(DATE_RANGE_ID, "start_date"),
+    Input(DATE_RANGE_ID, "end_date"),
 )
 def update_table(start_date, end_date):
-    df = query.most_watched_channel_per_month(lower_range=start_date, upper_range=end_date)
+    df = query.most_watched_channel_per_month(
+        lower_range=start_date,
+        upper_range=end_date,
+    )
 
-    scroll = timeline_channel(df, "Channel Name", 'Channel URL', 'Category', 'Total Watch', 'Year - Month')
+    scroll = timeline_channel(
+        df,
+        "Channel Name",
+        "Channel URL",
+        "Category",
+        "Total Watch",
+        "Year - Month",
+    )
 
-    return scroll, [dbc.AccordionItem(table(df, url='Channel URL'), title="Show data")]
+    return scroll, [
+        dbc.AccordionItem(
+            table(df, url="Channel URL"),
+            title="Show data"
+        )
+    ]
+
 
 @callback(
-    Output("download_channel_month", "data"),
-    Input("download_channel_month_btn", "n_clicks"),
-    State('data_range_channel_month', 'start_date'),
-    State('data_range_channel_month', 'end_date'),
+    Output(DOWNLOAD_ID, "data"),
+    Input(DOWNLOAD_BUTTON_ID, "n_clicks"),
+    State(DATE_RANGE_ID, "start_date"),
+    State(DATE_RANGE_ID, "end_date"),
     prevent_initial_call=True,
 )
 def download_channel_month_csv(_, start_date, end_date):
-    df = query.most_watched_channel_per_month(lower_range=start_date, upper_range=end_date)
+    df = query.most_watched_channel_per_month(
+        lower_range=start_date,
+        upper_range=end_date,
+    )
 
-    return dcc.send_data_frame(df.to_csv, f"channel_month_{start_date}_to_{end_date}.csv", index=False)
+    return dcc.send_data_frame(
+        df.to_csv,
+        f"channel_month_{start_date}_to_{end_date}.csv",
+        index=False,
+    )

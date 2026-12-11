@@ -1,71 +1,128 @@
-
 import dash_bootstrap_components as dbc
+from dash import Input, Output, State, callback, dcc, html
+
+from organiser import create_id_name
 from queries.query_connection import query
-from dash import html, dcc, callback, Output, Input, State
-from visual_functions import table, bump_graph
+from visual import (
+    bump_graph,
+    create_accordion,
+    create_card,
+    create_download_button,
+    create_dropdown,
+    create_slider,
+    table,
+)
+
+
+PAGE_NAME = "interest_trend"
+name_dict = create_id_name(page_name=PAGE_NAME)
+
+ACCORDION_ID = name_dict["accordion"]
+DOWNLOAD_ID = name_dict["download"]
+DOWNLOAD_BUTTON_ID = name_dict["download_button"]
+
+SLIDER_ID = f"{PAGE_NAME}_slider"
+YEAR_ID = f"{PAGE_NAME}_year"
+TYPE_ID = f"{PAGE_NAME}_type"
+GRAPH_ID = f"{PAGE_NAME}_graph"
+
+VIDEO_TYPES = ["All", "Video", "Reel", "Unavailable"]
+
 
 def interest_trend_layout():
     years = query.all_years()
     categories_size = query.distinct_categories()
+
+    card_page = create_card(name="Discover your Top Categories over time")
+
+    slider = create_slider(
+        id=SLIDER_ID,
+        min_value=3,
+        max_value=categories_size,
+        value=categories_size // 2,
+    )
+
+    year_dropdown = create_dropdown(
+        id=YEAR_ID,
+        text="Year:",
+        options=["All"] + years,
+        value=max(years),
+        size=3,
+    )
+
+    type_dropdown = create_dropdown(
+        id=TYPE_ID,
+        text="Video Type:",
+        options=VIDEO_TYPES,
+        value="All",
+        size=3,
+    )
+
+    download_button = create_download_button(id=DOWNLOAD_BUTTON_ID)
+    accordion = create_accordion(id=ACCORDION_ID)
+
     return html.Div([
-        dbc.Card("Discover your Top Categories over time", body=True, className="mt-2"),
+        card_page,
         html.Br(),
-        dcc.Slider(3, categories_size, 1, value=categories_size//2, id='slider_interest_trend'),
+        slider,
         html.Br(),
-        dbc.Row([
-            dbc.Col([
-                html.H6("Year:", className="content"),
-                dcc.Dropdown(id='dropdown_year_interest_trend',
-                        options=["All"] + years,
-                        value=max(years), clearable=False
-                    ),
-            ], md=3),
-            dbc.Col([
-                html.H6("Video Type:", className="content"),
-                dcc.Dropdown(id='dropdown_type_interest_trend',
-                        options=['All', 'Video', 'Reel', 'Unavailable'],
-                        value='All', clearable=False
-                ),
-            ], md=3),
-        ]),
+        dbc.Row([year_dropdown, type_dropdown]),
         html.Br(),
-        dcc.Graph(id='interest_trend_graph'),
+        dcc.Graph(id=GRAPH_ID),
         html.Br(),
-        dbc.Row([
-            dbc.Col(html.Button("Download CSV", id="download_interest_trend_btn"), md=2, className="ms-auto text-end"),
-        ]),
-        dbc.Accordion(id='interest_trend_table', start_collapsed=True, flush=True),
-        dcc.Download(id="download_interest_trend"),
+        download_button,
+        accordion,
+        dcc.Download(id=DOWNLOAD_ID),
     ])
 
+
 @callback(
-    Output("interest_trend_graph", "figure"),
-    Output("interest_trend_table", "children"),
-    Input('dropdown_type_interest_trend', "value"),
-    Input('dropdown_year_interest_trend', "value"),
-    Input('slider_interest_trend', "value")
+    Output(GRAPH_ID, "figure"),
+    Output(ACCORDION_ID, "children"),
+    Input(TYPE_ID, "value"),
+    Input(YEAR_ID, "value"),
+    Input(SLIDER_ID, "value"),
 )
 def update_graph(video_type, year, limit):
-    video_type = None if video_type == 'All' else video_type.lower()
-    year = None if year == 'All' else year
+    video_type = None if video_type == "All" else video_type.lower()
+    year = None if year == "All" else year
 
-    df, interest_top =query.interest_trend(limit, year, video_type)
+    df, interest_top = query.interest_trend(limit, year, video_type)
+
     x_value = "Month" if year else "Year"
-    figure = bump_graph(df=df, x=x_value, entity="Video Category", rank="Rank", top_n=limit, highlight=interest_top)
-    return figure, [dbc.AccordionItem(table(df), title="Show data")]
+    figure = bump_graph(
+        df=df,
+        x=x_value,
+        entity="Video Category",
+        rank="Rank",
+        top_n=limit,
+        highlight=interest_top,
+    )
+
+    return figure, [
+        dbc.AccordionItem(
+            table(df),
+            title="Show data",
+        )
+    ]
+
 
 @callback(
-    Output("download_interest_trend", "data"),
-    Input("download_interest_trend_btn", "n_clicks"),
-    State('slider_interest_trend', "value"),
-    State('dropdown_type_interest_trend', "value"),
-    State('dropdown_year_interest_trend', "value"),
-    prevent_initial_call=True
+    Output(DOWNLOAD_ID, "data"),
+    Input(DOWNLOAD_BUTTON_ID, "n_clicks"),
+    State(SLIDER_ID, "value"),
+    State(TYPE_ID, "value"),
+    State(YEAR_ID, "value"),
+    prevent_initial_call=True,
 )
-def download_channel_trend_csv(_, limit, video_type, year):
-    video_type = None if video_type == 'All' else video_type.lower()
-    year = None if year == 'All' else year
+def download_interest_trend_csv(_, limit, video_type, year):
+    video_type = None if video_type == "All" else video_type.lower()
+    year = None if year == "All" else year
 
-    result =query.interest_trend(limit, year, video_type)
+    df, _ = query.interest_trend(limit, year, video_type)
 
-    return dcc.send_data_frame(result[0].to_csv, f"category_trend_{year}.csv", index=False)
+    return dcc.send_data_frame(
+        df.to_csv,
+        f"category_trend_{year}.csv",
+        index=False,
+    )

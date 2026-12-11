@@ -1,60 +1,114 @@
+
 import dash_bootstrap_components as dbc
 from queries.query_connection import query
 from dash import html, dcc, callback, Output, Input, State
-from visual_functions import table, scatter_graph
+
+from visual import (
+    table,
+    scatter_graph,
+    create_card,
+    create_slider,
+    create_date_range,
+    create_download_button,
+    create_accordion
+)
+from organiser import create_id_name
+
+
+PAGE_NAME = "forgotten_favorites"
+name_dict = create_id_name(page_name=PAGE_NAME)
+
+GRAPH_ID = name_dict["graph"]
+SLIDER_ID = name_dict["slider"]
+DATE_RANGE_ID = name_dict["date_range"]
+DOWNLOAD_ID = name_dict["download"]
+DOWNLOAD_BUTTON_ID = name_dict["download_button"]
+ACCORDION_ID = name_dict["accordion"]
+
 
 def forgotten_favorites_layout():
-    first_day = query.first_day()
-    last_day = query.last_day()
+    card = create_card(name="Channels You Used Watch a Lot Before (based on neglect score)")
+
+    slider = create_slider(
+        id=SLIDER_ID,
+        min_value=5,
+        max_value=150,
+        value=20,
+        increment=5
+    )
+
+    date_range = create_date_range(
+        id=DATE_RANGE_ID,
+        first_day=query.first_day(),
+        last_day=query.last_day(),
+        name="Date Range:"
+    )
+
+    download_button = create_download_button(id=DOWNLOAD_BUTTON_ID)
+    accordion = create_accordion(id=ACCORDION_ID)
 
     return html.Div([
-        dbc.Card("Channels You Used Watch a Lot Before (based on neglect score)", body=True, className="mt-2"),
+        card,
         html.Br(),
-        dcc.Slider(5, 150, 1, value=20, id='slider_forgotten'),
+        slider,
         html.Br(),
-        dbc.Row([
-            dbc.Col([
-                html.H6("Date Range:"),
-                dcc.DatePickerRange(
-                    id='date_range_forgotten',
-                    min_date_allowed=first_day,
-                    max_date_allowed=last_day,
-                    initial_visible_month=first_day,
-                    end_date=last_day
-                ),
-            ], md=4),
-        ]),
+        date_range,
         html.Br(),
-        dcc.Graph(id='forgotten_channels'),
+        dcc.Graph(id=GRAPH_ID),
         html.Br(),
-        dbc.Row([
-            dbc.Col(html.Button("Download CSV", id="download_forgotten_btn"), md=2, className="ms-auto text-end"),
-        ]),
-        dbc.Accordion(id='forgotten_channels_table', start_collapsed=True, flush=True),
-        dcc.Download(id="download_forgotten"),
+        download_button,
+        accordion,
+        dcc.Download(id=DOWNLOAD_ID),
     ])
 
+
 @callback(
-    Output("forgotten_channels", "figure"),
-    Output("forgotten_channels_table", "children"),
-    Input('slider_forgotten', "value"),
-    Input('date_range_forgotten', 'start_date'),
-    Input('date_range_forgotten', 'end_date')
+    Output(GRAPH_ID, "figure"),
+    Output(ACCORDION_ID, "children"),
+    Input(SLIDER_ID, "value"),
+    Input(DATE_RANGE_ID, "start_date"),
+    Input(DATE_RANGE_ID, "end_date")
 )
 def update_table(value, start_date, end_date):
-    df = query.the_longest_untouched_channel(limit=value, lower_range=start_date, upper_range=end_date)
+    df = query.the_longest_untouched_channel(
+        limit=value,
+        lower_range=start_date,
+        upper_range=end_date
+    )
 
-    figure = scatter_graph(graph_df=df, x_axis="Since Last Watched", y_axis="Total Watch", size_value="Neglect Score", hover_value="Channel Name")
-    return figure, [dbc.AccordionItem(table(table_df=df, url="URL"), title="Show data")]
+    figure = scatter_graph(
+        graph_df=df,
+        x_axis="Since Last Watched",
+        y_axis="Total Watch",
+        size_value="Neglect Score",
+        hover_value="Channel Name"
+    )
+
+    return figure, [
+        dbc.AccordionItem(
+            table(table_df=df, url="URL"),
+            title="Show data"
+        )
+    ]
+
 
 @callback(
-    Output("download_forgotten", "data"),
-    Input("download_forgotten_btn", "n_clicks"),
-    State('slider_forgotten', "value"),
-    State('date_range_forgotten', 'start_date'),
-    State('date_range_forgotten', 'end_date'),
+    Output(DOWNLOAD_ID, "data"),
+    Input(DOWNLOAD_BUTTON_ID, "n_clicks"),
+    State(SLIDER_ID, "value"),
+    State(DATE_RANGE_ID, "start_date"),
+    State(DATE_RANGE_ID, "end_date"),
     prevent_initial_call=True,
 )
 def download_forgotten_csv(_, value, start_date, end_date):
-    df = query.the_longest_untouched_channel(limit=value, lower_range=start_date, upper_range=end_date)
-    return dcc.send_data_frame(df.to_csv, f"forgotten_favorites_{start_date}_to_{end_date}.csv", index=False)
+    df = query.the_longest_untouched_channel(
+        limit=value,
+        lower_range=start_date,
+        upper_range=end_date
+    )
+
+    return dcc.send_data_frame(
+        df.to_csv,
+        f"forgotten_favorites_{start_date}_to_{end_date}.csv",
+        index=False
+    )

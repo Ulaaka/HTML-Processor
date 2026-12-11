@@ -1,7 +1,7 @@
 import dash_bootstrap_components as dbc
 from queries.query_connection import query
 from dash import html, dcc, callback, Output, Input, State
-from visual_functions import table, clock
+from visual import table, clock
 from html_parser import category_mapping
 
 def time_day_layout():

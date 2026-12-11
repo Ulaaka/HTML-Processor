@@ -1,60 +1,100 @@
 import dash_bootstrap_components as dbc
+from dash import Input, Output, State, callback, dcc, html
+
+from organiser import create_id_name
 from queries.query_connection import query
-from dash import html, dcc, callback, Output, Input, State
-from visual_functions import table, bar_graph
+from visual import (
+    bar_graph,
+    create_accordion,
+    create_card,
+    create_download_button,
+    create_dropdown,
+    create_slider,
+    table,
+)
+
+
+PAGE_NAME = "weeks_trend"
+name_dict = create_id_name(page_name=PAGE_NAME)
+
+ACCORDION_ID = name_dict["accordion"]
+DOWNLOAD_ID = name_dict["download"]
+DOWNLOAD_BUTTON_ID = name_dict["download_button"]
+
+SLIDER_ID = f"{PAGE_NAME}_slider"
+SHOW_BY_ID = f"{PAGE_NAME}_show_by"
+GRAPH_ID = f"{PAGE_NAME}_graph"
+
 
 def weeks_trend_layout():
+    card_page = create_card(name="Watch Activity For Each Selected Week")
+
+    slider = create_slider(id=SLIDER_ID, min_value=1, max_value=26, value=7)
+
+    show_by_dropdown = create_dropdown(
+        id=SHOW_BY_ID,
+        text="Show By:",
+        options=["Category", "Video Type"],
+        value="Category",
+        size=4,
+        as_row=True,
+    )
+
+    download_button = create_download_button(id=DOWNLOAD_BUTTON_ID)
+    accordion = create_accordion(id=ACCORDION_ID)
 
     return html.Div([
-        dbc.Card(" Watch Activity For Each Selected Week", body=True, className="mt-2"),
+        card_page,
         html.Br(),
-        dcc.Slider(1, 26, 1, value=7, id="slider_weeks_trend"),
+        slider,
         html.Br(),
-        dbc.Row([
-            dbc.Col(
-                [
-                    html.H6("Show by:", className="mb-1"),
-                    dcc.Dropdown(
-                        id="dropdown_weeks_trend",
-                        options=["Category", "Video Type"],
-                        value="Category",
-                        clearable=False,
-                    )
-                ],
-                md=4
-            ),
-        ]),
+        show_by_dropdown,
         html.Br(),
-        dcc.Graph(id='weeks_trend_graph'),
+        dcc.Graph(id=GRAPH_ID),
         html.Br(),
-        dbc.Row([
-            dbc.Col(html.Button("Download CSV", id="download_week_trend_btn"), md=2, className="ms-auto text-end"),
-        ]),
-        dbc.Accordion(id='weeks_trend_table', start_collapsed=True, flush=True),
-        dcc.Download(id="download_week_trend"),
+        download_button,
+        accordion,
+        dcc.Download(id=DOWNLOAD_ID),
     ])
 
+
 @callback(
-    Output("weeks_trend_graph", "figure"),
-    Output("weeks_trend_table", "children"),
-    Input('slider_weeks_trend', "value"),
-    Input('dropdown_weeks_trend', 'value')
+    Output(GRAPH_ID, "figure"),
+    Output(ACCORDION_ID, "children"),
+    Input(SLIDER_ID, "value"),
+    Input(SHOW_BY_ID, "value"),
 )
 def update_graph(limit, chosen):
     df = query.weekly_trend_updated(category_or_type=chosen, limit=limit)
 
-    figure = bar_graph(df, chosen, x_axis='Week' , y_axis='Sub Count', hover="Total Count")
+    figure = bar_graph(
+        df,
+        chosen,
+        x_axis="Week",
+        y_axis="Sub Count",
+        hover="Total Count",
+    )
 
-    return figure, [dbc.AccordionItem(table(table_df=df), title="Show Table")]
+    return figure, [
+        dbc.AccordionItem(
+            table(table_df=df),
+            title="Show Table",
+        )
+    ]
+
 
 @callback(
-    Output("download_week_trend", "data"),
-    Input("download_week_trend_btn", "n_clicks"),
-    State("slider_weeks_trend", "value"),
-    State("dropdown_weeks_trend", "value"),
+    Output(DOWNLOAD_ID, "data"),
+    Input(DOWNLOAD_BUTTON_ID, "n_clicks"),
+    State(SLIDER_ID, "value"),
+    State(SHOW_BY_ID, "value"),
     prevent_initial_call=True,
 )
 def download_week_trend_csv(_, limit, chosen):
     df = query.weekly_trend_updated(category_or_type=chosen, limit=limit)
 
-    return dcc.send_data_frame(df.to_csv, f"week_trend_{limit}_weeks.csv", index=False)
+    return dcc.send_data_frame(
+        df.to_csv,
+        f"week_trend_{limit}_weeks.csv",
+        index=False,
+    )

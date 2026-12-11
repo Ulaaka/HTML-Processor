@@ -3,8 +3,17 @@ import networkx as nx
 import plotly.graph_objects as go
 import dash_bootstrap_components as dbc
 from dash import html, dcc, callback, Output, Input
-from visual_functions import cluster_graph
+
+from visual import cluster_graph, create_dropdown, create_card
 from queries.query_connection import query
+from organiser import create_id_name
+
+PAGE_NAME = "channel_network"
+name_dict = create_id_name(page_name=PAGE_NAME)
+
+GRAPH_ID = name_dict["graph"]
+CLUSTER_DROPDOWN_ID = name_dict["dropdown"] + "_channel_clusters"
+
 
 def channel_network_layout():
     _, comms, strength, _ = get_network()
@@ -13,34 +22,32 @@ def channel_network_layout():
     options = []
     for index, comm in enumerate(comms):
         ranked = sorted(comm, key=lambda n: strength[n], reverse=True)
-        label = f"Cluster {index + 1} · {len(comm)} nodes · {", ".join(str(c) for c in ranked[:SHOW_CHANNEL])}"
+        label = f"Cluster {index + 1} · {len(comm)} nodes · {', '.join(str(c) for c in ranked[:SHOW_CHANNEL])}"
         options.append({"label": label, "value": index})
 
+    cluster_dropdown = create_dropdown(
+        id=CLUSTER_DROPDOWN_ID,
+        text="Select Cluster:",
+        options=options,
+        value=options[0]["value"],
+        size=6
+    )
+
+    card = create_card(name="Discover your pattern. Which channels are often followed by others")
+
     return html.Div([
-        dbc.Card(
-            "Discover your pattern. Which channels are often followed by others",
-            body=True,
-            className="mt-2",
-        ),
+        card,
         html.Br(),
-        dbc.Row([
-            dbc.Col([
-                html.H6("Select Cluster:", className="content"),
-                dcc.Dropdown(
-                    id="dropdown_channel_clusters",
-                    options=options,
-                    value=options[0]["value"],
-                    clearable=False,
-                ),
-            ], md=6),
-        ]),
+        cluster_dropdown,
         html.Br(),
-        dcc.Graph(id="channel_cluster_graph"),
+        dcc.Graph(id=GRAPH_ID),
     ])
+
 
 def get_network():
     score_board = query.channels_network()
     G = nx.Graph()
+
     for (a, b), w in score_board.items():
         if G.has_edge(a, b):
             G[a][b]["weight"] += w
@@ -65,17 +72,19 @@ def get_network():
     strength = dict(G.degree(weight="weight"))
     return G, comms, strength, max(strength.values(), default=1) or 1
 
+
 def get_positions(ci):
     G, comms, _, _ = get_network()
     return nx.spring_layout(G.subgraph(comms[ci]), weight="weight", seed=42)
 
 
 @callback(
-    Output("channel_cluster_graph", "figure"),
-    Input("dropdown_channel_clusters", "value"),
+    Output(GRAPH_ID, "figure"),
+    Input(CLUSTER_DROPDOWN_ID, "value"),
 )
 def update_channel_cluster(chosen_cluster):
     G, comms, strength, max_s = get_network()
+
     if chosen_cluster is None or chosen_cluster >= len(comms):
         return go.Figure()
 

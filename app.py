@@ -1,5 +1,6 @@
 import dash
 import dash_bootstrap_components as dbc
+from dash import html
 
 app = dash.Dash(
     __name__,
@@ -9,22 +10,22 @@ app = dash.Dash(
 )
 
 navbar = dbc.NavbarSimple(
-    dbc.Nav(
-        [
-            dbc.NavLink(page["name"], href=page["path"])
-            for page in dash.page_registry.values()
-        ],
-    ),
+    [
+        dbc.NavLink(page["name"], href=page["path"], active="exact")
+        for page in dash.page_registry.values()
+    ],
     brand="Youtube Watch History Analyser",
     color="primary",
     dark=True,
-    className="mb-2",
+    sticky="top",
+    className="app-navbar",
 )
 
-
-app.layout = dbc.Container(
-    [navbar, dash.page_container],
-    fluid=True,
+app.layout = html.Div(
+    [
+        navbar,
+        dbc.Container(dash.page_container, fluid=True, className="app-container"),
+    ]
 )
 
 

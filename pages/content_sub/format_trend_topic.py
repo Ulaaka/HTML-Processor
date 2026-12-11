@@ -1,60 +1,113 @@
+
 import dash_bootstrap_components as dbc
 from queries.query_connection import query
 from dash import html, dcc, callback, Output, Input, State
-from visual_functions import bar_graph, table
+
+from organiser import create_id_name
+from visual import (
+    bar_graph,
+    table,
+    create_card,
+    create_dropdown,
+    create_download_button,
+    create_accordion
+    )
 from html_parser import category_mapping
 
+
+PAGE_NAME = "format_trend"
+name_dict = create_id_name(page_name=PAGE_NAME)
+
+GRAPH_ID = name_dict["graph"]
+CATEGORY_DROPDOWN_ID = name_dict["dropdown"]
+DOWNLOAD_ID = name_dict["download"]
+DOWNLOAD_BUTTON_ID = name_dict["download_button"]
+ACCORDION_ID = name_dict["accordion"]
+
+
 def format_trend_layout():
+    card = create_card(
+        name="Composition of Video Formats Per Month Over the Entire Duration"
+    )
+
+    category_dropdown = create_dropdown(
+        id=CATEGORY_DROPDOWN_ID,
+        text="Category:",
+        options=["All"] + list(category_mapping.values()),
+        value="All", as_row=True
+    )
+
+    download_button = create_download_button(id=DOWNLOAD_BUTTON_ID)
+
+    accordion = create_accordion(id=ACCORDION_ID)
+
     return html.Div([
-        dbc.Card("Composition of Video Formats Per Month Over the Entire Duration", body=True, className="mt-2"),
+        card,
         html.Br(),
-        dbc.Row([
-            dbc.Col([
-                html.H6("Category:", className="content"),
-                dcc.Dropdown(id='dropdown_format_trend',
-                        options=['All'] + list(category_mapping.values()),
-                        value='All', clearable=False
-                    ),
-            ], md=4),
-        ]),
+        category_dropdown,
         html.Br(),
-        dcc.Graph(id='format_trend_graph'),
+        dcc.Graph(id=GRAPH_ID),
         html.Br(),
-        dbc.Row([
-            dbc.Col(html.Button("Download CSV", id="download_format_trend_btn"), md=2, className="ms-auto text-end"),
-        ]),
-        dbc.Accordion(id='format_trend_table', start_collapsed=True, flush=True),
-        dcc.Download(id="download_format_trend"),
+        download_button,
+        accordion,
+        dcc.Download(id=DOWNLOAD_ID),
     ])
 
 
 @callback(
-    Output("format_trend_graph", "figure"),
-    Output("format_trend_table", "children"),
-    Input('dropdown_format_trend', 'value')
+    Output(GRAPH_ID, "figure"),
+    Output(ACCORDION_ID, "children"),
+    Input(CATEGORY_DROPDOWN_ID, "value")
 )
 def update_graph(video_category):
-    if video_category == 'All':
+    if video_category == "All":
         video_category = None
 
-    df = query.video_length_trend_over_month(video_category=video_category)
-    df = df.melt(id_vars="Video Type", var_name="Month", value_name="Videos")
+    df = query.video_length_trend_over_month(
+        video_category=video_category
+    )
 
-    figure = bar_graph(df, "Video Type", x_axis='Month', y_axis='Videos', hover="Videos")
+    df = df.melt(
+        id_vars="Video Type",
+        var_name="Month",
+        value_name="Videos"
+    )
 
-    return figure, [dbc.AccordionItem(table(df), title="Show data")]
+    figure = bar_graph(
+        df,
+        "Video Type",
+        x_axis="Month",
+        y_axis="Videos",
+        hover="Videos"
+    )
+
+    return figure, [
+        dbc.AccordionItem(table(df), title="Show data")
+    ]
+
 
 @callback(
-    Output("download_format_trend", "data"),
-    Input("download_format_trend_btn", "n_clicks"),
-    State('dropdown_format_trend', 'value'),
+    Output(DOWNLOAD_ID, "data"),
+    Input(DOWNLOAD_BUTTON_ID, "n_clicks"),
+    State(CATEGORY_DROPDOWN_ID, "value"),
     prevent_initial_call=True,
 )
 def download_format_trend_csv(_, video_category):
-    if video_category == 'All':
+    if video_category == "All":
         video_category = None
 
-    df = query.video_length_trend_over_month(video_category=video_category)
-    df = df.melt(id_vars="Video Type", var_name="Month", value_name="Videos")
+    df = query.video_length_trend_over_month(
+        video_category=video_category
+    )
 
-    return dcc.send_data_frame(df.to_csv, "format_trend.csv", index=False)
+    df = df.melt(
+        id_vars="Video Type",
+        var_name="Month",
+        value_name="Videos"
+    )
+
+    return dcc.send_data_frame(
+        df.to_csv,
+        "format_trend.csv",
+        index=False
+    )

@@ -1,7 +1,7 @@
 import dash
 from dash import html, dcc, dash_table, Input, Output, callback
 from queries.query_connection import query
-from visual_functions import TABLE_STYLE, table, block
+from visual import TABLE_STYLE, table, block
 import dash_bootstrap_components as dbc
 
 dash.register_page(__name__, path="/", name="Home")

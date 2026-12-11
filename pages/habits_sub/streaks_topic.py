@@ -1,67 +1,106 @@
 import dash_bootstrap_components as dbc
-from queries.query_connection import query
-from dash import html, dcc, callback, Output, Input, State
-from visual_functions import table, streaks_graph
-from datetime import date
 import pandas as pd
+from dash import Input, Output, State, callback, dcc, html
+
+from organiser import create_id_name
+from queries.query_connection import query
+from visual import (
+    create_accordion,
+    create_card,
+    create_date_range,
+    create_download_button,
+    create_slider,
+    streaks_graph,
+    table,
+)
+
+
+PAGE_NAME = "streaks"
+name_dict = create_id_name(page_name=PAGE_NAME)
+
+DATE_RANGE_ID = name_dict["date_range"]
+ACCORDION_ID = name_dict["accordion"]
+DOWNLOAD_ID = name_dict["download"]
+DOWNLOAD_BUTTON_ID = name_dict["download_button"]
+
+SLIDER_ID = f"{PAGE_NAME}_slider"
+GRAPH_ID = f"{PAGE_NAME}_graph"
+
 
 def streaks_layout():
-    first_day = query.first_day()
-    last_day = query.last_day()
+    card_page = create_card(name="Longest Streaks During Selected Period")
+
+    slider = create_slider(id=SLIDER_ID, min_value=5, max_value=20, value=10)
+
+    date_range = create_date_range(
+        id=DATE_RANGE_ID,
+        first_day=query.first_day(),
+        last_day=query.last_day(),
+    )
+
+    download_button = create_download_button(id=DOWNLOAD_BUTTON_ID)
+    accordion = create_accordion(id=ACCORDION_ID)
 
     return html.Div([
-        dbc.Card("Longest Streaks During Selected Period", body=True, className="mt-2"),
+        card_page,
         html.Br(),
-        dcc.Slider(5, 20, 1, value=10, id='slider_streak'),
+        slider,
         html.Br(),
-        dbc.Row([
-            dbc.Col([
-                html.H6("Date Range:"),
-                dcc.DatePickerRange(
-                    id='date_range_streak',
-                    min_date_allowed=first_day,
-                    max_date_allowed=last_day,
-                    initial_visible_month=first_day,
-                    end_date=last_day
-                ),
-            ], md=4),
-        ]),
+        date_range,
         html.Br(),
-        dcc.Graph(id='streak_graph'),
+        dcc.Graph(id=GRAPH_ID),
         html.Br(),
-        dbc.Row([
-            dbc.Col(html.Button("Download CSV", id="download_streak_btn"), md=2, className="ms-auto text-end"),
-        ]),
-        dbc.Accordion(id='streak_table', start_collapsed=True, flush=True),
-        dcc.Download(id="download_streak"),
+        download_button,
+        accordion,
+        dcc.Download(id=DOWNLOAD_ID),
     ])
 
+
 @callback(
-    Output("streak_graph", "figure"),
-    Output("streak_table", "children"),
-    Input('slider_streak', "value"),
-    Input('date_range_streak', 'start_date'),
-    Input('date_range_streak', 'end_date')
+    Output(GRAPH_ID, "figure"),
+    Output(ACCORDION_ID, "children"),
+    Input(SLIDER_ID, "value"),
+    Input(DATE_RANGE_ID, "start_date"),
+    Input(DATE_RANGE_ID, "end_date"),
 )
 def update_graph(limit, start_date, end_date):
     df = query.streak_analysis(limit=limit, lower_range=start_date, upper_range=end_date)
 
-    df = df.assign(Start = pd.to_datetime(df["Start"]), End = pd.to_datetime(df["End"]) + pd.Timedelta(days=1), Streak = [f"{n} days" for n in df["Total Days"]])
+    df = df.assign(
+        Start=pd.to_datetime(df["Start"]),
+        End=pd.to_datetime(df["End"]) + pd.Timedelta(days=1),
+        Streak=[f"{n} days" for n in df["Total Days"]],
+    )
 
-    figure = streaks_graph(graph_df=df, x_start="Start", x_end="End", y_axis="Streak", chosen="Total Days")
+    figure = streaks_graph(
+        graph_df=df,
+        x_start="Start",
+        x_end="End",
+        y_axis="Streak",
+        chosen="Total Days",
+    )
 
-    return figure, [dbc.AccordionItem(table(table_df=df), title="Show Table")]
+    return figure, [
+        dbc.AccordionItem(
+            table(table_df=df),
+            title="Show Table",
+        )
+    ]
+
 
 @callback(
-    Output("download_streak", "data"),
-    Input("download_streak_btn", "n_clicks"),
-    State('slider_streak', "value"),
-    State('date_range_streak', 'start_date'),
-    State('date_range_streak', 'end_date'),
+    Output(DOWNLOAD_ID, "data"),
+    Input(DOWNLOAD_BUTTON_ID, "n_clicks"),
+    State(SLIDER_ID, "value"),
+    State(DATE_RANGE_ID, "start_date"),
+    State(DATE_RANGE_ID, "end_date"),
     prevent_initial_call=True,
 )
 def download_streak_csv(_, limit, start_date, end_date):
-
     df = query.streak_analysis(limit=limit, lower_range=start_date, upper_range=end_date)
 
-    return dcc.send_data_frame(df.to_csv, f"streaks_{start_date}_to_{end_date}.csv", index=False)
+    return dcc.send_data_frame(
+        df.to_csv,
+        f"streaks_{start_date}_to_{end_date}.csv",
+        index=False,
+    )
