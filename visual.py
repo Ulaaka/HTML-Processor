@@ -275,8 +275,10 @@ def scatter_graph(graph_df, x_axis, y_axis, size_value, hover_value=None):
     figure = px.scatter(graph_df, x=x_axis, y=y_axis, size=size_value, hover_name=hover_value, size_max=40)
     return figure
 
-# sourced from https://plotly.com/blog/dot-plot-guide/
 def dot_plot(df, label, series, names=None, sort_by=None, log=False):
+    """
+    sourced from https://plotly.com/blog/dot-plot-guide/
+    """
     names = names or series
     colors = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100"]
     d = df.sort_values(sort_by or series[0])
@@ -294,8 +296,11 @@ def dot_plot(df, label, series, names=None, sort_by=None, log=False):
     )
     return fig
 
-# sourced from https://plotly.com/python/treemaps/
+
 def tree_map(df, constant, layer_list, value, color, hover_value = None):
+    """
+    sourced from https://plotly.com/python/treemaps/
+    """
     fig = px.treemap(df, path=[px.Constant(constant), *layer_list], values=value,
                     color=color, hover_data=hover_value if hover_value else [],
                     color_continuous_scale='RdBu',
