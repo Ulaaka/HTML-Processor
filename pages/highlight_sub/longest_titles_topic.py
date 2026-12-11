@@ -12,7 +12,7 @@ from visual import (
     create_dropdown,
     create_slider,
     hbar,
-    table,
+    table
 )
 
 
@@ -125,6 +125,7 @@ def update_table(rows, start_date, end_date, video_category, video_type, search)
     State(SEARCH_ID, "value"),
     prevent_initial_call=True,
 )
+
 def download_longest_csv(_, rows, start_date, end_date, video_category, video_type, search):
     video_category = None if video_category == "All" else video_category
     video_type = None if video_type == "All" else video_type.lower()

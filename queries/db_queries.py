@@ -127,7 +127,6 @@ class QueryProcessor:
 
         time_query, params = self.date_range_handler(lower_range, upper_range, as_dataframe=False)
 
-        # MySQL has no mode(), so the most common category is picked with GROUP_CONCAT ordered by count
         sql = f"""
             WITH category_counts AS (
                 SELECT

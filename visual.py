@@ -519,6 +519,5 @@ def cluster_graph(G, comm, ci, strength, max_s, pos, n_labels=25):
         )
     return fig
 
-
 def filter_data(table_df, search):
     return table_df[table_df.astype(str).apply(lambda c: c.str.contains(search, case=False, regex=False)).any(axis=1)]
