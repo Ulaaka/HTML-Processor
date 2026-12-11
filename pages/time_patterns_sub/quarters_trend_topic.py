@@ -9,7 +9,7 @@ from visual import (
     create_card,
     create_download_button,
     create_dropdown,
-    table,
+    table
 )
 
 
@@ -35,7 +35,7 @@ def quarters_trend_layout():
         text="Year:",
         options=years,
         value=max(years),
-        size=4,
+        size=4
     )
 
     show_by_dropdown = create_dropdown(
@@ -43,7 +43,7 @@ def quarters_trend_layout():
         text="Show By:",
         options=["Category", "Video Type"],
         value="Category",
-        size=4,
+        size=4
     )
 
     download_button = create_download_button(id=DOWNLOAD_BUTTON_ID)
@@ -58,7 +58,7 @@ def quarters_trend_layout():
         html.Br(),
         download_button,
         accordion,
-        dcc.Download(id=DOWNLOAD_ID),
+        dcc.Download(id=DOWNLOAD_ID)
     ])
 
 
@@ -66,7 +66,7 @@ def quarters_trend_layout():
     Output(GRAPH_ID, "figure"),
     Output(ACCORDION_ID, "children"),
     Input(YEAR_ID, "value"),
-    Input(SHOW_BY_ID, "value"),
+    Input(SHOW_BY_ID, "value")
 )
 def update_graph(year, chosen):
     df = query.quarter_trend_updated(category_or_type=chosen, year=year)
@@ -76,13 +76,13 @@ def update_graph(year, chosen):
         chosen,
         x_axis="Year-Quarter",
         y_axis="Sub Count",
-        hover=["Total Count", "Start Date", "End Date"],
+        hover=["Total Count", "Start Date", "End Date"]
     )
 
     return figure, [
         dbc.AccordionItem(
             table(table_df=df),
-            title="Show Table",
+            title="Show Table"
         )
     ]
 
@@ -92,7 +92,7 @@ def update_graph(year, chosen):
     Input(DOWNLOAD_BUTTON_ID, "n_clicks"),
     State(YEAR_ID, "value"),
     State(SHOW_BY_ID, "value"),
-    prevent_initial_call=True,
+    prevent_initial_call=True
 )
 def download_quarter_trend_csv(_, year, chosen):
     df = query.quarter_trend_updated(category_or_type=chosen, year=year)
@@ -100,5 +100,5 @@ def download_quarter_trend_csv(_, year, chosen):
     return dcc.send_data_frame(
         df.to_csv,
         f"quarter_trend_{year}.csv",
-        index=False,
+        index=False
     )

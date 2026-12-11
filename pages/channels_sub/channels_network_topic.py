@@ -40,7 +40,7 @@ def channel_network_layout():
         html.Br(),
         cluster_dropdown,
         html.Br(),
-        dcc.Graph(id=GRAPH_ID),
+        dcc.Graph(id=GRAPH_ID)
     ])
 
 
@@ -80,7 +80,7 @@ def get_positions(ci):
 
 @callback(
     Output(GRAPH_ID, "figure"),
-    Input(CLUSTER_DROPDOWN_ID, "value"),
+    Input(CLUSTER_DROPDOWN_ID, "value")
 )
 def update_channel_cluster(chosen_cluster):
     G, comms, strength, max_s = get_network()
@@ -90,5 +90,5 @@ def update_channel_cluster(chosen_cluster):
 
     return cluster_graph(
         G, comms[chosen_cluster], chosen_cluster, strength, max_s,
-        pos=get_positions(chosen_cluster),
+        pos=get_positions(chosen_cluster)
     )

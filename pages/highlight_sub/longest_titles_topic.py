@@ -42,7 +42,7 @@ def longest_titles_layout():
         id=DATE_RANGE_ID,
         first_day=query.first_day(),
         last_day=query.last_day(),
-        as_row=False,
+        as_row=False
     )
 
     category_dropdown = create_dropdown(
@@ -50,7 +50,7 @@ def longest_titles_layout():
         text="Category:",
         options=["All"] + list(category_mapping.values()),
         value="All",
-        size=4,
+        size=4
     )
 
     type_dropdown = create_dropdown(
@@ -58,7 +58,7 @@ def longest_titles_layout():
         text="Video Type:",
         options=VIDEO_TYPES,
         value="All",
-        size=4,
+        size=4
     )
 
     download_button = create_download_button(id=DOWNLOAD_BUTTON_ID)
@@ -78,7 +78,7 @@ def longest_titles_layout():
         html.Br(),
         download_button,
         accordion,
-        dcc.Download(id=DOWNLOAD_ID),
+        dcc.Download(id=DOWNLOAD_ID)
     ])
 
 
@@ -90,7 +90,7 @@ def longest_titles_layout():
     Input(DATE_RANGE_ID, "end_date"),
     Input(CATEGORY_ID, "value"),
     Input(TYPE_ID, "value"),
-    Input(SEARCH_ID, "value"),
+    Input(SEARCH_ID, "value")
 )
 def update_table(rows, start_date, end_date, video_category, video_type, search):
     video_category = None if video_category == "All" else video_category
@@ -101,7 +101,7 @@ def update_table(rows, start_date, end_date, video_category, video_type, search)
         video_category=video_category,
         video_type=video_type,
         lower_range=start_date,
-        upper_range=end_date,
+        upper_range=end_date
     )
 
     figure = hbar(df, x="Title Length", y="Name").update_layout(height=420)
@@ -109,7 +109,7 @@ def update_table(rows, start_date, end_date, video_category, video_type, search)
     return figure, [
         dbc.AccordionItem(
             table(table_df=df, url="URL", search=search),
-            title="Show Table",
+            title="Show Table"
         )
     ]
 
@@ -123,7 +123,7 @@ def update_table(rows, start_date, end_date, video_category, video_type, search)
     State(CATEGORY_ID, "value"),
     State(TYPE_ID, "value"),
     State(SEARCH_ID, "value"),
-    prevent_initial_call=True,
+    prevent_initial_call=True
 )
 
 def download_longest_csv(_, rows, start_date, end_date, video_category, video_type, search):
@@ -148,5 +148,5 @@ def download_longest_csv(_, rows, start_date, end_date, video_category, video_ty
     return dcc.send_data_frame(
         df.to_csv,
         f"longest_titles_{start_date}_to_{end_date}.csv",
-        index=False,
+        index=False
     )

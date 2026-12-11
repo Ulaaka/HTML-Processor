@@ -10,7 +10,7 @@ from visual import (
     create_download_button,
     create_dropdown,
     create_slider,
-    table,
+    table
 )
 
 
@@ -39,7 +39,7 @@ def interest_trend_layout():
         id=SLIDER_ID,
         min_value=3,
         max_value=categories_size,
-        value=categories_size // 2,
+        value=categories_size // 2
     )
 
     year_dropdown = create_dropdown(
@@ -47,7 +47,7 @@ def interest_trend_layout():
         text="Year:",
         options=["All"] + years,
         value=max(years),
-        size=3,
+        size=3
     )
 
     type_dropdown = create_dropdown(
@@ -55,7 +55,7 @@ def interest_trend_layout():
         text="Video Type:",
         options=VIDEO_TYPES,
         value="All",
-        size=3,
+        size=3
     )
 
     download_button = create_download_button(id=DOWNLOAD_BUTTON_ID)
@@ -72,7 +72,7 @@ def interest_trend_layout():
         html.Br(),
         download_button,
         accordion,
-        dcc.Download(id=DOWNLOAD_ID),
+        dcc.Download(id=DOWNLOAD_ID)
     ])
 
 
@@ -81,7 +81,7 @@ def interest_trend_layout():
     Output(ACCORDION_ID, "children"),
     Input(TYPE_ID, "value"),
     Input(YEAR_ID, "value"),
-    Input(SLIDER_ID, "value"),
+    Input(SLIDER_ID, "value")
 )
 def update_graph(video_type, year, limit):
     video_type = None if video_type == "All" else video_type.lower()
@@ -96,13 +96,13 @@ def update_graph(video_type, year, limit):
         entity="Video Category",
         rank="Rank",
         top_n=limit,
-        highlight=interest_top,
+        highlight=interest_top
     )
 
     return figure, [
         dbc.AccordionItem(
             table(df),
-            title="Show data",
+            title="Show data"
         )
     ]
 
@@ -113,7 +113,7 @@ def update_graph(video_type, year, limit):
     State(SLIDER_ID, "value"),
     State(TYPE_ID, "value"),
     State(YEAR_ID, "value"),
-    prevent_initial_call=True,
+    prevent_initial_call=True
 )
 def download_interest_trend_csv(_, limit, video_type, year):
     video_type = None if video_type == "All" else video_type.lower()
@@ -124,5 +124,5 @@ def download_interest_trend_csv(_, limit, video_type, year):
     return dcc.send_data_frame(
         df.to_csv,
         f"category_trend_{year}.csv",
-        index=False,
+        index=False
     )

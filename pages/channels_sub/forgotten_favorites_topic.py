@@ -58,7 +58,7 @@ def forgotten_favorites_layout():
         html.Br(),
         download_button,
         accordion,
-        dcc.Download(id=DOWNLOAD_ID),
+        dcc.Download(id=DOWNLOAD_ID)
     ])
 
 
@@ -98,7 +98,7 @@ def update_table(value, start_date, end_date):
     State(SLIDER_ID, "value"),
     State(DATE_RANGE_ID, "start_date"),
     State(DATE_RANGE_ID, "end_date"),
-    prevent_initial_call=True,
+    prevent_initial_call=True
 )
 def download_forgotten_csv(_, value, start_date, end_date):
     df = query.the_longest_untouched_channel(

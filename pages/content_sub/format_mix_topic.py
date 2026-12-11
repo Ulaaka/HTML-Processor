@@ -59,7 +59,7 @@ def format_mix_layout():
         html.Br(),
         download_button,
         accordion,
-        dcc.Download(id=DOWNLOAD_ID),
+        dcc.Download(id=DOWNLOAD_ID)
     ])
 
 
@@ -97,7 +97,7 @@ def update_table(start_date, end_date, category):
     State(DATE_RANGE_ID, "start_date"),
     State(DATE_RANGE_ID, "end_date"),
     State(CATEGORY_DROPDOWN_ID, "value"),
-    prevent_initial_call=True,
+    prevent_initial_call=True
 )
 def download_format_mix_csv(_, start_date, end_date, category):
     if category == "All":

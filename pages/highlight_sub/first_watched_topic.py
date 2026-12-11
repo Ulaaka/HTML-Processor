@@ -9,7 +9,7 @@ from visual import (
     create_card,
     create_download_button,
     create_dropdown,
-    table,
+    table
 )
 
 
@@ -41,7 +41,7 @@ def first_watched_layout():
         text="Category:",
         options=["All"] + list(category_mapping.values()),
         value="All",
-        size=4,
+        size=4
     )
 
     type_dropdown = create_dropdown(
@@ -49,7 +49,7 @@ def first_watched_layout():
         text="Video Type:",
         options=VIDEO_TYPES,
         value="All",
-        size=4,
+        size=4
     )
 
     download_button = create_download_button(id=DOWNLOAD_BUTTON_ID)
@@ -64,7 +64,7 @@ def first_watched_layout():
         html.Br(),
         download_button,
         dash_table.DataTable(id=TABLE_ID, **TABLE_STYLE),
-        dcc.Download(id=DOWNLOAD_ID),
+        dcc.Download(id=DOWNLOAD_ID)
     ])
 
 
@@ -74,7 +74,7 @@ def first_watched_layout():
     Input(ROWS_ID, "value"),
     Input(SEARCH_ID, "value"),
     Input(CATEGORY_ID, "value"),
-    Input(TYPE_ID, "value"),
+    Input(TYPE_ID, "value")
 )
 def update_table(rows, search, video_category, video_type):
     video_category = None if video_category == "All" else video_category
@@ -84,7 +84,7 @@ def update_table(rows, search, video_category, video_type):
         rows,
         video_category=video_category,
         video_type=video_type,
-        first_or_last=True,
+        first_or_last=True
     )
 
     data, cols = table(table_df=df, url="URL", accordion=False, search=search)
@@ -99,7 +99,7 @@ def update_table(rows, search, video_category, video_type):
     State(SEARCH_ID, "value"),
     State(CATEGORY_ID, "value"),
     State(TYPE_ID, "value"),
-    prevent_initial_call=True,
+    prevent_initial_call=True
 )
 def download_first_watched_csv(_, rows, search, video_category, video_type):
     video_category = None if video_category == "All" else video_category
@@ -109,7 +109,7 @@ def download_first_watched_csv(_, rows, search, video_category, video_type):
         rows,
         video_category=video_category,
         video_type=video_type,
-        first_or_last=True,
+        first_or_last=True
     )
 
     if search:

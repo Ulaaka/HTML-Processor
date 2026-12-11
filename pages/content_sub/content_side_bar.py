@@ -28,6 +28,6 @@ def sidebar_content(current_path):
             ],
             vertical=True,
             pills=True,
-            className="bg-light",
+            className="bg-light"
         )
     )

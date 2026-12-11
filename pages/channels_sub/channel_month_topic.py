@@ -11,7 +11,7 @@ from visual import (
     create_download_button,
     create_scroll_area,
     table,
-    timeline_channel,
+    timeline_channel
 )
 
 
@@ -33,7 +33,7 @@ def channel_month_layout():
     date_range = create_date_range(
         id=DATE_RANGE_ID,
         first_day=query.first_day(),
-        last_day=query.last_day(),
+        last_day=query.last_day()
     )
 
     card_page = create_card(name="Most Watched Channels For Each Month")
@@ -48,7 +48,7 @@ def channel_month_layout():
             html.Br(),
             download_button,
             accordion,
-            dcc.Download(id=DOWNLOAD_ID),
+            dcc.Download(id=DOWNLOAD_ID)
         ])
     )
 
@@ -57,12 +57,12 @@ def channel_month_layout():
     Output(SCROLL_ID, "children"),
     Output(ACCORDION_ID, "children"),
     Input(DATE_RANGE_ID, "start_date"),
-    Input(DATE_RANGE_ID, "end_date"),
+    Input(DATE_RANGE_ID, "end_date")
 )
 def update_table(start_date, end_date):
     df = query.most_watched_channel_per_month(
         lower_range=start_date,
-        upper_range=end_date,
+        upper_range=end_date
     )
 
     scroll = timeline_channel(
@@ -71,7 +71,7 @@ def update_table(start_date, end_date):
         "Channel URL",
         "Category",
         "Total Watch",
-        "Year - Month",
+        "Year - Month"
     )
 
     return scroll, [
@@ -87,16 +87,16 @@ def update_table(start_date, end_date):
     Input(DOWNLOAD_BUTTON_ID, "n_clicks"),
     State(DATE_RANGE_ID, "start_date"),
     State(DATE_RANGE_ID, "end_date"),
-    prevent_initial_call=True,
+    prevent_initial_call=True
 )
 def download_channel_month_csv(_, start_date, end_date):
     df = query.most_watched_channel_per_month(
         lower_range=start_date,
-        upper_range=end_date,
+        upper_range=end_date
     )
 
     return dcc.send_data_frame(
         df.to_csv,
         f"channel_month_{start_date}_to_{end_date}.csv",
-        index=False,
+        index=False
     )

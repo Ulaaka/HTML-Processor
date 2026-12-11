@@ -116,7 +116,7 @@ def update_table(value, start_date, end_date):
     State(SLIDER_ID, "value"),
     State(DATE_RANGE_ID, "start_date"),
     State(DATE_RANGE_ID, "end_date"),
-    prevent_initial_call=True,
+    prevent_initial_call=True
 )
 def download_most_watched_channels_csv(_, value, start_date, end_date):
     df = query.most_watched_channel_alternative(

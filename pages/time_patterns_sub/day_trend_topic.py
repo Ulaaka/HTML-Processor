@@ -12,7 +12,7 @@ from visual import (
     create_scroll_area,
     line_graph,
     table,
-    timeline_videos,
+    timeline_videos
 )
 
 
@@ -43,7 +43,7 @@ def day_trend_layout():
             min_date_allowed=first_day,
             max_date_allowed=last_day,
             initial_visible_month=last_day,
-            date=last_day,
+            date=last_day
         ),
     ], md=4)
 
@@ -52,7 +52,7 @@ def day_trend_layout():
         text="Filter By:",
         options=["Category", "Type"],
         value="Category",
-        size=4,
+        size=4
     )
 
     scroll_area = create_scroll_area(id=SCROLL_ID)
@@ -74,7 +74,7 @@ def day_trend_layout():
             html.Br(),
             download_button,
             accordion,
-            dcc.Download(id=DOWNLOAD_ID),
+            dcc.Download(id=DOWNLOAD_ID)
         ])
     )
 
@@ -85,7 +85,7 @@ def day_trend_layout():
     Output(ACCORDION_ID, "children"),
     Input(DAY_ID, "date"),
     Input(FILTER_ID, "value"),
-    Input(SEARCH_ID, "value"),
+    Input(SEARCH_ID, "value")
 )
 def update(day, category_or_type, search):
     table_df, graph_df = query.random_day_discovery(category_or_type, day)
@@ -93,7 +93,7 @@ def update(day, category_or_type, search):
     figure = line_graph(
         graph_df=graph_df,
         chosen=category_or_type,
-        title=f"Activity counts by hour on {day}",
+        title=f"Activity counts by hour on {day}"
     )
 
     scroll = timeline_videos(
@@ -103,13 +103,13 @@ def update(day, category_or_type, search):
         "Type",
         "Timestamp",
         "Channel Name",
-        "Channel URL",
+        "Channel URL"
     )
 
     return figure, scroll, [
         dbc.AccordionItem(
             table(table_df, url=["Video URL", "Channel URL"], search=search),
-            title="Show Table",
+            title="Show Table"
         )
     ]
 
@@ -120,7 +120,7 @@ def update(day, category_or_type, search):
     State(DAY_ID, "date"),
     State(FILTER_ID, "value"),
     State(SEARCH_ID, "value"),
-    prevent_initial_call=True,
+    prevent_initial_call=True
 )
 def download_day_trend_csv(_, day, category_or_type, search):
     table_df, _ = query.random_day_discovery(category_or_type, day)
@@ -135,5 +135,5 @@ def download_day_trend_csv(_, day, category_or_type, search):
     return dcc.send_data_frame(
         table_df.to_csv,
         f"day_trend_{day}.csv",
-        index=False,
+        index=False
     )

@@ -122,7 +122,7 @@ def update_graph(video_category, video_type, year, month):
     State(TYPE_DROPDOWN_ID, "value"),
     State(YEAR_DROPDOWN_ID, "value"),
     State(MONTH_DROPDOWN_ID, "value"),
-    prevent_initial_call=True,
+    prevent_initial_call=True
 )
 def download_heatmap_csv(_, video_category, video_type, year, month):
     video_category = None if video_category == "All" else video_category

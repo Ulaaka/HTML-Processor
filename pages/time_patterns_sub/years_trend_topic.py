@@ -9,7 +9,7 @@ from visual import (
     create_card,
     create_download_button,
     create_dropdown,
-    table,
+    table
 )
 
 
@@ -33,7 +33,7 @@ def years_trend_layout():
         options=["Category", "Video Type"],
         value="Category",
         size=4,
-        as_row=True,
+        as_row=True
     )
 
     download_button = create_download_button(id=DOWNLOAD_BUTTON_ID)
@@ -48,14 +48,14 @@ def years_trend_layout():
         html.Br(),
         download_button,
         accordion,
-        dcc.Download(id=DOWNLOAD_ID),
+        dcc.Download(id=DOWNLOAD_ID)
     ])
 
 
 @callback(
     Output(GRAPH_ID, "figure"),
     Output(ACCORDION_ID, "children"),
-    Input(SHOW_BY_ID, "value"),
+    Input(SHOW_BY_ID, "value")
 )
 def update_graph(chosen):
     df = query.yearly_trend_update(category_or_type=chosen)
@@ -65,13 +65,13 @@ def update_graph(chosen):
         chosen,
         x_axis="Year",
         y_axis="Sub Count",
-        hover=["Total Count", "Year Start", "Year End"],
+        hover=["Total Count", "Year Start", "Year End"]
     )
 
     return figure, [
         dbc.AccordionItem(
             table(table_df=df),
-            title="Show Table",
+            title="Show Table"
         )
     ]
 
@@ -80,7 +80,7 @@ def update_graph(chosen):
     Output(DOWNLOAD_ID, "data"),
     Input(DOWNLOAD_BUTTON_ID, "n_clicks"),
     State(SHOW_BY_ID, "value"),
-    prevent_initial_call=True,
+    prevent_initial_call=True
 )
 def download_year_trend_csv(_, chosen):
     df = query.yearly_trend_update(category_or_type=chosen)

@@ -11,7 +11,7 @@ from visual import (
     create_download_button,
     create_slider,
     streaks_graph,
-    table,
+    table
 )
 
 
@@ -22,7 +22,6 @@ DATE_RANGE_ID = name_dict["date_range"]
 ACCORDION_ID = name_dict["accordion"]
 DOWNLOAD_ID = name_dict["download"]
 DOWNLOAD_BUTTON_ID = name_dict["download_button"]
-
 SLIDER_ID = f"{PAGE_NAME}_slider"
 GRAPH_ID = f"{PAGE_NAME}_graph"
 
@@ -35,7 +34,7 @@ def streaks_layout():
     date_range = create_date_range(
         id=DATE_RANGE_ID,
         first_day=query.first_day(),
-        last_day=query.last_day(),
+        last_day=query.last_day()
     )
 
     download_button = create_download_button(id=DOWNLOAD_BUTTON_ID)
@@ -52,7 +51,7 @@ def streaks_layout():
         html.Br(),
         download_button,
         accordion,
-        dcc.Download(id=DOWNLOAD_ID),
+        dcc.Download(id=DOWNLOAD_ID)
     ])
 
 
@@ -61,7 +60,7 @@ def streaks_layout():
     Output(ACCORDION_ID, "children"),
     Input(SLIDER_ID, "value"),
     Input(DATE_RANGE_ID, "start_date"),
-    Input(DATE_RANGE_ID, "end_date"),
+    Input(DATE_RANGE_ID, "end_date")
 )
 def update_graph(limit, start_date, end_date):
     df = query.streak_analysis(limit=limit, lower_range=start_date, upper_range=end_date)
@@ -69,7 +68,7 @@ def update_graph(limit, start_date, end_date):
     df = df.assign(
         Start=pd.to_datetime(df["Start"]),
         End=pd.to_datetime(df["End"]) + pd.Timedelta(days=1),
-        Streak=[f"{n} days" for n in df["Total Days"]],
+        Streak=[f"{n} days" for n in df["Total Days"]]
     )
 
     figure = streaks_graph(
@@ -77,13 +76,13 @@ def update_graph(limit, start_date, end_date):
         x_start="Start",
         x_end="End",
         y_axis="Streak",
-        chosen="Total Days",
+        chosen="Total Days"
     )
 
     return figure, [
         dbc.AccordionItem(
             table(table_df=df),
-            title="Show Table",
+            title="Show Table"
         )
     ]
 
@@ -94,7 +93,7 @@ def update_graph(limit, start_date, end_date):
     State(SLIDER_ID, "value"),
     State(DATE_RANGE_ID, "start_date"),
     State(DATE_RANGE_ID, "end_date"),
-    prevent_initial_call=True,
+    prevent_initial_call=True
 )
 def download_streak_csv(_, limit, start_date, end_date):
     df = query.streak_analysis(limit=limit, lower_range=start_date, upper_range=end_date)
@@ -102,5 +101,5 @@ def download_streak_csv(_, limit, start_date, end_date):
     return dcc.send_data_frame(
         df.to_csv,
         f"streaks_{start_date}_to_{end_date}.csv",
-        index=False,
+        index=False
     )

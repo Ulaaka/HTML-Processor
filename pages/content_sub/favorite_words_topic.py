@@ -82,7 +82,7 @@ def favorite_words_layout():
         html.Br(),
         download_button,
         accordion,
-        dcc.Download(id=DOWNLOAD_ID),
+        dcc.Download(id=DOWNLOAD_ID)
     ])
 
 
@@ -132,7 +132,7 @@ def update_table(value, start_date, end_date, video_category, video_type):
     State(DATE_RANGE_ID, "end_date"),
     State(CATEGORY_DROPDOWN_ID, "value"),
     State(TYPE_DROPDOWN_ID, "value"),
-    prevent_initial_call=True,
+    prevent_initial_call=True
 )
 def download_favorite_words_csv(_, value, start_date, end_date, video_category, video_type):
     if video_category == "All":

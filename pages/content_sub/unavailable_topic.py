@@ -7,7 +7,7 @@ from visual import (
     create_card,
     create_date_range,
     create_download_button,
-    table,
+    table
 )
 
 
@@ -28,7 +28,7 @@ def unavailable_layout():
     date_range = create_date_range(
         id=DATE_RANGE_ID,
         first_day=query.first_day(),
-        last_day=query.last_day(),
+        last_day=query.last_day()
     )
 
     download_button = create_download_button(id=DOWNLOAD_BUTTON_ID)
@@ -43,7 +43,7 @@ def unavailable_layout():
         html.Br(),
         download_button,
         dash_table.DataTable(id=TABLE_ID, **TABLE_STYLE),
-        dcc.Download(id=DOWNLOAD_ID),
+        dcc.Download(id=DOWNLOAD_ID)
     ])
 
 
@@ -52,7 +52,7 @@ def unavailable_layout():
     Output(TABLE_ID, "columns"),
     Input(SEARCH_ID, "value"),
     Input(DATE_RANGE_ID, "start_date"),
-    Input(DATE_RANGE_ID, "end_date"),
+    Input(DATE_RANGE_ID, "end_date")
 )
 def update_table(search, start_date, end_date):
     df = query.unavailable_videos(lower_range=start_date, upper_range=end_date)
@@ -68,7 +68,7 @@ def update_table(search, start_date, end_date):
     State(SEARCH_ID, "value"),
     State(DATE_RANGE_ID, "start_date"),
     State(DATE_RANGE_ID, "end_date"),
-    prevent_initial_call=True,
+    prevent_initial_call=True
 )
 def download_unavailable_csv(_, search, start_date, end_date):
     df = query.unavailable_videos(lower_range=start_date, upper_range=end_date)
@@ -83,5 +83,5 @@ def download_unavailable_csv(_, search, start_date, end_date):
     return dcc.send_data_frame(
         df.to_csv,
         f"unavailable_videos_{start_date}_to_{end_date}.csv",
-        index=False,
+        index=False
     )

@@ -10,7 +10,7 @@ from visual import (
     create_download_button,
     create_dropdown,
     create_slider,
-    table,
+    table
 )
 
 
@@ -37,7 +37,7 @@ def last_days_layout():
         options=["Category", "Video Type"],
         value="Category",
         size=4,
-        as_row=True,
+        as_row=True
     )
 
     download_button = create_download_button(id=DOWNLOAD_BUTTON_ID)
@@ -54,7 +54,7 @@ def last_days_layout():
         html.Br(),
         download_button,
         accordion,
-        dcc.Download(id=DOWNLOAD_ID),
+        dcc.Download(id=DOWNLOAD_ID)
     ])
 
 
@@ -62,7 +62,7 @@ def last_days_layout():
     Output(GRAPH_ID, "figure"),
     Output(ACCORDION_ID, "children"),
     Input(SLIDER_ID, "value"),
-    Input(SHOW_BY_ID, "value"),
+    Input(SHOW_BY_ID, "value")
 )
 def update_graph(limit, chosen):
     df = query.last_days_trend(category_or_type=chosen, limit=limit)
@@ -72,13 +72,13 @@ def update_graph(limit, chosen):
         chosen,
         x_axis="Date",
         y_axis="Sub Count",
-        hover=["Total Count", "Day of Week"],
+        hover=["Total Count", "Day of Week"]
     )
 
     return figure, [
         dbc.AccordionItem(
             table(table_df=df),
-            title="Show Table",
+            title="Show Table"
         )
     ]
 
@@ -88,7 +88,7 @@ def update_graph(limit, chosen):
     Input(DOWNLOAD_BUTTON_ID, "n_clicks"),
     State(SLIDER_ID, "value"),
     State(SHOW_BY_ID, "value"),
-    prevent_initial_call=True,
+    prevent_initial_call=True
 )
 def download_last_days_csv(_, limit, chosen):
     df = query.last_days_trend(category_or_type=chosen, limit=limit)

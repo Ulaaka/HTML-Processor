@@ -10,7 +10,7 @@ from visual import (
     create_download_button,
     create_dropdown,
     make_calendar_heatmap,
-    table,
+    table
 )
 
 
@@ -39,7 +39,7 @@ def heatmap_layout():
         text="Year:",
         options=["All"] + years,
         value=max(years),
-        size=3,
+        size=3
     )
 
     category_dropdown = create_dropdown(
@@ -47,7 +47,7 @@ def heatmap_layout():
         text="Category:",
         options=["All"] + list(category_mapping.values()),
         value="All",
-        size=3,
+        size=3
     )
 
     type_dropdown = create_dropdown(
@@ -55,7 +55,7 @@ def heatmap_layout():
         text="Video Type:",
         options=VIDEO_TYPES,
         value="All",
-        size=3,
+        size=3
     )
 
     download_button = create_download_button(id=DOWNLOAD_BUTTON_ID)
@@ -70,7 +70,7 @@ def heatmap_layout():
         html.Br(),
         download_button,
         accordion,
-        dcc.Download(id=DOWNLOAD_ID),
+        dcc.Download(id=DOWNLOAD_ID)
     ])
 
 
@@ -79,7 +79,7 @@ def heatmap_layout():
     Output(ACCORDION_ID, "children"),
     Input(CATEGORY_ID, "value"),
     Input(TYPE_ID, "value"),
-    Input(YEAR_ID, "value"),
+    Input(YEAR_ID, "value")
 )
 def update_graph(video_category, video_type, year):
     video_category = None if video_category == "All" else video_category
@@ -97,7 +97,7 @@ def update_graph(video_category, video_type, year):
     return figure, [
         dbc.AccordionItem(
             table(df),
-            title="Show data",
+            title="Show data"
         )
     ]
 
@@ -108,7 +108,7 @@ def update_graph(video_category, video_type, year):
     State(CATEGORY_ID, "value"),
     State(TYPE_ID, "value"),
     State(YEAR_ID, "value"),
-    prevent_initial_call=True,
+    prevent_initial_call=True
 )
 def download_heatmap_csv(_, video_category, video_type, year):
     video_category = None if video_category == "All" else video_category
@@ -118,11 +118,11 @@ def download_heatmap_csv(_, video_category, video_type, year):
     df = query.calendar_heatmap_generic(
         year=year,
         video_category=video_category,
-        video_type=video_type,
+        video_type=video_type
     )
 
     return dcc.send_data_frame(
         df.to_csv,
         f"heatmap_{year}.csv",
-        index=False,
+        index=False
     )

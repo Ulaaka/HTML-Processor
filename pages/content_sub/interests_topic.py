@@ -11,7 +11,7 @@ from visual import (
     create_dropdown,
     create_slider,
     pie_graph,
-    table,
+    table
 )
 
 
@@ -41,7 +41,7 @@ def interests_layout():
         id=DATE_RANGE_ID,
         first_day=query.first_day(),
         last_day=query.last_day(),
-        as_row=False,
+        as_row=False
     )
 
     type_dropdown = create_dropdown(
@@ -49,7 +49,7 @@ def interests_layout():
         text="Video Type:",
         options=VIDEO_TYPES,
         value="All",
-        size=4,
+        size=4
     )
 
     download_button = create_download_button(id=DOWNLOAD_BUTTON_ID)
@@ -66,7 +66,7 @@ def interests_layout():
         html.Br(),
         download_button,
         accordion,
-        dcc.Download(id=DOWNLOAD_ID),
+        dcc.Download(id=DOWNLOAD_ID)
     ])
 
 
@@ -76,7 +76,7 @@ def interests_layout():
     Input(SLIDER_ID, "value"),
     Input(DATE_RANGE_ID, "start_date"),
     Input(DATE_RANGE_ID, "end_date"),
-    Input(TYPE_ID, "value"),
+    Input(TYPE_ID, "value")
 )
 def update_table(value, start_date, end_date, video_type):
     video_type = None if video_type == "All" else video_type.lower()
@@ -85,7 +85,7 @@ def update_table(value, start_date, end_date, video_type):
         limit=value,
         video_type=video_type,
         lower_range=start_date,
-        upper_range=end_date,
+        upper_range=end_date
     )
 
     figure = pie_graph(graph_df=df, value_col=df["Total Count"], name_col=df["Category"])
@@ -93,7 +93,7 @@ def update_table(value, start_date, end_date, video_type):
     return figure, [
         dbc.AccordionItem(
             table(df),
-            title="Show data",
+            title="Show data"
         )
     ]
 
@@ -105,7 +105,7 @@ def update_table(value, start_date, end_date, video_type):
     State(DATE_RANGE_ID, "start_date"),
     State(DATE_RANGE_ID, "end_date"),
     State(TYPE_ID, "value"),
-    prevent_initial_call=True,
+    prevent_initial_call=True
 )
 def download_category_count_csv(_, value, start_date, end_date, video_type):
     video_type = None if video_type == "All" else video_type.lower()
@@ -114,11 +114,11 @@ def download_category_count_csv(_, value, start_date, end_date, video_type):
         limit=value,
         video_type=video_type,
         lower_range=start_date,
-        upper_range=end_date,
+        upper_range=end_date
     )
 
     return dcc.send_data_frame(
         df.to_csv,
         f"category_count_{start_date}_to_{end_date}.csv",
-        index=False,
+        index=False
     )

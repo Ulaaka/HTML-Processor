@@ -10,7 +10,7 @@ from visual import (
     create_download_button,
     create_dropdown,
     dot_plot,
-    table,
+    table
 )
 
 
@@ -33,7 +33,7 @@ def weekend_weekday_layout():
         id=DATE_RANGE_ID,
         first_day=query.first_day(),
         last_day=query.last_day(),
-        as_row=False,
+        as_row=False
     )
 
     filter_dropdown = create_dropdown(
@@ -41,7 +41,7 @@ def weekend_weekday_layout():
         text="Filter By:",
         options=["Category", "Type"],
         value="Category",
-        size=4,
+        size=4
     )
 
     download_button = create_download_button(id=DOWNLOAD_BUTTON_ID)
@@ -56,7 +56,7 @@ def weekend_weekday_layout():
         html.Br(),
         download_button,
         accordion,
-        dcc.Download(id=DOWNLOAD_ID),
+        dcc.Download(id=DOWNLOAD_ID)
     ])
 
 
@@ -65,13 +65,13 @@ def weekend_weekday_layout():
     Output(ACCORDION_ID, "children"),
     Input(DATE_RANGE_ID, "start_date"),
     Input(DATE_RANGE_ID, "end_date"),
-    Input(FILTER_ID, "value"),
+    Input(FILTER_ID, "value")
 )
 def update_graph(start_date, end_date, category_or_type):
     df = query.weekday_vs_weekend(
         category_or_type=category_or_type,
         lower_range=start_date,
-        upper_range=end_date,
+        upper_range=end_date
     )
 
     figure = dot_plot(
@@ -80,13 +80,13 @@ def update_graph(start_date, end_date, category_or_type):
         series=["Weekday Average", "Weekend Average"],
         names=["Weekday", "Weekend"],
         sort_by="Weekend Average",
-        log=False,
+        log=False
     )
 
     return figure, [
         dbc.AccordionItem(
             table(table_df=df),
-            title="Show Table",
+            title="Show Table"
         )
     ]
 
@@ -97,7 +97,7 @@ def update_graph(start_date, end_date, category_or_type):
     State(DATE_RANGE_ID, "start_date"),
     State(DATE_RANGE_ID, "end_date"),
     State(FILTER_ID, "value"),
-    prevent_initial_call=True,
+    prevent_initial_call=True
 )
 def download_weekend_weekday_csv(_, start_date, end_date, category_or_type):
     df = query.weekday_vs_weekend(
@@ -111,5 +111,5 @@ def download_weekend_weekday_csv(_, start_date, end_date, category_or_type):
     return dcc.send_data_frame(
         df.to_csv,
         f"weekend_weekday_{start_date}_to_{end_date}.csv",
-        index=False,
+        index=False
     )

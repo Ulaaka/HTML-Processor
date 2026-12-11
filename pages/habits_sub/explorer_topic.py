@@ -10,7 +10,7 @@ from visual import (
     create_date_range,
     create_download_button,
     create_dropdown,
-    table,
+    table
 )
 
 
@@ -39,7 +39,7 @@ def explorer_layout():
         id=DATE_RANGE_ID,
         first_day=query.first_day(),
         last_day=query.last_day(),
-        as_row=False,
+        as_row=False
     )
 
     rows_input = dbc.Col([
@@ -52,7 +52,7 @@ def explorer_layout():
         text="Time:",
         options=TIMES_OF_DAY,
         value="Morning",
-        size=4,
+        size=4
     )
 
     category_dropdown = create_dropdown(
@@ -60,7 +60,7 @@ def explorer_layout():
         text="Category:",
         options=["All"] + list(category_mapping.values()),
         value="All",
-        size=4,
+        size=4
     )
 
     type_dropdown = create_dropdown(
@@ -68,7 +68,7 @@ def explorer_layout():
         text="Video Type:",
         options=VIDEO_TYPES,
         value="All",
-        size=4,
+        size=4
     )
 
     download_button = create_download_button(id=DOWNLOAD_BUTTON_ID)
@@ -85,7 +85,7 @@ def explorer_layout():
         html.Br(),
         download_button,
         dash_table.DataTable(id=TABLE_ID, **TABLE_STYLE),
-        dcc.Download(id=DOWNLOAD_ID),
+        dcc.Download(id=DOWNLOAD_ID)
     ])
 
 
@@ -111,14 +111,14 @@ def update_table(start_date, end_date, limit, time, video_category, video_type, 
         video_category=video_category,
         time=time,
         lower_range=start_date,
-        upper_range=end_date,
+        upper_range=end_date
     )
 
     data, cols = table(
         table_df=df,
         url=["Video URL", "Channel URL"],
         accordion=False,
-        search=search,
+        search=search
     )
 
     return data, cols
@@ -134,7 +134,7 @@ def update_table(start_date, end_date, limit, time, video_category, video_type, 
     State(CATEGORY_ID, "value"),
     State(TYPE_ID, "value"),
     State(SEARCH_ID, "value"),
-    prevent_initial_call=True,
+    prevent_initial_call=True
 )
 def download_explorer_csv(_, start_date, end_date, limit, time, video_category, video_type, search):
     video_category = None if video_category == "All" else video_category
@@ -147,7 +147,7 @@ def download_explorer_csv(_, start_date, end_date, limit, time, video_category, 
         video_category=video_category,
         time=time,
         lower_range=start_date,
-        upper_range=end_date,
+        upper_range=end_date
     )
 
     if search:
@@ -160,5 +160,5 @@ def download_explorer_csv(_, start_date, end_date, limit, time, video_category, 
     return dcc.send_data_frame(
         df.to_csv,
         f"explorer_{start_date}_to_{end_date}.csv",
-        index=False,
+        index=False
     )

@@ -12,7 +12,7 @@ from visual import (
     create_scroll_area,
     line_graph,
     table,
-    timeline_videos,
+    timeline_videos
 )
 
 
@@ -39,7 +39,7 @@ def random_day_layout():
         options=["Category", "Type"],
         value="Category",
         size=4,
-        as_row=True,
+        as_row=True
     )
 
     scroll_area = create_scroll_area(id=SCROLL_ID)
@@ -62,7 +62,7 @@ def random_day_layout():
             html.Br(),
             download_button,
             accordion,
-            dcc.Download(id=DOWNLOAD_ID),
+            dcc.Download(id=DOWNLOAD_ID)
         ])
     )
 
@@ -73,7 +73,7 @@ def random_day_layout():
     Output(ACCORDION_ID, "children"),
     Input(FILTER_ID, "value"),
     Input(SEARCH_ID, "value"),
-    State(DAY_STORE_ID, "data"),
+    State(DAY_STORE_ID, "data")
 )
 def update(category_or_type, search, day):
     table_df, graph_df = query.random_day_discovery(category_or_type, day)
@@ -81,7 +81,7 @@ def update(category_or_type, search, day):
     figure = line_graph(
         graph_df=graph_df,
         chosen=category_or_type,
-        title=f"Activity counts by hour on {day}",
+        title=f"Activity counts by hour on {day}"
     )
 
     scroll = timeline_videos(
@@ -91,13 +91,13 @@ def update(category_or_type, search, day):
         "Type",
         "Timestamp",
         "Channel Name",
-        "Channel URL",
+        "Channel URL"
     )
 
     return figure, scroll, [
         dbc.AccordionItem(
             table(table_df, url=["Video URL", "Channel URL"], search=search),
-            title="Show Table",
+            title="Show Table"
         )
     ]
 
@@ -108,10 +108,10 @@ def update(category_or_type, search, day):
     State(FILTER_ID, "value"),
     State(SEARCH_ID, "value"),
     State(DAY_STORE_ID, "data"),
-    prevent_initial_call=True,
+    prevent_initial_call=True
 )
 def download_random_day_csv(_, category_or_type, search, day):
-    table_df, _graph_df = query.random_day_discovery(category_or_type, day)
+    table_df, _ = query.random_day_discovery(category_or_type, day)
 
     if search:
         table_df = table_df[
@@ -123,5 +123,5 @@ def download_random_day_csv(_, category_or_type, search, day):
     return dcc.send_data_frame(
         table_df.to_csv,
         f"random_day_{day}.csv",
-        index=False,
+        index=False
     )

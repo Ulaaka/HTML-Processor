@@ -41,7 +41,7 @@ def most_watched_content_layout():
         id=DATE_RANGE_ID,
         first_day=query.first_day(),
         last_day=query.last_day(),
-        as_row=False,
+        as_row=False
     )
 
     category_dropdown = create_dropdown(
@@ -49,7 +49,7 @@ def most_watched_content_layout():
         text="Category:",
         options=["All"] + list(category_mapping.values()),
         value="All",
-        size=4,
+        size=4
     )
 
     type_dropdown = create_dropdown(
@@ -57,7 +57,7 @@ def most_watched_content_layout():
         text="Video Type:",
         options=VIDEO_TYPES,
         value="All",
-        size=4,
+        size=4
     )
 
     download_button = create_download_button(id=DOWNLOAD_BUTTON_ID)
@@ -74,7 +74,7 @@ def most_watched_content_layout():
         html.Br(),
         download_button,
         accordion,
-        dcc.Download(id=DOWNLOAD_ID),
+        dcc.Download(id=DOWNLOAD_ID)
     ])
 
 
@@ -85,7 +85,7 @@ def most_watched_content_layout():
     Input(DATE_RANGE_ID, "start_date"),
     Input(DATE_RANGE_ID, "end_date"),
     Input(CATEGORY_ID, "value"),
-    Input(TYPE_ID, "value"),
+    Input(TYPE_ID, "value")
 )
 def update_table(value, start_date, end_date, video_category, video_type):
     video_category = None if video_category == "All" else video_category
@@ -96,7 +96,7 @@ def update_table(value, start_date, end_date, video_category, video_type):
         video_type=video_type,
         video_category=video_category,
         lower_range=start_date,
-        upper_range=end_date,
+        upper_range=end_date
     )
 
     figure = hbar(df, x="Total Watch", y="Name").update_layout(height=420)
@@ -104,7 +104,7 @@ def update_table(value, start_date, end_date, video_category, video_type):
     return figure, [
         dbc.AccordionItem(
             table(df, url="URL"),
-            title="Show data",
+            title="Show data"
         )
     ]
 
@@ -117,7 +117,7 @@ def update_table(value, start_date, end_date, video_category, video_type):
     State(DATE_RANGE_ID, "end_date"),
     State(CATEGORY_ID, "value"),
     State(TYPE_ID, "value"),
-    prevent_initial_call=True,
+    prevent_initial_call=True
 )
 def download_most_watched_content_csv(_, value, start_date, end_date, video_category, video_type):
     video_category = None if video_category == "All" else video_category
@@ -128,11 +128,11 @@ def download_most_watched_content_csv(_, value, start_date, end_date, video_cate
         video_type=video_type,
         video_category=video_category,
         lower_range=start_date,
-        upper_range=end_date,
+        upper_range=end_date
     )
 
     return dcc.send_data_frame(
         df.to_csv,
         f"most_watched_content_{start_date}_to_{end_date}.csv",
-        index=False,
+        index=False
     )

@@ -100,7 +100,7 @@ def create_top_list(result):
     Output(SCROLL_ID, "children"),
     Output(ACCORDION_ID, "children"),
     Input(DATE_RANGE_ID, "start_date"),
-    Input(DATE_RANGE_ID, "end_date"),
+    Input(DATE_RANGE_ID, "end_date")
 )
 def update_timeline(start_date, end_date):
     df, top_5, length, minutes, first_video_stamp = query.longest_rabbit_hole(
@@ -122,7 +122,7 @@ def update_timeline(start_date, end_date):
         block(f"{length:,}", "Total Videos"),
         block(timestamp_formatter(minutes), "Total Duration"),
         block(f"{first_video_stamp:%Y-%m-%d, %H:%M}", "First Video at"),
-        create_top_list(top_5),
+        create_top_list(top_5)
     ]
 
     return stats, scroll, [
@@ -137,7 +137,7 @@ def update_timeline(start_date, end_date):
     Input(DOWNLOAD_BUTTON_ID, "n_clicks"),
     State(DATE_RANGE_ID, "start_date"),
     State(DATE_RANGE_ID, "end_date"),
-    prevent_initial_call=True,
+    prevent_initial_call=True
 )
 def download_rabbit_hole_csv(_, start_date, end_date):
     df = query.longest_rabbit_hole(start_date, end_date)
