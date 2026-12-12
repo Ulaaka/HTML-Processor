@@ -1,5 +1,5 @@
 from dash import Input, Output, State, callback, dash_table, dcc, html
-
+import dash_bootstrap_components as dbc
 from organiser import create_id_name
 from queries.query_connection import query
 from visual import (
@@ -7,6 +7,7 @@ from visual import (
     create_card,
     create_date_range,
     create_download_button,
+    create_filter_panel,
     table
 )
 
@@ -32,11 +33,12 @@ def unavailable_layout():
     )
 
     download_button = create_download_button(id=DOWNLOAD_BUTTON_ID)
+    filter_panel = create_filter_panel(row_list=[date_range])
 
     return html.Div([
         card_page,
         html.Br(),
-        date_range,
+        filter_panel,
         html.Br(),
         dcc.Input(id=SEARCH_ID, type="text", placeholder="Search"),
         html.Br(),

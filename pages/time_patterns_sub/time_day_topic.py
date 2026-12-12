@@ -10,7 +10,8 @@ from visual import (
     create_dropdown,
     create_download_button,
     create_accordion,
-    create_card
+    create_card,
+    create_filter_panel
 )
 
 
@@ -52,15 +53,17 @@ def time_day_layout():
 
     download_button = create_download_button(id=DOWNLOAD_BUTTON_ID)
     accordion = create_accordion(id=ACCORDION_ID)
-
-    return html.Div([
-        card,
-        html.Br(),
+    filter_panel = create_filter_panel(row_list=[
         dbc.Row([
             date_range,
             category_dropdown,
             type_dropdown
-        ]),
+        ])])
+
+    return html.Div([
+        card,
+        html.Br(),
+        filter_panel,
         html.Br(),
         dcc.Graph(id=GRAPH_ID),
         html.Br(),

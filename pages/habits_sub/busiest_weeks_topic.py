@@ -11,6 +11,7 @@ from visual import (
     create_download_button,
     create_dropdown,
     create_slider,
+    create_details,
     table
 )
 
@@ -52,13 +53,17 @@ def busiest_weeks_layout():
 
     download_button = create_download_button(id=DOWNLOAD_BUTTON_ID)
     accordion = create_accordion(id=ACCORDION_ID)
-
+    details = create_details(
+        row_list=
+        [
+            slider,
+            dbc.Row([date_range, show_by_dropdown])
+        ]
+    )
     return html.Div([
         card_page,
         html.Br(),
-        slider,
-        html.Br(),
-        dbc.Row([date_range, show_by_dropdown]),
+        details,
         html.Br(),
         dcc.Graph(id=GRAPH_ID),
         html.Br(),

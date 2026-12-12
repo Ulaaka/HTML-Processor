@@ -30,19 +30,11 @@ def channel_month_layout():
     accordion = create_accordion(id=ACCORDION_ID)
     scroll_area = create_scroll_area(id=SCROLL_ID)
 
-    date_range = create_date_range(
-        id=DATE_RANGE_ID,
-        first_day=query.first_day(),
-        last_day=query.last_day()
-    )
-
     card_page = create_card(name="Most Watched Channels For Each Month")
 
     return dmc.MantineProvider(
         html.Div([
             card_page,
-            html.Br(),
-            date_range,
             html.Br(),
             scroll_area,
             html.Br(),
@@ -55,15 +47,10 @@ def channel_month_layout():
 
 @callback(
     Output(SCROLL_ID, "children"),
-    Output(ACCORDION_ID, "children"),
-    Input(DATE_RANGE_ID, "start_date"),
-    Input(DATE_RANGE_ID, "end_date")
+    Output(ACCORDION_ID, "children")
 )
-def update_table(start_date, end_date):
-    df = query.most_watched_channel_per_month(
-        lower_range=start_date,
-        upper_range=end_date
-    )
+def update_table():
+    df = query.most_watched_channel_per_month()
 
     scroll = timeline_channel(
         df,
@@ -85,18 +72,13 @@ def update_table(start_date, end_date):
 @callback(
     Output(DOWNLOAD_ID, "data"),
     Input(DOWNLOAD_BUTTON_ID, "n_clicks"),
-    State(DATE_RANGE_ID, "start_date"),
-    State(DATE_RANGE_ID, "end_date"),
     prevent_initial_call=True
 )
-def download_channel_month_csv(_, start_date, end_date):
-    df = query.most_watched_channel_per_month(
-        lower_range=start_date,
-        upper_range=end_date
-    )
+def download_channel_month_csv(_):
+    df = query.most_watched_channel_per_month()
 
     return dcc.send_data_frame(
         df.to_csv,
-        f"channel_month_{start_date}_to_{end_date}.csv",
+        f"channel_month.csv",
         index=False
     )

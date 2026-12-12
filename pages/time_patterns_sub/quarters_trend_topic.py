@@ -9,6 +9,7 @@ from visual import (
     create_card,
     create_download_button,
     create_dropdown,
+    create_filter_panel,
     table
 )
 
@@ -48,11 +49,12 @@ def quarters_trend_layout():
 
     download_button = create_download_button(id=DOWNLOAD_BUTTON_ID)
     accordion = create_accordion(id=ACCORDION_ID)
+    filter_panel = create_filter_panel(row_list=[dbc.Row([year_dropdown, show_by_dropdown])])
 
     return html.Div([
         card_page,
         html.Br(),
-        dbc.Row([year_dropdown, show_by_dropdown]),
+        filter_panel,
         html.Br(),
         dcc.Graph(id=GRAPH_ID),
         html.Br(),

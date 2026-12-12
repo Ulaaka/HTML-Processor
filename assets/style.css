@@ -1,20 +1,33 @@
 
+/* ==========================================================================
+   Theme Variables
+   ========================================================================== */
+
    :root {
     --page-bg: #f0f2f5;
     --card-bg: #ffffff;
     --text: #050505;
     --muted: #65676b;
     --border: #ced0d4;
+  
     --accent: #0866ff;
     --accent-dark: #0052d9;
     --accent-2: #1877f2;
     --accent-grad: linear-gradient(135deg, #0866ff 0%, #1877f2 100%);
     --accent-soft: rgb(8 102 255 / 0.12);
+  
     --radius: 1rem;
     --radius-sm: 0.65rem;
-    --shadow: 0 1px 2px rgb(0 0 0 / 0.1), 0 4px 12px rgb(0 0 0 / 0.05);
-    --shadow-lg: 0 4px 12px rgb(0 0 0 / 0.12), 0 12px 28px rgb(0 0 0 / 0.08);
+  
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.1),
+              0 4px 12px rgb(0 0 0 / 0.05);
+  
+    --shadow-lg: 0 4px 12px rgb(0 0 0 / 0.12),
+                 0 12px 28px rgb(0 0 0 / 0.08);
+  
     --transition: 0.2s ease;
+  
+    /* Bootstrap variables */
     --bs-primary: #0866ff;
     --bs-primary-rgb: 8, 102, 255;
     --bs-link-color: #0866ff;
@@ -24,7 +37,12 @@
     --bs-body-bg: #f0f2f5;
     --bs-border-radius: 0.65rem;
   }
-
+  
+  
+  /* ==========================================================================
+     Base
+     ========================================================================== */
+  
   body {
     background: var(--page-bg);
     color: var(--text);
@@ -36,7 +54,12 @@
     font-weight: 700;
     letter-spacing: -0.02em;
   }
-
+  
+  
+  /* ==========================================================================
+     Navbar
+     ========================================================================== */
+  
   .app-navbar.navbar {
     padding: 0.85rem 2rem;
     box-shadow: 0 2px 12px rgb(8 102 255 / 0.25);
@@ -74,11 +97,20 @@
     box-shadow: 0 2px 8px rgb(0 0 0 / 0.15);
   }
   
-
+  
+  /* ==========================================================================
+     Main Container
+     ========================================================================== */
+  
   .container-fluid.app-container {
     max-width: 1400px;
     padding: 2rem 2rem 3rem;
   }
+  
+  
+  /* ==========================================================================
+     Cards
+     ========================================================================== */
   
   .card {
     background: var(--card-bg);
@@ -98,7 +130,12 @@
     background: transparent;
     border-bottom: 1px solid var(--border);
   }
-
+  
+  
+  /* ==========================================================================
+     Buttons
+     ========================================================================== */
+  
   .btn {
     font-weight: 600;
     border-radius: var(--radius-sm);
@@ -109,18 +146,26 @@
     --bs-btn-color: #ffffff;
     --bs-btn-bg: #0866ff;
     --bs-btn-border-color: #0866ff;
+  
     --bs-btn-hover-color: #ffffff;
     --bs-btn-hover-bg: #0052d9;
     --bs-btn-hover-border-color: #0052d9;
+  
     --bs-btn-active-color: #ffffff;
     --bs-btn-active-bg: #0044b8;
     --bs-btn-active-border-color: #0044b8;
+  
     box-shadow: 0 4px 12px rgb(8 102 255 / 0.3);
   }
   
   .btn:hover {
     transform: translateY(-1px);
   }
+  
+  
+  /* ==========================================================================
+     Forms and Inputs
+     ========================================================================== */
   
   .form-label {
     font-size: 0.85rem;
@@ -145,7 +190,11 @@
     border-radius: var(--radius-sm);
   }
   
-
+  
+  /* ==========================================================================
+     Tables
+     ========================================================================== */
+  
   .table {
     --bs-table-bg: transparent;
     --bs-table-hover-bg: var(--accent-soft);
@@ -162,6 +211,11 @@
     border-bottom: 2px solid var(--border);
   }
   
+  
+  /* ==========================================================================
+     Navigation Tabs
+     ========================================================================== */
+  
   .nav-tabs .nav-link.active,
   .nav-pills .nav-link.active {
     font-weight: 600;
@@ -171,6 +225,11 @@
     background: var(--accent);
     box-shadow: 0 4px 12px rgb(8 102 255 / 0.28);
   }
+  
+  
+  /* ==========================================================================
+     Accordion
+     ========================================================================== */
   
   .accordion-item {
     border: 1px solid var(--border);
@@ -185,14 +244,196 @@
     box-shadow: none;
   }
   
+  
+  /* ==========================================================================
+     Alerts
+     ========================================================================== */
+  
   .alert {
     border: 0;
     border-radius: var(--radius);
   }
+  
+  
+/* ==========================================================================
+   Filter Panel
+   ========================================================================== */
 
+   .filter-panel {
+    width: 100%;
+    margin-bottom: 1.25rem;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    overflow: visible;
+}
+
+/* Header */
+
+.filter-panel__title {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 1rem 1.25rem;
+    cursor: pointer;
+    list-style: none;
+    border-radius: 12px;
+    background: var(--card-bg);
+}
+
+.filter-panel__title::-webkit-details-marker {
+    display: none;
+}
+
+.filter-panel__heading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.filter-panel__icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+    border-radius: 9px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 16px;
+}
+
+.filter-panel__name {
+    color: var(--text);
+    font-size: 0.95rem;
+    font-weight: 700;
+}
+
+/* Body */
+
+.filter-panel__body {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    padding: 1.25rem;
+    border-top: 1px solid var(--border);
+}
+
+/* Each row */
+
+.filter-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1.25rem;
+    align-items: end;
+    width: 100%;
+}
+
+/* Each filter component */
+
+.filter-row > * {
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+}
+
+/* Labels */
+
+.filter-panel .filter-label,
+.filter-panel .form-label {
+    display: block;
+    margin-bottom: 7px;
+    color: var(--muted);
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+/* Inputs */
+
+.filter-panel .form-control,
+.filter-panel .form-select {
+    width: 100%;
+    min-height: 42px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--card-bg);
+    color: var(--text);
+    font-size: 0.85rem;
+    box-shadow: none;
+}
+
+/* Dash dropdown */
+
+.filter-panel .Select,
+.filter-panel .Select-control {
+    width: 100%;
+}
+
+.filter-panel .Select-control {
+    min-height: 42px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--card-bg);
+    box-shadow: none;
+}
+
+.filter-panel .Select-placeholder,
+.filter-panel .Select-value-label {
+    font-size: 0.85rem;
+}
+
+/* Date picker */
+
+.filter-panel .DateRangePicker,
+.filter-panel .DateRangePickerInput {
+    width: 100%;
+}
+
+.filter-panel .DateInput {
+    width: 45%;
+}
+
+.filter-panel .DateInput_input {
+    width: 100%;
+    padding: 8px;
+    font-size: 0.85rem;
+}
+
+/* Slider */
+
+.filter-panel .rc-slider {
+    margin: 12px 8px 8px;
+}
+
+.filter-panel .rc-slider-track {
+    background: var(--accent);
+}
+
+.filter-panel .rc-slider-handle {
+    border-color: var(--accent);
+}
+
+  
+  /* ==========================================================================
+     Accessibility
+     ========================================================================== */
+  
   :where(a, button, input, select, textarea):focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
+  }
+  
+  
+  /* ==========================================================================
+     Responsive
+     ========================================================================== */
+  
+  @media (max-width: 900px) {
+    .filter-row {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
   
   @media (max-width: 768px) {
@@ -209,6 +450,30 @@
     }
   }
   
+  @media (max-width: 600px) {
+    .filter-panel__title {
+      padding: 0.85rem 1rem;
+    }
+  
+    .filter-panel__body {
+      padding: 0 1rem 1rem;
+    }
+  
+    .filter-row {
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+  
+    .filter-panel__footer {
+      align-items: flex-start;
+      flex-direction: column;
+    }
+  }
+
+  /* ==========================================================================
+     Reduced Motion
+     ========================================================================== */
+
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
@@ -217,3 +482,4 @@
       animation-duration: 0.01ms !important;
     }
   }
+  

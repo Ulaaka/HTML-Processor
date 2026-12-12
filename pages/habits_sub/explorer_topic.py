@@ -10,7 +10,8 @@ from visual import (
     create_date_range,
     create_download_button,
     create_dropdown,
-    table
+    table,
+    create_details
 )
 
 
@@ -73,12 +74,17 @@ def explorer_layout():
 
     download_button = create_download_button(id=DOWNLOAD_BUTTON_ID)
 
+    details = create_details(
+        row_list=[
+            dbc.Row([date_range, rows_input, time_dropdown]),
+            dbc.Row([category_dropdown, type_dropdown])
+        ]
+    )
+
     return html.Div([
         card_page,
         html.Br(),
-        dbc.Row([date_range, rows_input, time_dropdown]),
-        html.Br(),
-        dbc.Row([category_dropdown, type_dropdown]),
+        details,
         html.Br(),
         dcc.Input(id=SEARCH_ID, type="text", placeholder="Search"),
         html.Br(),

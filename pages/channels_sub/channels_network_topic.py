@@ -3,10 +3,15 @@ import networkx as nx
 import plotly.graph_objects as go
 import dash_bootstrap_components as dbc
 from dash import html, dcc, callback, Output, Input
-
-from visual import cluster_graph, create_dropdown, create_card
 from queries.query_connection import query
 from organiser import create_id_name
+from visual import (
+    cluster_graph,
+    create_dropdown,
+    create_card,
+    create_filter_panel
+)
+
 
 PAGE_NAME = "channel_network"
 name_dict = create_id_name(page_name=PAGE_NAME)
@@ -34,11 +39,12 @@ def channel_network_layout():
     )
 
     card = create_card(name="Discover your pattern. Which channels are often followed by others")
+    filter_panel = create_filter_panel(row_list=[cluster_dropdown])
 
     return html.Div([
         card,
         html.Br(),
-        cluster_dropdown,
+        filter_panel,
         html.Br(),
         dcc.Graph(id=GRAPH_ID)
     ])

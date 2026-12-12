@@ -21,6 +21,28 @@ TABLE_STYLE = dict(
                 "maxWidth": 320, "overflow": "hidden", "textOverflow": "ellipsis"},
 )
 
+COLORS = {
+    "page": "#18191a",
+    "card": "#242526",
+    "surface": "#303338",
+    "text": "#e4e6eb",
+    "muted": "#b0b3b8",
+    "border": "#3e4042",
+    "blue": "#4599ff",
+    "teal": "#45bd86",
+    "amber": "#e5b45b",
+    "purple": "#a78bfa",
+}
+
+PALETTE = [
+    COLORS["blue"],
+    COLORS["teal"],
+    COLORS["amber"],
+    COLORS["purple"],
+    "#f071a5",
+    "#56c5d0",
+]
+
 TIMELINE_CENTRE = {
     "position": "absolute", "left": "50%", "top": 0, "bottom": 0,
     "width": "2px", "background": "#dee2e6", "transform": "translateX(-50%)",
@@ -53,13 +75,13 @@ def timeline_format(iteration):
         'position' : {"position": "relative"}
         }
 
-def block(value, label):
+def block(value, label, size = 4):
     return dbc.Col(dbc.Card(dbc.CardBody([
         html.H4(value, className="mb-0 text-truncate"),
         html.Small(label, className="text-muted"),
-    ])), md=4)
+    ])), md=size)
 
-def create_download_button(id, label = "Download CSV", md = 2, col_class = "ms-auto text-end"):
+def create_download_button(id, label = "Download CSV ⤓", md = 2, col_class = "ms-auto text-end"):
     return dbc.Row([
             dbc.Col(dbc.Button(label, id=id), md=md, className=col_class)
             ])
@@ -105,6 +127,64 @@ def create_dropdown(id, text, options=None, value=None, size = 3, as_row = False
 
 def create_row_3(id):
     return dbc.Row(id=id, className="mb-3 g-3")
+
+def create_details(row_list, name="Filters", open=True):
+    """
+    Each item of row_list represents a filter row.
+    """
+
+    return html.Details(
+        className="filter-panel",
+        open=open,
+        children=[
+            html.Summary(
+                className="filter-panel__title",
+                children=[
+                    html.Div([
+                        html.Span("⚙", className="filter-panel__icon"),
+                        html.Span(name, className="filter-panel__name")
+                    ], className="filter-panel__heading")
+                ]
+            ),
+
+            html.Div(
+                className="filter-panel__body",
+                children=[
+                    html.Div(
+                        row,
+                        className="filter-row"
+                    )
+                    for row in row_list
+                ]
+            )
+        ]
+    )
+
+def create_filter_panel(row_list):
+    """
+    Each item of row_list represents a filter row.
+    """
+
+    return html.Div(
+        className="filter-panel",
+        children=[
+            html.Div(
+                className="filter-panel__body",
+                children=[
+                    html.Div(
+                        row,
+                        className="filter-row"
+                    )
+                    for row in row_list
+                ]
+            )
+        ]
+    )
+
+def intersperse(lst, item):
+    result = [item] * (len(lst) * 2 - 1)
+    result[0::2] = lst
+    return result
 
 def timeline_videos_old(df, main, main_url, badge, timestamp, side, side_url):
     dict =  df.to_dict("records")
@@ -235,6 +315,7 @@ def bar_graph(graph_df, chosen, x_axis, y_axis, hover, generic = True, title = N
         hover_data=hover,
         category_orders={x_axis: sorted(graph_df[order].unique())}
     )
+
     figure.update_xaxes(type='category')
 
     return figure
@@ -523,6 +604,7 @@ def cluster_graph(G, comm, ci, strength, max_s, pos, n_labels=25):
             margin=dict(t=80),
         )
     return fig
+
 
 def filter_data(table_df, search):
     return table_df[table_df.astype(str).apply(lambda c: c.str.contains(search, case=False, regex=False)).any(axis=1)]

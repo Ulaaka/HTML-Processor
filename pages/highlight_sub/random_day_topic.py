@@ -10,6 +10,7 @@ from visual import (
     create_download_button,
     create_dropdown,
     create_scroll_area,
+    create_filter_panel,
     line_graph,
     table,
     timeline_videos
@@ -45,13 +46,14 @@ def random_day_layout():
     scroll_area = create_scroll_area(id=SCROLL_ID)
     download_button = create_download_button(id=DOWNLOAD_BUTTON_ID)
     accordion = create_accordion(id=ACCORDION_ID)
+    filter_panel = create_filter_panel(row_list=[filter_dropdown])
 
     return dmc.MantineProvider(
         html.Div([
             card_page,
             dcc.Store(id=DAY_STORE_ID, data=query.random_date()),
             html.Br(),
-            filter_dropdown,
+            filter_panel,
             html.Br(),
             dcc.Graph(id=GRAPH_ID),
             html.Br(),

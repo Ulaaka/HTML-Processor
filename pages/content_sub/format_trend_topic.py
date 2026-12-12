@@ -2,7 +2,7 @@
 import dash_bootstrap_components as dbc
 from queries.query_connection import query
 from dash import html, dcc, callback, Output, Input, State
-
+from html_parser import category_mapping
 from organiser import create_id_name
 from visual import (
     bar_graph,
@@ -10,9 +10,9 @@ from visual import (
     create_card,
     create_dropdown,
     create_download_button,
-    create_accordion
-    )
-from html_parser import category_mapping
+    create_accordion,
+    create_filter_panel
+)
 
 
 PAGE_NAME = "format_trend"
@@ -40,11 +40,12 @@ def format_trend_layout():
     download_button = create_download_button(id=DOWNLOAD_BUTTON_ID)
 
     accordion = create_accordion(id=ACCORDION_ID)
+    filter_panel = create_filter_panel(row_list=[category_dropdown])
 
     return html.Div([
         card,
         html.Br(),
-        category_dropdown,
+        filter_panel,
         html.Br(),
         dcc.Graph(id=GRAPH_ID),
         html.Br(),
