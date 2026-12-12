@@ -3,7 +3,7 @@ from nltk.corpus import stopwords
 import re
 import pandas as pd
 import numpy as np
-
+from statsmodels.tsa.arima.model import ARIMA
 
 class QueryProcessorDuck:
 
@@ -27,6 +27,9 @@ class QueryProcessorDuck:
         }
         self.month_order = ['January', 'February', 'March', 'April', 'May', 'June',
                     'July', 'August', 'September', 'October', 'November', 'December']
+
+        self.day_order = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+
 
     def insert_history(self, history_list):
         """
@@ -207,36 +210,6 @@ class QueryProcessorDuck:
 
         return self.add_index_col(df=df, video_limit=limit)
 
-    def the_busiest_day(self, category_or_type, limit=20, lower_range=None, upper_range=None):
-        """
-        Finds the busiest days recorded (pandas version)
-        :param category_or_type: Defines whether to show the graph in terms of categories or video types
-        :param limit: Defines the number of latest days to show
-        :param lower_range: Defines the lower range of dates to consider
-        :param upper_range: Defines the upper range of dates to consider
-        :return df: Filtered dataframe to the given args
-        """
-
-        chosen = "video_category" if category_or_type == "Category" else "video_type"
-
-        df = self.date_range_handler(lower_range, upper_range, as_dataframe=True)
-        df["time_stamp"] = pd.to_datetime(df["time_stamp"])
-        df["date"] = df["time_stamp"].dt.date
-        df["week_day"] = df["time_stamp"].dt.day_name()
-
-        daily = df.groupby(["date", "week_day", chosen]).size().reset_index(name="type_count")
-        daily["total_count"] = daily.groupby("date")["type_count"].transform("sum")
-
-        top_days = daily[["date", "total_count"]].drop_duplicates()\
-                    .sort_values(["total_count", "date"], ascending=False).head(limit)["date"]
-
-        result = daily[daily["date"].isin(top_days)].sort_values(["total_count", "date", "type_count"], ascending=False)\
-                    .rename(columns={"date": "Date", "week_day": "Day of Week",
-                                    chosen: category_or_type,   "type_count": "Sub Count",
-                                    "total_count": "Total Count"
-                                    })\
-                    .reset_index(drop=True)
-        return result
 
     def last_days_trend(self, category_or_type, limit = 7):
         """
@@ -928,7 +901,6 @@ class QueryProcessorDuck:
         :return df: Filtered dataframe to the given args
         """
 
-        day_order = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 
         df = self.table.copy()
         df = df[(df['time_stamp'].dt.year == year) & (df['time_stamp'].dt.month_name() == month)]
@@ -940,7 +912,7 @@ class QueryProcessorDuck:
             df = df[df['video_type'] == video_type]
 
         if df.empty:
-            return pd.DataFrame(0, index=pd.CategoricalIndex(day_order, categories=day_order, ordered=True),
+            return pd.DataFrame(0, index=pd.CategoricalIndex(self.day_order, categories=self.day_order, ordered=True),
                 columns=pd.CategoricalIndex(self.month_order, categories=self.month_order, ordered=True)
             )
 
@@ -954,7 +926,7 @@ class QueryProcessorDuck:
 
         df = df.assign(
             week_number = df['Date'].apply(lambda x : (x.day - 1)//7+1),
-            day_name = pd.Categorical(df['Date'].dt.day_name(), categories=day_order, ordered=True),
+            day_name = pd.Categorical(df['Date'].dt.day_name(), categories=self.day_order, ordered=True),
         )
 
         pivot_df = df.pivot_table(
@@ -1197,3 +1169,84 @@ class QueryProcessorDuck:
         df = self.table.copy()
         result = df["channel_url"].nunique()
         return result
+
+    def weekly_forecast(self, periods=4, order=(1, 1, 1), drop_partial_week=True):
+        """
+        Forecast total weekly counts with ARIMA.
+        :return df: history + forecast rows with Week label, value, lower/upper bounds
+        """
+
+        df = self.table.copy()
+        ts = df['time_stamp'].dt.normalize()
+        df['week_start'] = ts - pd.to_timedelta(ts.dt.weekday, unit='D')
+
+        series = df.groupby('week_start').size()
+        series = series.asfreq('W-MON', fill_value=0)
+
+        if drop_partial_week and ts.max() < series.index[-1] + pd.Timedelta(days=6):
+            series = series.iloc[:-1]
+
+        fit = ARIMA(series, order=order).fit()
+        fc = fit.get_forecast(steps=periods)
+        pred = fc.predicted_mean.clip(lower=0)
+        ci = fc.conf_int().clip(lower=0)
+
+        def label(starts):
+            return starts.astype(str) + ' - ' + (starts + pd.Timedelta(days=6)).astype(str)
+
+        history = pd.DataFrame({
+            'Week': label(series.index), 'Count': series.values, 'Type': 'Actual',
+            'Lower': None, 'Upper': None,
+        })
+        forecast = pd.DataFrame({
+            'Week': label(pred.index), 'Count': pred.values, 'Type': 'Forecast',
+            'Lower': ci.iloc[:, 0].values, 'Upper': ci.iloc[:, 1].values,
+        })
+
+        return pd.concat([history, forecast], ignore_index=True)
+
+    def the_busiest_day(self, category_or_type, limit=20, lower_range=None, upper_range=None, weekday=None):
+            """
+            Finds the busiest days recorded (pandas version)
+            :param category_or_type: Defines whether to show the graph in terms of categories or video types
+            :param limit: Defines the number of latest days to show
+            :param lower_range: Defines the lower range of dates to consider
+            :param upper_range: Defines the upper range of dates to consider
+            :return df: Filtered dataframe to the given args
+            """
+
+            chosen = "video_category" if category_or_type == "Category" else "video_type"
+
+            df = self.date_range_handler(lower_range, upper_range, as_dataframe=True)
+            df["time_stamp"] = pd.to_datetime(df["time_stamp"])
+            df["date"] = df["time_stamp"].dt.date
+            df["week_day"] = df["time_stamp"].dt.day_name()
+
+            if weekday:
+                df = df[df['week_day'] == weekday]
+
+            daily = df.groupby(["date", "week_day", chosen]).size().reset_index(name="type_count")
+            daily["total_count"] = daily.groupby("date")["type_count"].transform("sum")
+
+            top_days = daily[["date", "total_count"]].drop_duplicates()\
+                        .sort_values(["total_count", "date"], ascending=False).head(limit)["date"]
+
+            result = daily[daily["date"].isin(top_days)].sort_values(["total_count", "date", "type_count"], ascending=False)\
+                        .rename(columns={"date": "Date", "week_day": "Day of Week",
+                                        chosen: category_or_type,   "type_count": "Sub Count",
+                                        "total_count": "Total Count"
+                                        })\
+                        .reset_index(drop=True)
+
+            dropped = result.drop_duplicates(subset="Date")["Total Count"]
+
+            weekday_total = result.drop_duplicates(subset="Date").groupby("Day of Week", as_index = False)["Total Count"].sum()
+            weekday_total["Day of Week"] = pd.Categorical(weekday_total["Day of Week"], categories=self.day_order, ordered=True)
+
+            weekday_total = weekday_total.sort_values("Day of Week").reset_index(drop = True)
+
+            selected_total = (
+                result.groupby(category_or_type, as_index=False)["Sub Count"].sum()
+                    .sort_values("Sub Count", ascending=False)
+            )
+            return result, weekday_total, selected_total.sort_values("Sub Count", ascending = False), dropped.sum(), np.ceil(dropped.mean())
