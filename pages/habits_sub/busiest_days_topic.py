@@ -11,7 +11,8 @@ from visual import (
     create_download_button,
     create_dropdown,
     create_slider,
-    table
+    table,
+    block
 )
 
 
@@ -23,10 +24,11 @@ ACCORDION_ID = name_dict["accordion"]
 DOWNLOAD_ID = name_dict["download"]
 DOWNLOAD_BUTTON_ID = name_dict["download_button"]
 
+WEEKDAY_DROPDOWN_ID = f"{PAGE_NAME}_weekday"
 SLIDER_ID = f"{PAGE_NAME}_slider"
 SHOW_BY_ID = f"{PAGE_NAME}_show_by"
 GRAPH_ID = f"{PAGE_NAME}_graph"
-
+ROW_ID = f"{PAGE_NAME}_row"
 
 def busiest_days_layout():
     card_page = create_card(
@@ -50,6 +52,14 @@ def busiest_days_layout():
         size=4
     )
 
+    weekday_dropdown = create_dropdown(
+        id=WEEKDAY_DROPDOWN_ID,
+        text="Weekday:",
+        options=["All", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+        value="All",
+        size=4
+    )
+
     download_button = create_download_button(id=DOWNLOAD_BUTTON_ID)
     accordion = create_accordion(id=ACCORDION_ID)
 
@@ -58,9 +68,11 @@ def busiest_days_layout():
         html.Br(),
         slider,
         html.Br(),
-        dbc.Row([date_range, show_by_dropdown]),
+        dbc.Row([date_range, show_by_dropdown, weekday_dropdown]),
         html.Br(),
         dcc.Graph(id=GRAPH_ID),
+        html.Br(),
+        dbc.Row(id=ROW_ID, className="mb-3 g-3"),
         html.Br(),
         download_button,
         accordion,
@@ -71,17 +83,22 @@ def busiest_days_layout():
 @callback(
     Output(GRAPH_ID, "figure"),
     Output(ACCORDION_ID, "children"),
+    #Output(ROW_ID, "children"),
     Input(SLIDER_ID, "value"),
     Input(DATE_RANGE_ID, "start_date"),
     Input(DATE_RANGE_ID, "end_date"),
-    Input(SHOW_BY_ID, "value")
+    Input(SHOW_BY_ID, "value"),
+    Input(WEEKDAY_DROPDOWN_ID, "value")
 )
-def update_graph(limit, start_date, end_date, chosen):
+def update_graph(limit, start_date, end_date, chosen, weekday):
+    weekday = None if weekday == "All" else weekday
+
     df = query.the_busiest_day(
         category_or_type=chosen,
         limit=limit,
         lower_range=start_date,
-        upper_range=end_date
+        upper_range=end_date,
+        weekday=weekday
     )
 
     figure = bar_graph(
@@ -93,12 +110,14 @@ def update_graph(limit, start_date, end_date, chosen):
         generic=False
     )
 
-    return figure, [
-        dbc.AccordionItem(
-            table(table_df=df),
-            title="Show Table"
-        )
-    ]
+
+    """    stats = [
+        block(f"{total_days}", "Since the first date"),
+        block(f"{total_channels}", "Total Watched Channels"),
+        block(f"Reels: {reel} | Videos: {video}", "Total Unique Content"),
+    ]"""
+
+    return figure, [dbc.AccordionItem(table(table_df=df),title="Show Table")]
 
 
 @callback(
@@ -108,14 +127,19 @@ def update_graph(limit, start_date, end_date, chosen):
     State(DATE_RANGE_ID, "start_date"),
     State(DATE_RANGE_ID, "end_date"),
     State(SHOW_BY_ID, "value"),
+    State(WEEKDAY_DROPDOWN_ID, "value"),
     prevent_initial_call=True
 )
-def download_busiest_days_csv(_, limit, start_date, end_date, chosen):
+def download_busiest_days_csv(_, limit, start_date, end_date, chosen, weekday):
+
+    weekday = None if weekday == "All" else weekday
+
     df = query.the_busiest_day(
         category_or_type=chosen,
         limit=limit,
         lower_range=start_date,
-        upper_range=end_date
+        upper_range=end_date,
+        weekday=weekday
     )
 
     return dcc.send_data_frame(
