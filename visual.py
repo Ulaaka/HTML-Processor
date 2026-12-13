@@ -75,11 +75,17 @@ def timeline_format(iteration):
         'position' : {"position": "relative"}
         }
 
-def block(value, label, size = 4):
-    return dbc.Col(dbc.Card(dbc.CardBody([
-        html.H4(value, className="mb-0 text-truncate"),
-        html.Small(label, className="text-muted"),
-    ])), md=size)
+def block(value, label, size=4):
+    return dbc.Col(
+        dbc.Card(
+            dbc.CardBody([
+                html.H4(value, className="mb-0 text-truncate"),
+                html.Small(label, className="text-muted"),
+            ]),
+            className="h-100"
+        ),
+        md=size
+    )
 
 def create_download_button(id, label = "Download CSV ⤓", md = 2, col_class = "ms-auto text-end"):
     return dbc.Row([
@@ -338,12 +344,14 @@ def line_graph(graph_df, chosen, title=None):
 
     return figure
 
-def pie_graph(graph_df, value_col, name_col):
-    figure = px.pie(graph_df, values=value_col, names=name_col, hole=.3)
+def pie_graph(graph_df, value_col, name_col, title=None):
+    figure = px.pie(graph_df, values=value_col, names=name_col, hole=0.3, title=title)
     if graph_df.empty:
-        figure = figure.add_annotation(text="No data for the selected filters", showarrow=False)
+        figure = figure.add_annotation(
+            text="No data for the selected filters",
+            showarrow=False,
+        )
     return figure
-
 
 def streaks_graph(graph_df, x_start, x_end, y_axis, chosen):
    figure = px.timeline(graph_df, x_start=x_start, x_end=x_end, y=y_axis, color=chosen, color_continuous_scale="Blues")\
@@ -605,6 +613,27 @@ def cluster_graph(G, comm, ci, strength, max_s, pos, n_labels=25):
         )
     return fig
 
+def make_stat_card(role, entry, unit="Videos", dim_card=False, size=4):
+    value, labels = entry
+
+    return dbc.Col(
+        dbc.Card(
+            dbc.CardBody([
+                html.H4(
+                    [value, html.Small(f" {unit}", className="text-muted")],
+                    className="mb-0 text-truncate"
+                ),
+                html.Small(f"{role.upper()} Video Difference", className="text-muted"),
+
+                html.Div(
+                    [dbc.Badge(lbl, color="secondary", className="me-1") for lbl in labels],
+                    className="mt-2"
+                )
+            ]),
+            className="opacity-50" if dim_card else ""
+        ),
+        md=size
+    )
 
 def filter_data(table_df, search):
     return table_df[table_df.astype(str).apply(lambda c: c.str.contains(search, case=False, regex=False)).any(axis=1)]
