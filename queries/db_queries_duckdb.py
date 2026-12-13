@@ -1272,8 +1272,8 @@ class QueryProcessorDuck:
         sql_define_days = f"""
             select
                 {chosen},
-                sum(case when day_type = 'weekday' then avg else 0 end) as weekday_avg,
-                sum(case when day_type = 'weekend' then avg else 0 end) as weekend_avg
+                round(sum(case when day_type = 'weekday' then avg else 0 end)) as weekday_avg,
+                round(sum(case when day_type = 'weekend' then avg else 0 end)) as weekend_avg
             from (
                     select
                         day_type,
@@ -1304,13 +1304,13 @@ class QueryProcessorDuck:
         max_diff = temp[temp["abs_diff"] == temp["abs_diff"].max()][[chosen, "abs_diff"]]
         min_diff = temp[temp["abs_diff"] == temp["abs_diff"].min()][[chosen, "abs_diff"]]
 
-        composition = temp.assign(
+        df_comp = temp.assign(
             sign = np.where(temp["Difference"] > 0, 'Weekday',
                    np.where(temp["Difference"] < 0, "Weekend", "Equal"))
-            ).groupby("sign", as_index = False).size()
+            ).groupby("sign", as_index = False).size().rename(columns = {"size" : "count"})
 
-        return df, avg_diff, composition, self.difference_helper(max_diff, chosen), self.difference_helper(min_diff, chosen)
+        return df, df_comp, avg_diff, self.difference_helper(max_diff, chosen), self.difference_helper(min_diff, chosen)
 
     def difference_helper(self, df, chosen):
-        result = [df["abs_diff"].iloc[0], df[chosen].to_list()] if len(df) > 1 else [df["abs_diff"].iloc[0], df[chosen].iloc[0]]
+        result = [df["abs_diff"].iloc[0], df[chosen].to_list()]
         return result
