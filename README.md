@@ -1,3 +1,7 @@
+
+
+https://github.com/user-attachments/assets/ad1271b2-090f-4b9e-8ffa-80e5a206c359
+
 <h1 align="center">YouTube Watch History Analyser</h1>
 
 <p align="center">
@@ -26,7 +30,10 @@
 ## Demo video
 
 
-https://github.com/user-attachments/assets/b1e5febd-1446-4376-9b25-368bdb295e4d
+
+https://github.com/user-attachments/assets/2dff7cea-1e93-4de0-97ea-ba9011a957e5
+
+
 
 
 ## Key features
