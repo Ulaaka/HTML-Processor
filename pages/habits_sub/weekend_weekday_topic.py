@@ -11,7 +11,10 @@ from visual import (
     create_dropdown,
     create_filter_panel,
     dot_plot,
-    table
+    table,
+    pie_graph,
+    block,
+    make_stat_card
 )
 
 
@@ -24,8 +27,9 @@ DOWNLOAD_ID = name_dict["download"]
 DOWNLOAD_BUTTON_ID = name_dict["download_button"]
 
 FILTER_ID = f"{PAGE_NAME}_filter"
-GRAPH_ID = f"{PAGE_NAME}_graph"
-
+MAIN_GRAPH_ID = f"{PAGE_NAME}_graph_main"
+COMPOSITION_GRAPH_ID = f"{PAGE_NAME}_graph_composition"
+ROW_ID = f"{PAGE_NAME}_graph_row"
 
 def weekend_weekday_layout():
     card_page = create_card(name="Comparison of Weekday and Weekend During Selected Period")
@@ -54,7 +58,11 @@ def weekend_weekday_layout():
         html.Br(),
         filter_panel,
         html.Br(),
-        dcc.Graph(id=GRAPH_ID),
+        dbc.Row(id=ROW_ID, className="mb-3 g-3"),
+        html.Br(),
+        dcc.Graph(id=MAIN_GRAPH_ID),
+        html.Br(),
+        dcc.Graph(id=COMPOSITION_GRAPH_ID),
         html.Br(),
         download_button,
         accordion,
@@ -63,21 +71,23 @@ def weekend_weekday_layout():
 
 
 @callback(
-    Output(GRAPH_ID, "figure"),
+    Output(MAIN_GRAPH_ID, "figure"),
+    Output(COMPOSITION_GRAPH_ID, "figure"),
+    Output(ROW_ID, "children"),
     Output(ACCORDION_ID, "children"),
     Input(DATE_RANGE_ID, "start_date"),
     Input(DATE_RANGE_ID, "end_date"),
     Input(FILTER_ID, "value")
 )
 def update_graph(start_date, end_date, category_or_type):
-    df = query.weekday_vs_weekend(
+    df_main, df_comp, avg, max, min = query.weekday_vs_weekend_alternative(
         category_or_type=category_or_type,
         lower_range=start_date,
         upper_range=end_date
     )
 
-    figure = dot_plot(
-        df=df,
+    figure_main = dot_plot(
+        df=df_main,
         label=category_or_type,
         series=["Weekday Average", "Weekend Average"],
         names=["Weekday", "Weekend"],
@@ -85,13 +95,15 @@ def update_graph(start_date, end_date, category_or_type):
         log=False
     )
 
-    return figure, [
-        dbc.AccordionItem(
-            table(table_df=df),
-            title="Show Table"
-        )
+    figure_comp = pie_graph(df_comp, value_col="count", name_col="sign", title="Composition of greater day type")
+
+    stats = [
+        block(value=avg, label="AVERAGE Video Difference"),
+        make_stat_card(role = "max", entry=max),
+        make_stat_card(role = "min", entry=min)
     ]
 
+    return figure_main, figure_comp, stats, [dbc.AccordionItem(table(table_df=df_main),title="Show Table")]
 
 @callback(
     Output(DOWNLOAD_ID, "data"),
@@ -102,13 +114,13 @@ def update_graph(start_date, end_date, category_or_type):
     prevent_initial_call=True
 )
 def download_weekend_weekday_csv(_, start_date, end_date, category_or_type):
-    df = query.weekday_vs_weekend(
+    result = query.weekday_vs_weekend_alternative(
         category_or_type=category_or_type,
         lower_range=start_date,
         upper_range=end_date,
     )
 
-    df = df.melt(id_vars=category_or_type, var_name="Day type", value_name="Average")
+    df = result[0].melt(id_vars=category_or_type, var_name="Day type", value_name="Average")
 
     return dcc.send_data_frame(
         df.to_csv,
