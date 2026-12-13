@@ -561,44 +561,6 @@ class QueryProcessorDuck:
         df = self.con.execute(sql, [year_choice, month_choice]).df().rename(columns = {'channel_name' : 'Channel Name', 'channel_url' : 'URL', 'count' : 'Total Count'})
         return df
 
-    def most_watched_week(self, category_or_type, limit = 20, lower_range=None, upper_range=None):
-        """
-        Finds start and end of the week where the user watched the most (depending on video type)
-        :param lower_range: If given, defines the lower range of dates to consider
-        :param lower_range: If given, defines the upper range of dates to consider
-        :param category_or_type: Defines whether to show the graph in terms of category or type
-        :param limit: Defines number of busiest weeks to show
-        :return df: Filtered dataframe to the given args
-        """
-        chosen = "video_category" if category_or_type == "Category" else "video_type"
-
-        df = self.date_range_handler(lower_range, upper_range, as_dataframe=True)
-
-        df['time_stamp'] = df['time_stamp'].dt.normalize()
-
-        df['first_day'] = df['time_stamp'] - df['time_stamp'].dt.weekday * pd.Timedelta(days=1)
-        df['combined'] = df['first_day'].astype(str) + ' - ' +(df['first_day'] + pd.Timedelta(days=6)).astype(str)
-
-        daily = df.groupby(['combined', chosen]).size().reset_index(name="type_count")
-
-        daily["total_count"] = daily.groupby(['combined'])['type_count'].transform('sum')
-
-        top_weeks = daily[['combined', 'total_count']].drop_duplicates().sort_values(["total_count", "combined"], ascending=False).head(limit)["combined"]
-
-        result = (
-            daily[daily["combined"].isin(top_weeks)]
-            .sort_values(["total_count", "combined", "type_count"], ascending=False)
-            .rename(columns={
-                "combined": "Week",
-                chosen: category_or_type,
-                "type_count": "Sub Count",
-                "total_count": "Total Count"
-            })
-            .reset_index(drop=True)
-        )
-
-        return result
-
     def time_of_the_day(self, lower_range=None, upper_range=None, video_type=None, video_category = None):
         """
         Finds total count of videos for each of the hour adjusted to the args
@@ -1250,3 +1212,47 @@ class QueryProcessorDuck:
                     .sort_values("Sub Count", ascending=False)
             )
             return result, weekday_total, selected_total.sort_values("Sub Count", ascending = False), dropped.sum(), np.ceil(dropped.mean())
+
+    def most_watched_week(self, category_or_type, limit = 20, lower_range=None, upper_range=None):
+        """
+        Finds start and end of the week where the user watched the most (depending on video type)
+        :param lower_range: If given, defines the lower range of dates to consider
+        :param lower_range: If given, defines the upper range of dates to consider
+        :param category_or_type: Defines whether to show the graph in terms of category or type
+        :param limit: Defines number of busiest weeks to show
+        :return df: Filtered dataframe to the given args
+        """
+        chosen = "video_category" if category_or_type == "Category" else "video_type"
+
+        df = self.date_range_handler(lower_range, upper_range, as_dataframe=True)
+
+        df['time_stamp'] = df['time_stamp'].dt.normalize()
+
+        df['first_day'] = df['time_stamp'] - df['time_stamp'].dt.weekday * pd.Timedelta(days=1)
+        df['combined'] = df['first_day'].astype(str) + ' - ' +(df['first_day'] + pd.Timedelta(days=6)).astype(str)
+
+        daily = df.groupby(['combined', chosen]).size().reset_index(name="type_count")
+
+        daily["total_count"] = daily.groupby(['combined'])['type_count'].transform('sum')
+
+        top_weeks = daily[['combined', 'total_count']].drop_duplicates().sort_values(["total_count", "combined"], ascending=False).head(limit)["combined"]
+
+        result = (
+            daily[daily["combined"].isin(top_weeks)]
+            .sort_values(["total_count", "combined", "type_count"], ascending=False)
+            .rename(columns={
+                "combined": "Week",
+                chosen: category_or_type,
+                "type_count": "Sub Count",
+                "total_count": "Total Count"
+            })
+            .reset_index(drop=True)
+        )
+
+        dropped = result.drop_duplicates(subset="Week")["Total Count"]
+
+        selected_total = (
+            result.groupby(category_or_type, as_index=False)["Sub Count"].sum()
+                .sort_values("Sub Count", ascending=False)
+        )
+        return result, selected_total.sort_values("Sub Count", ascending = False), dropped.sum(), np.ceil(dropped.mean())
