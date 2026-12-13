@@ -1256,3 +1256,61 @@ class QueryProcessorDuck:
                 .sort_values("Sub Count", ascending=False)
         )
         return result, selected_total.sort_values("Sub Count", ascending = False), dropped.sum(), np.ceil(dropped.mean())
+
+    def weekday_vs_weekend_alternative(self, category_or_type, lower_range=None, upper_range=None):
+        """
+        Finds the average number of videos watched for weekend and weekdays
+        :param category_or_type: Defines whether to show the graph in terms of category or type
+        :param lower_range: If given, defines the lower range of dates to consider
+        :param lower_range: If given, defines the upper range of dates to consider
+        :return df: Filtered dataframe to the given args
+        """
+        time_query , params  = self.date_range_handler(lower_range, upper_range, as_dataframe=False)
+
+        chosen = 'video_category' if category_or_type == 'Category' else 'video_type'
+
+        sql_define_days = f"""
+            select
+                {chosen},
+                sum(case when day_type = 'weekday' then avg else 0 end) as weekday_avg,
+                sum(case when day_type = 'weekend' then avg else 0 end) as weekend_avg
+            from (
+                    select
+                        day_type,
+                        {chosen},
+                        round(count(*) / (case when day_type = 'weekday' then 5 else 2 end), 2) as avg
+                    from (
+                            select
+                                *,
+                                case
+                                    when weekday(time_stamp) < 5 THEN 'weekday'
+                                    else 'weekend'
+                                    end AS day_type
+                            from watch_history
+                            {time_query}
+                        ) as t
+                    group by day_type, {chosen}
+                ) as t
+            group by {chosen}
+        """
+
+        df = self.con.execute(sql_define_days, params).df().rename(columns = {'video_type' : 'Type', "video_category" : 'Category',  'weekday_avg' : 'Weekday Average', 'weekend_avg' : 'Weekend Average'})
+
+        chosen = 'Category' if category_or_type == 'Category' else 'Type'
+        temp = df.assign(Difference = df['Weekday Average'] - df['Weekend Average'])
+        avg_diff = temp["Difference"].abs().mean().round(2)
+
+        temp["abs_diff"] = temp["Difference"].abs().round(2)
+        max_diff = temp[temp["abs_diff"] == temp["abs_diff"].max()][[chosen, "abs_diff"]]
+        min_diff = temp[temp["abs_diff"] == temp["abs_diff"].min()][[chosen, "abs_diff"]]
+
+        composition = temp.assign(
+            sign = np.where(temp["Difference"] > 0, 'Weekday',
+                   np.where(temp["Difference"] < 0, "Weekend", "Equal"))
+            ).groupby("sign", as_index = False).size()
+
+        return df, avg_diff, composition, self.difference_helper(max_diff, chosen), self.difference_helper(min_diff, chosen)
+
+    def difference_helper(self, df, chosen):
+        result = [df["abs_diff"].iloc[0], df[chosen].to_list()] if len(df) > 1 else [df["abs_diff"].iloc[0], df[chosen].iloc[0]]
+        return result
