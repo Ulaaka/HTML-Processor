@@ -1,7 +1,5 @@
 
 
-https://github.com/user-attachments/assets/ad1271b2-090f-4b9e-8ffa-80e5a206c359
-
 <h1 align="center">YouTube Watch History Analyser</h1>
 
 <p align="center">
