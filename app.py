@@ -9,12 +9,24 @@ app = dash.Dash(
     suppress_callback_exceptions=True,
 )
 
+band = html.Span(
+    [
+        html.Img(
+            src="/assets/youtube_logo.png",
+            height="40px",
+            className="me-2 align-middle",
+        ),
+        html.Span("Watch History Analyser", className="align-middle"),
+    ],
+    className="d-inline-flex align-items-center",
+)
+
 navbar = dbc.NavbarSimple(
     [
         dbc.NavLink(page["name"], href=page["path"], active="exact")
         for page in dash.page_registry.values()
     ],
-    brand="Youtube Watch History Analyser",
+    brand=band,
     color="primary",
     dark=True,
     sticky="top",
