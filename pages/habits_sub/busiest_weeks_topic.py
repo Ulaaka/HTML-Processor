@@ -12,7 +12,9 @@ from visual import (
     create_dropdown,
     create_slider,
     create_details,
-    table
+    table,
+    hbar,
+    block
 )
 
 
@@ -26,7 +28,9 @@ DOWNLOAD_BUTTON_ID = name_dict["download_button"]
 
 SLIDER_ID = f"{PAGE_NAME}_slider"
 SHOW_BY_ID = f"{PAGE_NAME}_show_by"
-GRAPH_ID = f"{PAGE_NAME}_graph"
+MAIN_GRAPH_ID = f"{PAGE_NAME}_main_graph"
+CATEGORY_GRAPH_ID = f"{PAGE_NAME}_category_graph"
+ROW_ID = f"{PAGE_NAME}_row"
 
 
 def busiest_weeks_layout():
@@ -65,32 +69,39 @@ def busiest_weeks_layout():
         html.Br(),
         details,
         html.Br(),
-        dcc.Graph(id=GRAPH_ID),
+        dbc.Row(id=ROW_ID, className="mb-3 g-3"),
+        html.Br(),
+        dcc.Graph(id=MAIN_GRAPH_ID),
+        html.Br(),
+        dcc.Graph(id=CATEGORY_GRAPH_ID),
+        html.Br(),
         html.Br(),
         download_button,
         accordion,
         dcc.Download(id=DOWNLOAD_ID)
     ])
 
-
 @callback(
-    Output(GRAPH_ID, "figure"),
+    Output(MAIN_GRAPH_ID, "figure"),
+    Output(CATEGORY_GRAPH_ID, "figure"),
     Output(ACCORDION_ID, "children"),
+    Output(ROW_ID, "children"),
     Input(SLIDER_ID, "value"),
     Input(DATE_RANGE_ID, "start_date"),
     Input(DATE_RANGE_ID, "end_date"),
     Input(SHOW_BY_ID, "value")
 )
 def update_graph(limit, start_date, end_date, chosen):
-    df = query.most_watched_week(
+    # result, selected_total.sort_values("Sub Count", ascending = False), dropped.sum(), np.ceil(dropped.mean())
+    df_main, df_selected, df_total, df_avg = query.most_watched_week(
         category_or_type=chosen,
         limit=limit,
         lower_range=start_date,
         upper_range=end_date
     )
 
-    figure = bar_graph(
-        df,
+    figure_main = bar_graph(
+        df_main,
         chosen,
         x_axis="Week",
         y_axis="Sub Count",
@@ -98,12 +109,12 @@ def update_graph(limit, start_date, end_date, chosen):
         generic=False
     )
 
-    return figure, [
-        dbc.AccordionItem(
-            table(table_df=df),
-            title="Show Table"
-        )
+    figure_selected = hbar(df_selected, x="Sub Count", y=("Video Type" if "Video Type" in df_selected.columns else "Category"))
+    stats = [
+        block(label="Total Number of Videos", value=df_total, size=6),
+        block(label="Average Number of Videos Across", value=df_avg, size=6)
     ]
+    return figure_main, figure_selected, [dbc.AccordionItem(table(table_df=df_main),title="Show Table")], stats
 
 
 @callback(
@@ -124,7 +135,7 @@ def download_busiest_weeks_csv(_, limit, start_date, end_date, chosen):
     )
 
     return dcc.send_data_frame(
-        df.to_csv,
+        df[0].to_csv,
         f"busiest_weeks_{start_date}_to_{end_date}.csv",
         index=False
     )
