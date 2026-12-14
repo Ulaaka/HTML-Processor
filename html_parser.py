@@ -1,7 +1,7 @@
 from bs4 import BeautifulSoup
 from requests import Requests
 import dateutil.parser, concurrent.futures, asyncio, os, re
-
+import numpy as np
 
 category_mapping = {
     '1': 'Film & Animation', 
@@ -60,9 +60,6 @@ class HTML_Parser:
     def __init__(self, html_path):
         self.path = html_path
         self.soup = BeautifulSoup(self.html_reader(), "lxml")
-
-
-
         self.history_list = self.html_parser()
 
     def html_reader(self):
@@ -97,10 +94,11 @@ class HTML_Parser:
         for idx, i in enumerate(id_list):
             if i in key_set:
                 video_type = self.define_type(duration_list[i][0])
+                video_length = np.round(((duration_list[i][0]) / 60) * 2) / 2
                 video_category = self.category_mapper(duration_list[i][1])
-                result_list[idx][2:2] = [video_type, video_category]
+                result_list[idx][2:2] = [video_type, video_category, video_length]
             else:
-                result_list[idx][2:2] = ["unavailable", "unavailable"]
+                result_list[idx][2:2] = ["unavailable", "unavailable", -1]
 
         return tuple(result_list)
 
