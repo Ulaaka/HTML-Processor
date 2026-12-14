@@ -38,7 +38,7 @@ class QueryProcessor:
         Inserts parsed info into database
 
         """
-        sql = """INSERT IGNORE INTO watch_history (video_url, video_name, video_type, video_category, channel_url, channel_name, time_stamp) VALUES (%s,%s,%s,%s,%s,%s,%s)"""
+        sql = """INSERT IGNORE INTO watch_history (video_url, video_name, video_type, video_category, video_length, channel_url, channel_name, time_stamp) VALUES (%s,%s,%s,%s,%s,%s,%s,%s)"""
         self.cursor.executemany(sql, history_list)
         self.db.commit()
 
