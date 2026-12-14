@@ -364,6 +364,34 @@ def scatter_graph(graph_df, x_axis, y_axis, size_value, hover_value=None):
     figure = px.scatter(graph_df, x=x_axis, y=y_axis, size=size_value, hover_name=hover_value, size_max=40)
     return figure
 
+def scatter_length_distribution(graph_df, x_axis = "video_length", y_axis = "count"):
+
+    thresholds = [0, 1, 2, 5, 10, 20, 30, 60, 100, 200, 300, 600, 1200]
+
+    graph_df["video_length_log"] = np.log1p(graph_df[x_axis])
+    graph_df["bubble_size"] = np.sqrt(graph_df[y_axis])
+
+    figure = px.scatter(graph_df, x="video_length_log", y=y_axis, size="bubble_size")
+
+    upper_bound = graph_df[x_axis].max() if len(graph_df) > 0 else 0
+    tick_mins = [m for m in thresholds if m <= upper_bound * 1.1]
+
+    figure.update_xaxes(
+        tickmode="array",
+        tickvals=np.log1p(tick_mins),
+        ticktext=[f"{m} m" for m in tick_mins],
+        title_text="Video Length in mins"
+    )
+
+    figure.update_traces(
+        customdata=np.column_stack([graph_df[x_axis], graph_df[y_axis]]),
+        hovertemplate=(
+            "<b>Video Length:</b> %{customdata[0]:.1f} min<br>"
+            "<b>Count:</b> %{customdata[1]:,}<extra></extra>"
+        )
+    )
+    return figure
+
 def dot_plot(df, label, series, names=None, sort_by=None, log=False):
     """
     sourced from https://plotly.com/blog/dot-plot-guide/
