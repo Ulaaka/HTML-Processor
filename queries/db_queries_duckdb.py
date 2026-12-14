@@ -34,9 +34,8 @@ class QueryProcessorDuck:
     def insert_history(self, history_list):
         """
         Inserts parsed info into database
-
         """
-        sql = """INSERT OR IGNORE INTO watch_history (video_url, video_name, video_type, video_category, channel_url, channel_name, time_stamp) VALUES (?,?,?,?,?,?,?)"""
+        sql = """INSERT OR IGNORE INTO watch_history (video_url, video_name, video_type, video_category, video_length, channel_url, channel_name, time_stamp) VALUES (?,?,?,?,?,?,?,?)"""
         self.con.executemany(sql, history_list)
  
     def date_range_handler(self, lower_range=None, upper_range=None, as_dataframe=False):
@@ -1310,6 +1309,28 @@ class QueryProcessorDuck:
             ).groupby("sign", as_index = False).size().rename(columns = {"size" : "count"})
 
         return df, df_comp, avg_diff, self.difference_helper(max_diff, chosen), self.difference_helper(min_diff, chosen)
+
+    def video_length_distribution(self, video_type = None, min_count = None, max_count = None, min_mins = None, max_mins = None):
+        df = self.table.copy()
+        if video_type:
+            df = df[df["video_type"] == video_type]
+
+        result =  df[df["video_length"] > 0].groupby("video_length", as_index = False)["video_url"].apply(list)
+        result["count"] = result["video_url"].apply(lambda x: len(x))
+
+        if min_count:
+            result = result[result["count"] >= min_count]
+
+        if max_count:
+            result = result[result["count"] <= max_count]
+
+        if min_mins:
+            result = result[result["video_length"] >= min_mins]
+
+        if max_mins:
+            result = result[result["video_length"] <= max_mins]
+
+        return result.drop(columns = ["video_url"])
 
     def difference_helper(self, df, chosen):
         result = [df["abs_diff"].iloc[0], df[chosen].to_list()]
