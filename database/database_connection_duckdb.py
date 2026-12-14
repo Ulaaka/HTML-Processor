@@ -20,6 +20,7 @@ class DatabaseDuck:
                         video_name      VARCHAR(255) NOT NULL,
                         video_type VARCHAR(255) NOT NULL,
                         video_category VARCHAR(255) NOT NULL,
+                        video_length FLOAT NOT NULL,
                         channel_url         VARCHAR(255) NOT NULL,
                         channel_name        VARCHAR(255) NOT NULL,
                         time_stamp          DATETIME,
