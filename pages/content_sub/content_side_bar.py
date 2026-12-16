@@ -10,7 +10,7 @@ path_pagename_map_content = {
     "/content/heatmap": "Heatmap",
     "/content/unavailable": "Unavailable",
     "/content/interest_trend": "Category Trend",
-
+    "/content/length_distribution": "Video Length Distribution"
 }
 
 def sidebar_content(current_path):

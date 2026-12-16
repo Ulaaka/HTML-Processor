@@ -117,7 +117,10 @@ def create_date_range(id, first_day, last_day, name = "Date Range:", size = 4, a
 def create_card(name):
     return dbc.Card(name, body=True, className="mt-2")
 
-def create_slider(id, min_value, max_value, value, increment = 1):
+def create_slider(id, min_value, max_value, value, increment = 1, is_range=False):
+    if is_range:
+        return dcc.RangeSlider(min_value, max_value, increment, value=value, id=id)
+
     return dcc.Slider(min_value, max_value, increment, value=value, id=id)
 
 def create_dropdown(id, text, options=None, value=None, size = 3, as_row = False):

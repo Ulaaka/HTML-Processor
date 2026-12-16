@@ -1310,15 +1310,23 @@ class QueryProcessorDuck:
 
         return df, df_comp, avg_diff, self.difference_helper(max_diff, chosen), self.difference_helper(min_diff, chosen)
 
-    def video_length_distribution(self, video_type = None, min_count = None, max_count = None, min_mins = None, max_mins = None):
+    def video_length_distribution(
+            self,
+            lower_range = None,
+            upper_range = None,
+            video_type = None,
+            min_count = None,
+            max_count = None,
+            min_mins = None,
+            max_mins = None
+        ):
         bins = [0, 2, 6, 11, 21, 31, 61, 101, 201, 301, 601, 1201, float("inf")]
 
-        df = self.table.copy()
+        df = self.date_range_handler(lower_range, upper_range, as_dataframe=True)
         if video_type:
             df = df[df["video_type"] == video_type]
 
-        result =  df[df["video_length"] > 0].groupby("video_length", as_index = False)["video_url"].apply(list)
-        result["count"] = result["video_url"].apply(lambda x: len(x))
+        result, _ = self.find_count_max(df)
 
         if min_count:
             result = result[result["count"] >= min_count]
@@ -1332,12 +1340,24 @@ class QueryProcessorDuck:
         if max_mins:
             result = result[result["video_length"] <= max_mins]
 
-        result["range"] = pd.cut(result["video_length"], bins=bins, right=False, include_lowest=True)
+        new_df = result.copy()
 
+        result["range"] = pd.cut(result["video_length"], bins=bins, right=False, include_lowest=True)
         new_df = result.groupby(result["range"], as_index = False)["count"].sum().rename(columns = {"count" : 'Total'})
         new_df["range"] = [f"{i.left} to {i.right - 1}" for i in new_df["range"]]
 
+        result["range"] = result["range"].astype(str)
         return result.drop(columns = ["video_url"]), new_df
+
+    def max_video_length(self):
+        df = self.table.copy()
+        return df["video_length"].max()
+
+    def find_count_max(self, df):
+        result =  df[df["video_length"] > 0].groupby("video_length", as_index = False)["video_url"].apply(list)
+        result["count"] = result["video_url"].apply(lambda x: len(x))
+
+        return result, result["count"].max()
 
     def difference_helper(self, df, chosen):
         result = [df["abs_diff"].iloc[0], df[chosen].to_list()]
