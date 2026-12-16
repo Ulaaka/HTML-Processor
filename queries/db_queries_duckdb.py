@@ -1311,6 +1311,8 @@ class QueryProcessorDuck:
         return df, df_comp, avg_diff, self.difference_helper(max_diff, chosen), self.difference_helper(min_diff, chosen)
 
     def video_length_distribution(self, video_type = None, min_count = None, max_count = None, min_mins = None, max_mins = None):
+        bins = [0, 2, 6, 11, 21, 31, 61, 101, 201, 301, 601, 1201, float("inf")]
+
         df = self.table.copy()
         if video_type:
             df = df[df["video_type"] == video_type]
@@ -1330,7 +1332,12 @@ class QueryProcessorDuck:
         if max_mins:
             result = result[result["video_length"] <= max_mins]
 
-        return result.drop(columns = ["video_url"])
+        result["range"] = pd.cut(result["video_length"], bins=bins, right=False, include_lowest=True)
+
+        new_df = result.groupby(result["range"], as_index = False)["count"].sum().rename(columns = {"count" : 'Total'})
+        new_df["range"] = [f"{i.left} to {i.right - 1}" for i in new_df["range"]]
+
+        return result.drop(columns = ["video_url"]), new_df
 
     def difference_helper(self, df, chosen):
         result = [df["abs_diff"].iloc[0], df[chosen].to_list()]
