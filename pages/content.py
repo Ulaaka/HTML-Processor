@@ -10,7 +10,7 @@ from .content_sub.interests_topic import interests_layout
 from .content_sub.heatmap_topic import heatmap_layout
 from .content_sub.unavailable_topic import unavailable_layout
 from .content_sub.interest_trend_topic import interest_trend_layout
-
+from .content_sub.length_distribution_topic import length_distribution_layout
 
 def title(topic=None):
     return f"Content page: {topic}"
@@ -32,6 +32,8 @@ def description(topic=None):
     elif topic == "unavailable":
         return ""
     elif topic == "interest_trend":
+        return ""
+    elif topic == "length_distribution":
         return ""
     return "Here is general info about the topics on this page"
 
@@ -63,6 +65,8 @@ def layout(topic=None, **other_unknown_query_strings):
         topic_card =  unavailable_layout()
     elif topic == "interest_trend":
         topic_card =  interest_trend_layout()
+    elif topic == "length_distribution":
+        topic_card =  length_distribution_layout()
     else:
         topic_card= ""
 
