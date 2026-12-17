@@ -11,7 +11,8 @@ from visual import (
     create_download_button,
     create_dropdown,
     table,
-    create_details
+    create_details,
+    create_number_input
 )
 
 
@@ -43,14 +44,11 @@ def explorer_layout():
         as_row=False
     )
 
-    rows_input = dbc.Col([
-        html.H6("Rows to show:", className="content"),
-        dcc.Input(id=ROWS_ID, value=20, type="number", min=1),
-    ], md=4)
+    rows_input = create_number_input(ROWS_ID, "Rows to show", value=20)
 
     time_dropdown = create_dropdown(
         id=TIME_ID,
-        text="Time:",
+        text="Time",
         options=TIMES_OF_DAY,
         value="Morning",
         size=4
@@ -58,7 +56,7 @@ def explorer_layout():
 
     category_dropdown = create_dropdown(
         id=CATEGORY_ID,
-        text="Category:",
+        text="Category",
         options=["All"] + list(category_mapping.values()),
         value="All",
         size=4
@@ -66,7 +64,7 @@ def explorer_layout():
 
     type_dropdown = create_dropdown(
         id=TYPE_ID,
-        text="Video Type:",
+        text="Video Type",
         options=VIDEO_TYPES,
         value="All",
         size=4

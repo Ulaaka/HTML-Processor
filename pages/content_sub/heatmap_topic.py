@@ -37,7 +37,7 @@ def heatmap_layout():
 
     year_dropdown = create_dropdown(
         id=YEAR_ID,
-        text="Year:",
+        text="Year",
         options=["All"] + years,
         value=max(years),
         size=3
@@ -45,7 +45,7 @@ def heatmap_layout():
 
     category_dropdown = create_dropdown(
         id=CATEGORY_ID,
-        text="Category:",
+        text="Category",
         options=["All"] + list(category_mapping.values()),
         value="All",
         size=3
@@ -53,7 +53,7 @@ def heatmap_layout():
 
     type_dropdown = create_dropdown(
         id=TYPE_ID,
-        text="Video Type:",
+        text="Video Type",
         options=VIDEO_TYPES,
         value="All",
         size=3

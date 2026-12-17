@@ -42,7 +42,7 @@ def forgotten_favorites_layout():
         id=DATE_RANGE_ID,
         first_day=query.first_day(),
         last_day=query.last_day(),
-        name="Date Range:"
+        name="Date Range"
     )
 
     download_button = create_download_button(id=DOWNLOAD_BUTTON_ID)

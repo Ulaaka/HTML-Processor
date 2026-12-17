@@ -39,14 +39,14 @@ def time_day_layout():
 
     category_dropdown = create_dropdown(
         id=CATEGORY_DROPDOWN_ID,
-        text="Category:",
+        text="Category",
         options=['All'] + list(category_mapping.values()),
         value='All'
     )
 
     type_dropdown = create_dropdown(
         id=TYPE_DROPDOWN_ID,
-        text="Video Type:",
+        text="Video Type",
         options=['All', 'Video', 'Reel', 'Unavailable'],
         value='All'
     )

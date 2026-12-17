@@ -36,7 +36,7 @@ def random_day_layout():
 
     filter_dropdown = create_dropdown(
         id=FILTER_ID,
-        text="Filter By:",
+        text="Filter By",
         options=["Category", "Type"],
         value="Category",
         size=4,

@@ -47,7 +47,7 @@ def interests_layout():
 
     type_dropdown = create_dropdown(
         id=TYPE_ID,
-        text="Video Type:",
+        text="Video Type",
         options=VIDEO_TYPES,
         value="All",
         size=4

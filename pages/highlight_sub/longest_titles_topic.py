@@ -48,7 +48,7 @@ def longest_titles_layout():
 
     category_dropdown = create_dropdown(
         id=CATEGORY_ID,
-        text="Category:",
+        text="Category",
         options=["All"] + list(category_mapping.values()),
         value="All",
         size=4
@@ -56,7 +56,7 @@ def longest_titles_layout():
 
     type_dropdown = create_dropdown(
         id=TYPE_ID,
-        text="Video Type:",
+        text="Video Type",
         options=VIDEO_TYPES,
         value="All",
         size=4

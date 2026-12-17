@@ -34,7 +34,7 @@ def last_days_layout():
 
     show_by_dropdown = create_dropdown(
         id=SHOW_BY_ID,
-        text="Show By:",
+        text="Show By",
         options=["Category", "Video Type"],
         value="Category",
         size=4,

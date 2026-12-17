@@ -10,6 +10,7 @@ from visual import (
     create_download_button,
     create_dropdown,
     create_filter_panel,
+    create_number_input,
     table
 )
 
@@ -32,14 +33,11 @@ VIDEO_TYPES = ["All", "Video", "Reel", "Unavailable"]
 def first_watched_layout():
     card_page = create_card(name="Shows First Watched Content Based On Filters")
 
-    rows_input = dbc.Col([
-        html.H6("Rows to show:", className="content"),
-        dcc.Input(id=ROWS_ID, value=20, type="number", min=1),
-    ], md=4)
+    rows_input = create_number_input(ROWS_ID, "Rows to show", value=20)
 
     category_dropdown = create_dropdown(
         id=CATEGORY_ID,
-        text="Category:",
+        text="Category",
         options=["All"] + list(category_mapping.values()),
         value="All",
         size=4
@@ -47,7 +45,7 @@ def first_watched_layout():
 
     type_dropdown = create_dropdown(
         id=TYPE_ID,
-        text="Video Type:",
+        text="Video Type",
         options=VIDEO_TYPES,
         value="All",
         size=4

@@ -33,7 +33,7 @@ def quarters_trend_layout():
 
     year_dropdown = create_dropdown(
         id=YEAR_ID,
-        text="Year:",
+        text="Year",
         options=years,
         value=max(years),
         size=4
@@ -41,7 +41,7 @@ def quarters_trend_layout():
 
     show_by_dropdown = create_dropdown(
         id=SHOW_BY_ID,
-        text="Show By:",
+        text="Show By",
         options=["Category", "Video Type"],
         value="Category",
         size=4

@@ -51,7 +51,7 @@ def busiest_days_layout():
 
     show_by_dropdown = create_dropdown(
         id=SHOW_BY_ID,
-        text="Show By:",
+        text="Show By",
         options=["Category", "Video Type"],
         value="Category",
         size=4
@@ -59,7 +59,7 @@ def busiest_days_layout():
 
     weekday_dropdown = create_dropdown(
         id=WEEKDAY_DROPDOWN_ID,
-        text="Weekday:",
+        text="Weekday",
         options=["All", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
         value="All",
         size=4

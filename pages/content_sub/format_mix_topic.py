@@ -40,7 +40,7 @@ def format_mix_layout():
 
     category_dropdown = create_dropdown(
         id=CATEGORY_DROPDOWN_ID,
-        text="Category:",
+        text="Category",
         options=["All"] + list(category_mapping.values()),
         value="All"
     )

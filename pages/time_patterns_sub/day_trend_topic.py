@@ -11,6 +11,7 @@ from visual import (
     create_dropdown,
     create_scroll_area,
     create_filter_panel,
+    create_single_day_pick,
     line_graph,
     table,
     timeline_videos
@@ -37,20 +38,11 @@ def day_trend_layout():
 
     card_page = create_card(name="Watch Activity For Selected Day By Hour")
 
-    day_picker = dbc.Col([
-        html.H6("Day:"),
-        dcc.DatePickerSingle(
-            id=DAY_ID,
-            min_date_allowed=first_day,
-            max_date_allowed=last_day,
-            initial_visible_month=last_day,
-            date=last_day
-        ),
-    ], md=4)
+    day_picker = create_single_day_pick(DAY_ID, first_day, last_day, "Day")
 
     filter_dropdown = create_dropdown(
         id=FILTER_ID,
-        text="Filter By:",
+        text="Filter By",
         options=["Category", "Type"],
         value="Category",
         size=4
