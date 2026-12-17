@@ -1315,6 +1315,7 @@ class QueryProcessorDuck:
             lower_range = None,
             upper_range = None,
             video_type = None,
+            video_category = None,
             min_count = None,
             max_count = None,
             min_mins = None,
@@ -1325,6 +1326,9 @@ class QueryProcessorDuck:
         df = self.date_range_handler(lower_range, upper_range, as_dataframe=True)
         if video_type:
             df = df[df["video_type"] == video_type]
+
+        if video_category:
+              df = df[df["video_category"] == video_category]
 
         result, _ = self.find_count_max(df)
 

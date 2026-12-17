@@ -2,6 +2,7 @@
 import dash_bootstrap_components as dbc
 from queries.query_connection import query
 from dash import html, dcc, callback, Output, Input, State
+from html_parser import category_mapping
 
 from organiser import create_id_name
 from visual import (
@@ -31,7 +32,8 @@ COUNT_MIN_ID = name_dict["slider"] + "_count_min"
 COUNT_MAX_ID = name_dict["slider"] + "_count_max"
 
 DATE_RANGE_ID = name_dict["date_range"]
-TYPE_DROPDOWN_ID = name_dict["dropdown"] + "_general"
+TYPE_DROPDOWN_ID = name_dict["dropdown"] + "_type"
+CATEGORY_DROPDOWN_ID = name_dict["dropdown"] + "_category"
 
 DOWNLOAD_ID = name_dict["download"]
 DOWNLOAD_BUTTON_ID = name_dict["download_button"]
@@ -52,8 +54,19 @@ def length_distribution_layout():
         as_row=False
     )
 
-    mins_filter = create_range("Video Length (mins)", MINS_MIN_ID, MINS_MAX_ID, [0, min_max])
-    counts_filter = create_range("View Count", COUNT_MIN_ID, COUNT_MAX_ID, [0, count_max])
+    mins_filter = create_range(
+        "Video Length (mins)",
+        MINS_MIN_ID,
+        MINS_MAX_ID,
+        [0, min_max]
+    )
+
+    counts_filter = create_range(
+        "View Count",
+        COUNT_MIN_ID,
+        COUNT_MAX_ID,
+        [0, count_max]
+    )
 
     type_dropdown = create_dropdown(
         id=TYPE_DROPDOWN_ID,
@@ -63,11 +76,22 @@ def length_distribution_layout():
         size=4
     )
 
+    category_dropdown = create_dropdown(
+        id=CATEGORY_DROPDOWN_ID,
+        text="Video Category",
+        options=["All"] + list(category_mapping.values()),
+        value="All",
+        size=4
+    )
+
     download_button = create_download_button(id=DOWNLOAD_BUTTON_ID)
     accordion = create_accordion(id=ACCORDION_ID)
 
     details = create_details(
-        row_list=[dbc.Row([mins_filter, counts_filter],className="g-3 mb-3"), dbc.Row([ date_range, type_dropdown])]
+        row_list=[
+            dbc.Row([mins_filter, counts_filter],className="g-3 mb-3"),
+            dbc.Row([ date_range, type_dropdown, category_dropdown])
+                 ]
     )
 
     return html.Div([
@@ -95,15 +119,19 @@ def length_distribution_layout():
     Input(COUNT_MAX_ID, "value"),
     Input(DATE_RANGE_ID, "start_date"),
     Input(DATE_RANGE_ID, "end_date"),
-    Input(TYPE_DROPDOWN_ID, "value")
+    Input(TYPE_DROPDOWN_ID, "value"),
+    Input(CATEGORY_DROPDOWN_ID, "value")
+
 )
 def update_table(
     min_mins, max_mins,
     min_count, max_count,
-    start_date, end_date, video_type
+    start_date, end_date,
+    video_type, video_category
 ):
 
     video_type = None if video_type == "All" else video_type.lower()
+    video_category = None if video_category == "All" else video_category
 
     if (
         min_mins is None or max_mins is None
@@ -117,6 +145,7 @@ def update_table(
         lower_range=start_date,
         upper_range=end_date,
         video_type=video_type,
+        video_category=video_category,
         min_mins=min_mins,
         max_mins=max_mins,
         min_count=min_count,
@@ -148,15 +177,18 @@ def update_table(
     State(DATE_RANGE_ID, "start_date"),
     State(DATE_RANGE_ID, "end_date"),
     State(TYPE_DROPDOWN_ID, "value"),
+    State(CATEGORY_DROPDOWN_ID, "value"),
     prevent_initial_call=True
 )
 def download_favorite_words_csv(
     _, min_mins, max_mins,
     min_count, max_count,
-    start_date, end_date, video_type
+    start_date, end_date,
+    video_type, video_category
 ):
 
     video_type = None if video_type == "All" else video_type.lower()
+    video_category = None if video_category == "All" else video_category
 
     if (
         min_mins is None or max_mins is None
@@ -170,6 +202,7 @@ def download_favorite_words_csv(
         lower_range=start_date,
         upper_range=end_date,
         video_type=video_type,
+        video_category=video_category,
         min_count=min_count,
         max_count=max_count,
         min_mins=min_mins,

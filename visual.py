@@ -86,7 +86,7 @@ def block(value, label, size=4):
         ),
         md=size
     )
-
+# create functions for widgets
 def create_download_button(id, label = "Download CSV ⤓", md = 2, col_class = "ms-auto text-end"):
     return dbc.Row([
             dbc.Col(dbc.Button(label, id=id), md=md, className=col_class)
