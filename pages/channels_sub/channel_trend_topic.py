@@ -45,21 +45,21 @@ def channel_trend_layout():
 
     year_dropdown = create_dropdown(
         id=YEAR_DROPDOWN_ID,
-        text="Year:",
+        text="Year",
         options=["All"] + years,
         value=max(years)
     )
 
     type_dropdown = create_dropdown(
         id=TYPE_DROPDOWN_ID,
-        text="Video Type:",
+        text="Video Type",
         options=["All", "Video", "Reel", "Unavailable"],
         value="All"
     )
 
     category_dropdown = create_dropdown(
         id=CATEGORY_DROPDOWN_ID,
-        text="Category:",
+        text="Category",
         options=["All"] + list(category_mapping.values()),
         value="All"
     )
