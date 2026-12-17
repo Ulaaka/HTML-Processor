@@ -10,11 +10,11 @@ from visual import (
     scatter_length_distribution,
     create_card,
     create_date_range,
-    create_slider,
     create_dropdown,
     create_download_button,
     create_accordion,
-    create_details
+    create_details,
+    create_range
 )
 
 
@@ -24,8 +24,11 @@ name_dict = create_id_name(page_name=PAGE_NAME)
 MAIN_GRAPH_ID = name_dict["graph"] + "_main"
 SECOND_GRAPH_ID = name_dict["graph"] + "_second"
 
-MINS_SLIDER_ID = name_dict["slider"]  + "_mins"
-COUNT_SLIDER_ID = name_dict["slider"]  + "_count"
+MINS_MIN_ID = name_dict["slider"] + "_mins_min"
+MINS_MAX_ID = name_dict["slider"] + "_mins_max"
+
+COUNT_MIN_ID = name_dict["slider"] + "_count_min"
+COUNT_MAX_ID = name_dict["slider"] + "_count_max"
 
 DATE_RANGE_ID = name_dict["date_range"]
 TYPE_DROPDOWN_ID = name_dict["dropdown"] + "_general"
@@ -34,7 +37,9 @@ DOWNLOAD_ID = name_dict["download"]
 DOWNLOAD_BUTTON_ID = name_dict["download_button"]
 ACCORDION_ID = name_dict["accordion"]
 
+
 def length_distribution_layout():
+
     card = create_card(name="Video Length Distribution")
 
     min_max = query.max_video_length()
@@ -47,43 +52,22 @@ def length_distribution_layout():
         as_row=False
     )
 
-    mins_slider = create_slider(
-        id=MINS_SLIDER_ID,
-        min_value=0.1,
-        max_value=min_max,
-        value=[0.1, min_max//4],
-        increment=5,
-        is_range=True
-    )
-
-    counts_slider = create_slider(
-        id=COUNT_SLIDER_ID,
-        min_value=0,
-        max_value=count_max,
-        value=[0, count_max//4],
-        increment=5,
-        is_range=True
-    )
+    mins_filter = create_range("Video Length (mins)", MINS_MIN_ID, MINS_MAX_ID, [0, min_max])
+    counts_filter = create_range("View Count", COUNT_MIN_ID, COUNT_MAX_ID, [0, count_max])
 
     type_dropdown = create_dropdown(
         id=TYPE_DROPDOWN_ID,
-        text="Video Type:",
-        options=["All", 'Reel', 'Video', 'Unavailable'],
+        text="Video Type",
+        options=["All", "Reel", "Video", "Unavailable"],
         value="All",
         size=4
     )
-
 
     download_button = create_download_button(id=DOWNLOAD_BUTTON_ID)
     accordion = create_accordion(id=ACCORDION_ID)
 
     details = create_details(
-        row_list=
-        [
-            mins_slider,
-            counts_slider,
-            dbc.Row([date_range, type_dropdown])
-        ]
+        row_list=[dbc.Row([mins_filter, counts_filter],className="g-3 mb-3"), dbc.Row([ date_range, type_dropdown])]
     )
 
     return html.Div([
@@ -105,31 +89,49 @@ def length_distribution_layout():
     Output(MAIN_GRAPH_ID, "figure"),
     Output(SECOND_GRAPH_ID, "figure"),
     Output(ACCORDION_ID, "children"),
-    Input(MINS_SLIDER_ID, "value"),
-    Input(COUNT_SLIDER_ID, "value"),
+    Input(MINS_MIN_ID, "value"),
+    Input(MINS_MAX_ID, "value"),
+    Input(COUNT_MIN_ID, "value"),
+    Input(COUNT_MAX_ID, "value"),
     Input(DATE_RANGE_ID, "start_date"),
     Input(DATE_RANGE_ID, "end_date"),
     Input(TYPE_DROPDOWN_ID, "value")
 )
-def update_table(mins_value, counts_value, start_date, end_date, video_type):
+def update_table(
+    min_mins, max_mins,
+    min_count, max_count,
+    start_date, end_date, video_type
+):
 
-    video_type = None if  video_type == "All" else video_type.lower()
+    video_type = None if video_type == "All" else video_type.lower()
 
-    main_df, second_df  = query.video_length_distribution(
+    if (
+        min_mins is None or max_mins is None
+        or min_count is None or max_count is None
+        or min_mins > max_mins
+        or min_count > max_count
+    ):
+        return {}, {}, []
+
+    main_df, second_df = query.video_length_distribution(
         lower_range=start_date,
         upper_range=end_date,
         video_type=video_type,
-        min_mins=mins_value[0],
-        max_mins=mins_value[1],
-        min_count=counts_value[0],
-        max_count=counts_value[1]
+        min_mins=min_mins,
+        max_mins=max_mins,
+        min_count=min_count,
+        max_count=max_count
     )
 
     figure_main = scatter_length_distribution(
         graph_df=main_df
     )
 
-    figure = hbar(second_df, x="Total", y="range").update_layout(height=420)
+    figure = hbar(
+        second_df,
+        x="Total",
+        y="range"
+    ).update_layout(height=420)
 
     return figure_main, figure, [
         dbc.AccordionItem(table(main_df), title="Show data")
@@ -139,26 +141,41 @@ def update_table(mins_value, counts_value, start_date, end_date, video_type):
 @callback(
     Output(DOWNLOAD_ID, "data"),
     Input(DOWNLOAD_BUTTON_ID, "n_clicks"),
-    State(MINS_SLIDER_ID, "value"),
-    State(COUNT_SLIDER_ID, "value"),
+    State(MINS_MIN_ID, "value"),
+    State(MINS_MAX_ID, "value"),
+    State(COUNT_MIN_ID, "value"),
+    State(COUNT_MAX_ID, "value"),
     State(DATE_RANGE_ID, "start_date"),
     State(DATE_RANGE_ID, "end_date"),
     State(TYPE_DROPDOWN_ID, "value"),
     prevent_initial_call=True
 )
-def download_favorite_words_csv(_, mins_value, counts_value, start_date, end_date, video_type):
+def download_favorite_words_csv(
+    _, min_mins, max_mins,
+    min_count, max_count,
+    start_date, end_date, video_type
+):
 
     video_type = None if video_type == "All" else video_type.lower()
+
+    if (
+        min_mins is None or max_mins is None
+        or min_count is None or max_count is None
+        or min_mins > max_mins
+        or min_count > max_count
+    ):
+        return None
 
     df, _ = query.video_length_distribution(
         lower_range=start_date,
         upper_range=end_date,
         video_type=video_type,
-        min_count=counts_value[0],
-        max_count=counts_value[1],
-        min_mins=mins_value[0],
-        max_mins=mins_value[1]
+        min_count=min_count,
+        max_count=max_count,
+        min_mins=min_mins,
+        max_mins=max_mins
     )
+
     return dcc.send_data_frame(
         df.to_csv,
         f"length_distribution_{start_date}_to_{end_date}.csv",
