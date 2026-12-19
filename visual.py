@@ -9,6 +9,7 @@ from plotly.subplots import make_subplots
 from dash import html
 import numpy as np
 import math
+import textwrap
 
 TABLE_STYLE = dict(
     page_size=10, 
@@ -328,12 +329,28 @@ def table(table_df, url=None, accordion = True, search = None):
     else:
         return table_df.to_dict("records"), cols
 
-# --------  Graphs -------
 
-def hbar(df, x, y, n=20, **kw):
-    d = df.head(n).assign(_label=lambda t: t[y].map(short))
+def hbar(df, x, y, **kw):
+    d = df.assign(_label=[f"#{i + 1}" for i in pd.factorize(df[y])[0]])
     fig = px.bar(d, x=x, y="_label", orientation="h", hover_name=y, **kw)
-    fig.update_yaxes(autorange="reversed", title=None)
+    fig.update_yaxes(autorange="reversed", title=None, tickfont_size=10)
+
+    fig.update_xaxes(domain=[0, 0.45])
+    rows = d.drop_duplicates("_label")
+    for label, title in zip(rows["_label"], rows[y]):
+        fig.add_annotation(
+            x=0.48, xref="paper", xanchor="left",
+            y=label, yref="y",
+            text=textwrap.shorten(str(title), width=70, placeholder=" …"),
+            font_size=10, showarrow=False,
+        )
+
+    fig.update_layout(
+        bargap=0.3,
+        height=20 * len(rows) + 100,
+        margin=dict(t=60, b=40, l=40, r=10),
+        legend=dict(orientation="h", y=1.02, yanchor="bottom"),
+    )
     return fig
 
 def short(s, n=45):
@@ -716,3 +733,7 @@ def make_stat_card(role, entry, unit="Videos", dim_card=False, size=4):
 
 def filter_data(table_df, search):
     return table_df[table_df.astype(str).apply(lambda c: c.str.contains(search, case=False, regex=False)).any(axis=1)]
+
+
+def find_odd_sum(input):
+    return sum(i for i in input if i % 2 != 0)

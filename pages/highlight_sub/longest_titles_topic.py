@@ -110,7 +110,7 @@ def update_table(rows, start_date, end_date, video_category, video_type, search)
         upper_range=end_date
     )
 
-    figure = hbar(df, x="Title Length", y="Name").update_layout(height=420)
+    figure = hbar(df, x="Title Length", y="Name")
 
     return figure, [
         dbc.AccordionItem(
