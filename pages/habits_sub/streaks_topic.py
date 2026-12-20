@@ -2,9 +2,9 @@ import dash_bootstrap_components as dbc
 import pandas as pd
 from dash import Input, Output, State, callback, dcc, html
 
-from organiser import create_id_name
+from main.organiser import create_id_name
 from queries.query_connection import query
-from visual import (
+from main.visual import (
     create_accordion,
     create_card,
     create_date_range,

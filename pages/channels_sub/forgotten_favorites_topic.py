@@ -3,7 +3,7 @@ import dash_bootstrap_components as dbc
 from queries.query_connection import query
 from dash import html, dcc, callback, Output, Input, State
 
-from visual import (
+from main.visual import (
     table,
     scatter_graph,
     create_card,
@@ -13,7 +13,7 @@ from visual import (
     create_accordion,
     create_details
 )
-from organiser import create_id_name
+from main.organiser import create_id_name
 
 
 PAGE_NAME = "forgotten_favorites"

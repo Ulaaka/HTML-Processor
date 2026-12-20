@@ -1,9 +1,9 @@
 import dash_bootstrap_components as dbc
 from dash import Input, Output, State, callback, dcc, html
 
-from organiser import create_id_name
+from main.organiser import create_id_name
 from queries.query_connection import query
-from visual import (
+from main.visual import (
     bar_graph,
     create_accordion,
     create_card,
@@ -86,7 +86,6 @@ def update_graph(limit, chosen):
             title="Show Table"
         )
     ]
-
 
 @callback(
     Output(DOWNLOAD_ID, "data"),

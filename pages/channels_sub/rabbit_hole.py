@@ -3,9 +3,9 @@ import dash_bootstrap_components as dbc
 import dash_mantine_components as dmc
 from dash import Input, Output, State, callback, dcc, html
 
-from organiser import create_id_name
+from main.organiser import create_id_name
 from queries.query_connection import query
-from visual import (
+from main.visual import (
     table,
     timestamp_formatter,
     timeline_videos,

@@ -1,6 +1,6 @@
 
 from decouple import config
-import requests, asyncio, aiohttp, re
+import main.requests as requests, asyncio, aiohttp, re
 
 class Requests:
 

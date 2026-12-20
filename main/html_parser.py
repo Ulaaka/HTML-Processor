@@ -1,5 +1,5 @@
 from bs4 import BeautifulSoup
-from requests import Requests
+from main.requests import Requests
 import dateutil.parser, concurrent.futures, asyncio, os, re
 import numpy as np
 

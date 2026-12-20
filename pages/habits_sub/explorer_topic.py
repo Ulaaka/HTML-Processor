@@ -1,10 +1,10 @@
 import dash_bootstrap_components as dbc
 from dash import Input, Output, State, callback, dash_table, dcc, html
 
-from html_parser import category_mapping
-from organiser import create_id_name
+from main.html_parser import category_mapping
+from main.organiser import create_id_name
 from queries.query_connection import query
-from visual import (
+from main.visual import (
     TABLE_STYLE,
     create_card,
     create_date_range,

@@ -2,12 +2,11 @@ import dash_bootstrap_components as dbc
 import dash_mantine_components as dmc
 from dash import Input, Output, State, callback, dcc, html
 
-from organiser import create_id_name
+from main.organiser import create_id_name
 from queries.query_connection import query
-from visual import (
+from main.visual import (
     create_accordion,
     create_card,
-    create_date_range,
     create_download_button,
     create_scroll_area,
     table,
@@ -29,7 +28,6 @@ def channel_month_layout():
     download_button = create_download_button(id=DOWNLOAD_BUTTON_ID)
     accordion = create_accordion(id=ACCORDION_ID)
     scroll_area = create_scroll_area(id=SCROLL_ID)
-
     card_page = create_card(name="Most Watched Channels For Each Month")
 
     return dmc.MantineProvider(

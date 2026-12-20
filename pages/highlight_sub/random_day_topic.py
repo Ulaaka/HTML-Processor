@@ -2,9 +2,9 @@ import dash_bootstrap_components as dbc
 import dash_mantine_components as dmc
 from dash import Input, Output, State, callback, dcc, html
 
-from organiser import create_id_name
+from main.organiser import create_id_name
 from queries.query_connection import query
-from visual import (
+from main.visual import (
     create_accordion,
     create_card,
     create_download_button,
@@ -82,8 +82,7 @@ def update(category_or_type, search, day):
 
     figure = line_graph(
         graph_df=graph_df,
-        chosen=category_or_type,
-        title=f"Activity counts by hour on {day}"
+        chosen=category_or_type
     )
 
     scroll = timeline_videos(

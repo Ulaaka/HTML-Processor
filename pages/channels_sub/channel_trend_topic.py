@@ -2,7 +2,7 @@ import dash_bootstrap_components as dbc
 from dash import html, dcc, callback, Output, Input, State
 
 from queries.query_connection import query
-from visual import (
+from main.visual import (
     table,
     bump_graph,
     create_slider,
@@ -12,8 +12,8 @@ from visual import (
     create_accordion,
     create_details
 )
-from organiser import create_id_name
-from html_parser import category_mapping
+from main.organiser import create_id_name
+from main.html_parser import category_mapping
 
 
 PAGE_NAME = "channel_trend"
