@@ -39,7 +39,7 @@ class QueryProcessorDuck:
         """
         sql = """INSERT OR IGNORE INTO watch_history (video_url, video_name, video_type, video_category, video_length, channel_url, channel_name, time_stamp) VALUES (?,?,?,?,?,?,?,?)"""
         self.con.executemany(sql, history_list)
- 
+
     def insert_users(self, first_name, last_name, password_hashed, email):
         """
         Inserts parsed info into database
@@ -54,6 +54,16 @@ class QueryProcessorDuck:
             return None
         result = returned.iloc[0]
         return result["first_name"], result["last_name"], result["password_hashed"], result["email"]
+
+    def update_user_password(self, user_email, hashed_password):
+
+        sql = """
+            UPDATE users
+            SET password_hashed = ?
+            WHERE email = ?
+        """
+
+        self.con.execute(sql, [hashed_password, user_email])
 
     def date_range_handler(self, lower_range=None, upper_range=None, as_dataframe=False):
         """

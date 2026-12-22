@@ -19,7 +19,7 @@ app = dash.Dash(
 server = app.server
 server.secret_key = config("SECRET_KEY")
 
-EXCLUSION = ["/login", "/register", "/upload", "/reset_code"]
+EXCLUSION = ["/login", "/register", "/upload", "/reset_code", "/reset_password"]
 
 brand = html.Span(
     [

@@ -2,14 +2,23 @@ import dash
 from dash import html, dcc, Input, Output, callback, State, no_update
 import dash_mantine_components as dmc
 from utils.helpers import send_reset_digits
-from flask import session
+from flask import session, current_app
 from dash_iconify import DashIconify
-
+from utils.helpers import check_email_validity
+from queries.query_connection import db
+from queries.db_queries_duckdb import QueryProcessorDuck
+import hmac
 
 DIGITS_SIZE = 4
 LEAP = 1000
 
 dash.register_page(__name__, path="/reset_code", name="Reset Code")
+
+
+def hash_code(email, code):
+    key = str(current_app.secret_key).encode()
+    return hmac.new(key, f"{email}:{code}".encode(), "sha256").hexdigest()
+
 
 def layout():
     content = [
@@ -25,7 +34,7 @@ def layout():
             disabled=True
         ),
         html.Br(),
-        dmc.Text(id="countdown_text"),
+        dmc.Center(dmc.Text(id="countdown_text")),
         html.Br(),
         dmc.Center(
             dmc.PinInput(
@@ -73,7 +82,6 @@ def layout():
 
     return dmc.Center(
         children=[
-            dcc.Store(id="code_store", storage_type="memory"),
             dmc.Paper(shadow="lg", p=45, radius="lg", w="100%", maw=520, children=content)
         ],
         mih="100vh",
@@ -97,7 +105,6 @@ def countdown(time):
 
 
 @callback(
-    Output("code_store", "data"),
     Output("reset_error", "children"),
     Output("countdown_interval", "n_intervals"),
     Output("countdown_interval", "disabled"),
@@ -106,26 +113,36 @@ def countdown(time):
     prevent_initial_call=True
 )
 def send_code(n_clicks, user_email):
+    query = QueryProcessorDuck(db)
+
     if not n_clicks:
-        return no_update, no_update, no_update, no_update
+        return no_update, no_update, no_update
+
+    if not check_email_validity(user_email):
+         return "Invalid Email", no_update, no_update
+
+    if not query.get_user_info(user_email):
+         return "Email is not registered", no_update, no_update
 
     code = send_reset_digits(DIGITS_SIZE, user_email)
 
     if not code:
-        return no_update, "Could not send the code", no_update, no_update
+        return "Could not send the code", no_update, no_update
     else:
-        return code, "", 0, False
+        session.pop("verified_email", None)
+        session["reset_email"] = user_email
+        session["code_hash"] = hash_code(user_email, code)
+        return "", 0, False
 
 
 @callback(
     Output("url", "pathname", allow_duplicate=True),
     Output("reset_error", "children", allow_duplicate=True),
     Input("submit_button", "n_clicks"),
-    State("code_store", "data"),
     State("pin_input", "value"),
     prevent_initial_call=True
 )
-def handle_pin(n_clicks, stored_value, entered_value):
+def handle_pin(n_clicks, entered_value):
     if not n_clicks:
         return no_update, no_update
 
@@ -135,8 +152,15 @@ def handle_pin(n_clicks, stored_value, entered_value):
     if len(entered_value) != DIGITS_SIZE:
         return no_update, "Entered code is incomplete"
 
+    email = session.get("reset_email")
+    code_hash = session.get("code_hash")
 
-    if str(stored_value) != str(entered_value):
+    if not email or not code_hash:
+        return no_update, "Please request a code first"
+
+    if not hmac.compare_digest(code_hash, hash_code(email, entered_value)):
         return no_update, "Incorrect code."
 
-    return "/register", ""
+    session.pop("code_hash", None)
+    session["verified_email"] = email
+    return "/reset_password", ""
