@@ -2,7 +2,7 @@ import dash_bootstrap_components as dbc
 from dash import Input, Output, State, callback, dcc, html
 
 from main.html_parser import category_mapping
-from main.organiser import create_id_name
+from utils.helpers import create_id_name
 from queries.query_connection import query
 from main.visual import (
     create_accordion,

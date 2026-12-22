@@ -12,7 +12,7 @@ from main.visual import (
     create_accordion,
     create_details
 )
-from main.organiser import create_id_name
+from utils.helpers import create_id_name
 from main.html_parser import category_mapping
 
 

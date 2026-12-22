@@ -1,9 +1,11 @@
 import dash
-from dash import html, dcc, callback, Output, Input, no_update
+from dash import html, dcc, callback, Output, Input, no_update, State
 import dash_mantine_components as dmc
 from dash_iconify import DashIconify
 from flask import session
-
+from werkzeug.security import check_password_hash
+from queries.db_queries_duckdb import QueryProcessorDuck
+from queries.query_connection import db
 
 # based on this https://github.com/leberber/google-auth-flask-session/tree/main
 dash.register_page(__name__, path="/login", name="Login")
@@ -23,6 +25,7 @@ content = [
     ),
     html.Button("Sign in", type="button", n_clicks=0, id="login_button",
                 className="login-button"),
+    dmc.Text(id="login_error", c="red", size="sm", ta="center", mt=12),
     dmc.Text(
         ["Don't have an account? ",
             dcc.Link("Create an account", href="/register")],
@@ -44,12 +47,36 @@ layout = dmc.Center(
 )
 
 @callback(
-    Output("url", "pathname", allow_duplicate = True),
+    Output("url", "pathname", allow_duplicate=True),
+    Output("login_error", "children"),
     Input("login_button", "n_clicks"),
-    prevent_initial_call=True
+    State("login_email", "value"),
+    State("login_password", "value"),
+    prevent_initial_call=True,
 )
-def go_to_upload(n_clicks):
+def handle_login(n_clicks, email, password):
+    query = QueryProcessorDuck(db)
+
     if not n_clicks:
-        return dash.no_update
+        return no_update, no_update
+
+    if not email or not password:
+        return no_update, "Enter All Fields"
+
+    result = query.get_user_info(email)
+    if not result:
+        return no_update, "Unregistered Email"
+
+    first_name, last_name, password_hashed, user_email = result
+    if not check_password_hash(password_hashed, password):
+        return no_update, "Invalid Password"
+
     session["logged_in"] = True
-    return "/upload"
+    session["user"] = {
+        "first_name": first_name,
+        "last_name": last_name,
+        "email": user_email,
+    }
+    return "/upload", ""
+
+

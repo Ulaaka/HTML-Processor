@@ -4,7 +4,7 @@ import plotly.graph_objects as go
 import dash_bootstrap_components as dbc
 from dash import html, dcc, callback, Output, Input
 from queries.query_connection import query
-from main.organiser import create_id_name
+from utils.helpers import create_id_name
 from main.visual import (
     cluster_graph,
     create_dropdown,

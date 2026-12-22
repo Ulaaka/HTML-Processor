@@ -1,8 +1,11 @@
 import dash
-from dash import html, dcc
+from dash import html, dcc, callback, Output, Input, State, no_update
 import dash_mantine_components as dmc
 from dash_iconify import DashIconify
-
+from werkzeug.security import generate_password_hash
+from queries.query_connection import db
+from queries.db_queries_duckdb import QueryProcessorDuck
+from utils.helpers import check_email_validity
 dash.register_page(__name__, path="/register", name="Register")
 
 content = [
@@ -10,9 +13,9 @@ content = [
     dmc.Text("Sign up and see your insights", c="dimmed", size="sm", ta="center", mb=30),
     dmc.Group(grow=True, gap=15, mb=20,
         children=[
-            dmc.TextInput(id="register-given-name", label="First name", placeholder="Enter your first name here",
+            dmc.TextInput(id="register_first_name", label="First name", placeholder="Enter your first name here",
                         required=True, size="md"),
-            dmc.TextInput(id="register-family-name", label="Last name", placeholder="Enter your last name here",
+            dmc.TextInput(id="register_last_name", label="Last name", placeholder="Enter your last name here",
                         required=True, size="md")
         ]),
     dmc.TextInput(
@@ -26,6 +29,7 @@ content = [
         leftSection= DashIconify(icon="bi:shield-lock", width=20)
     ),
     html.Button("Sign up", type="button", n_clicks=0, id="register_button", className="login-button"),
+    dmc.Text(id="register_error", c="red", size="sm", ta="center", mt=12),
     dmc.Text(
         [
             "Already have an account? ",
@@ -46,3 +50,34 @@ layout = dmc.Center(
     mih="100vh",
     p="md"
 )
+
+@callback(
+    Output("url", "pathname", allow_duplicate=True),
+    Output("register_error", "children"),
+    Input("register_button", "n_clicks"),
+    State("register_first_name", "value"),
+    State("register_last_name", "value"),
+    State("register_email", "value"),
+    State("register_password", "value"),
+    prevent_initial_call=True,
+)
+def handle_register(n_clicks, first_name, last_name, email, password):
+    query = QueryProcessorDuck(db)
+
+    if not n_clicks:
+        return no_update, no_update
+
+    if not check_email_validity(email):
+         return no_update, "Invalid Email"
+
+
+    if not all([first_name, last_name, email, password]):
+        return no_update, "Fill in all fields."
+
+
+    if query.get_user_info(email):
+        return no_update, "An account with that email already exists."
+
+    hashed_pass = generate_password_hash(password, method="pbkdf2:sha256")
+    query.insert_users(first_name, last_name, hashed_pass, email)
+    return "/login", ""

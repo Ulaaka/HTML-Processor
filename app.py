@@ -58,12 +58,10 @@ app.layout = dmc.MantineProvider(
     )
 )
 
-
 @server.before_request
 def show_login_first():
     if request.path == "/" and not session.get("logged_in"):
         return redirect("/login")
-
 
 @app.callback(
     Output("navbar", "style"),
@@ -74,7 +72,6 @@ def toggle_dashboard_layout(pathname):
     if pathname in EXCLUSION:
         return {"display": "none"}, ""
     return {}, "app-container"
-
 
 if __name__ == "__main__":
     webbrowser.open("http://127.0.0.1:8050/login")

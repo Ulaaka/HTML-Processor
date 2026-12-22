@@ -19,6 +19,8 @@ class QueryProcessorDuck:
         self.stop_words = set(stopwords.words('english'))
         self.con = db.con
         self.table = self.con.execute("select * from watch_history").df()
+        self.users_table = self.con.execute("select * from users").df()
+
         self.quarter_month_map = { 
             1: [1, 2, 3],
             2: [4, 5, 6],
@@ -38,6 +40,21 @@ class QueryProcessorDuck:
         sql = """INSERT OR IGNORE INTO watch_history (video_url, video_name, video_type, video_category, video_length, channel_url, channel_name, time_stamp) VALUES (?,?,?,?,?,?,?,?)"""
         self.con.executemany(sql, history_list)
  
+    def insert_users(self, first_name, last_name, password_hashed, email):
+        """
+        Inserts parsed info into database
+        """
+        sql = """INSERT OR IGNORE INTO users (first_name, last_name, password_hashed, email) VALUES (?,?,?,?)"""
+        self.con.execute(sql, [first_name, last_name, password_hashed, email])
+
+    def get_user_info(self, email):
+        df = self.users_table.copy()
+        returned = df[df["email"] == email]
+        if returned.empty:
+            return None
+        result = returned.iloc[0]
+        return result["first_name"], result["last_name"], result["password_hashed"], result["email"]
+
     def date_range_handler(self, lower_range=None, upper_range=None, as_dataframe=False):
         """
         :param lower_range: lower boundary of date range

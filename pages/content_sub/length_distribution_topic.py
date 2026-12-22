@@ -4,7 +4,7 @@ from queries.query_connection import query
 from dash import html, dcc, callback, Output, Input, State
 from main.html_parser import category_mapping
 
-from main.organiser import create_id_name
+from utils.helpers import create_id_name
 from main.visual import (
     table,
     hbar,
