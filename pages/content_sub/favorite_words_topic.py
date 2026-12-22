@@ -1,9 +1,8 @@
 
 import dash_bootstrap_components as dbc
-from queries.query_connection import query
 from dash import html, dcc, callback, Output, Input, State
+from utils.helpers import create_id_name, get_query
 
-from utils.helpers import create_id_name
 from main.visual import (
     table,
     scatter_graph,
@@ -36,8 +35,8 @@ def favorite_words_layout():
 
     date_range = create_date_range(
         id=DATE_RANGE_ID,
-        first_day=query.first_day(),
-        last_day=query.last_day(),
+        first_day=get_query().first_day(),
+        last_day=get_query().last_day(),
         as_row=False
     )
 
@@ -107,7 +106,7 @@ def update_table(value, start_date, end_date, video_category, video_type):
     else:
         video_type = video_type.lower()
 
-    df = query.the_most_repeated_words(
+    df = get_query().the_most_repeated_words(
         limit=value,
         video_type=video_type,
         video_category=video_category,
@@ -146,7 +145,7 @@ def download_favorite_words_csv(_, value, start_date, end_date, video_category, 
     else:
         video_type = video_type.lower()
 
-    df = query.the_most_repeated_words(
+    df = get_query().the_most_repeated_words(
         limit=value,
         video_type=video_type,
         video_category=video_category,

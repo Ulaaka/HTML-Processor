@@ -1,9 +1,9 @@
 
 import networkx as nx
 import plotly.graph_objects as go
-import dash_bootstrap_components as dbc
 from dash import html, dcc, callback, Output, Input
-from queries.query_connection import query
+from utils.helpers import get_query
+
 from utils.helpers import create_id_name
 from main.visual import (
     cluster_graph,
@@ -51,7 +51,7 @@ def channel_network_layout():
 
 
 def get_network():
-    score_board = query.channels_network()
+    score_board = get_query.channels_network()
     G = nx.Graph()
 
     for (a, b), w in score_board.items():

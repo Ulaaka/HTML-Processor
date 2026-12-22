@@ -1,6 +1,6 @@
 
 import dash_bootstrap_components as dbc
-from queries.query_connection import query
+from utils.helpers import get_query
 from dash import html, dcc, callback, Output, Input, State
 
 from main.visual import (
@@ -42,8 +42,8 @@ def most_watched_layout():
 
     date_range = create_date_range(
         id=DATE_RANGE_ID,
-        first_day=query.first_day(),
-        last_day=query.last_day(),
+        first_day=get_query().first_day(),
+        last_day=get_query().last_day(),
         name="Date Range"
     )
 
@@ -76,13 +76,13 @@ def most_watched_layout():
     Input(DATE_RANGE_ID, "end_date")
 )
 def update_table(value, start_date, end_date):
-    df_tree_map = query.most_watched_channel_alternative(
+    df_tree_map = get_query().most_watched_channel_alternative(
         limit=value,
         lower_range=start_date,
         upper_range=end_date
     )
 
-    df_pareto = query.the_most_watched_channel_pareto(
+    df_pareto = get_query().the_most_watched_channel_pareto(
         limit=value,
         lower_range=start_date,
         upper_range=end_date
@@ -120,7 +120,7 @@ def update_table(value, start_date, end_date):
     prevent_initial_call=True
 )
 def download_most_watched_channels_csv(_, value, start_date, end_date):
-    df = query.most_watched_channel_alternative(
+    df = get_query().most_watched_channel_alternative(
         limit=value,
         lower_range=start_date,
         upper_range=end_date

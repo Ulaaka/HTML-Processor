@@ -61,7 +61,7 @@ layout = dmc.Center(
     prevent_initial_call=True,
 )
 def handle_login(n_clicks, email, password):
-    query = QueryProcessorDuck(db)
+    query = QueryProcessorDuck(db, email)
 
     if not n_clicks:
         return no_update, no_update
@@ -72,16 +72,16 @@ def handle_login(n_clicks, email, password):
     if not all([email, password]):
         return no_update, "Enter All Fields"
 
-    result = query.get_user_info(email)
+    result = query.get_user_info()
     if not result:
         return no_update, "Unregistered Email"
 
-    first_name, last_name, password_hashed, user_email = result
+    first_name, last_name, password_hashed, user_email, user_id = result
     if not check_password_hash(password_hashed, password):
         return no_update, "Invalid Password"
 
     session["logged_in"] = True
-    session["user_info"] = [first_name, last_name, user_email]
+    session["user_info"] = [first_name, last_name, user_email, int(user_id)]
 
     return "/upload", ""
 

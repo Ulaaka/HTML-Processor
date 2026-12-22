@@ -55,11 +55,11 @@ layout = dmc.Center(
     prevent_initial_call=True,
 )
 def handle_login(n_clicks, password, password_verify):
-    query = QueryProcessorDuck(db)
+    email = session.get("verified_email")
+
+    query = QueryProcessorDuck(db, email)
     password_req_str = """The password must be at least 8 characters and should include a combination of numbers,
     letters and special characters (!$@%)"""
-
-    email = session.get("verified_email")
 
     if not n_clicks:
         return no_update, no_update
@@ -67,12 +67,10 @@ def handle_login(n_clicks, password, password_verify):
     if not check_email_validity(email):
          return no_update, "Invalid Email"
 
-    result = query.get_user_info(email)
-
-    if not result:
+    if not query.get_user_info():
         return no_update, "Unregistered Email"
 
-    if not all([email, password, password_verify]):
+    if not all([password, password_verify]):
         return no_update, "Enter All Fields"
 
     if not check_password_safety(password):
@@ -83,7 +81,7 @@ def handle_login(n_clicks, password, password_verify):
 
     hashed_pass = generate_password_hash(password, method="pbkdf2:sha256")
 
-    query.update_user_password(email, hashed_pass)
+    query.update_user_password(hashed_pass)
     session.pop("verified_email", None)
     return "/login", ""
 

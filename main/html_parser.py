@@ -57,18 +57,11 @@ region_codes_list = [
 
 class HTML_Parser:
 
-    def __init__(self, html_path):
-        self.path = html_path
-        self.soup = BeautifulSoup(self.html_reader(), "lxml")
-        self.history_list = self.html_parser()
+    def __init__(self, html_text, user_id):
+        self.soup = BeautifulSoup(html_text, "lxml")
+        self.history_list = self.html_parser(user_id)
 
-    def html_reader(self):
-        with open(self.path, "r", encoding="utf-8") as file:
-            html_content = file.read()
-
-        return html_content
-
-    def html_parser(self):
+    def html_parser(self, user_id):
         request = Requests()
         general_list = []
         matches = list(self.soup.find_all("div", class_="outer-cell mdl-cell mdl-cell--12-col mdl-shadow--2dp"))
@@ -78,7 +71,7 @@ class HTML_Parser:
 
         with concurrent.futures.ThreadPoolExecutor(max_workers=10) as executor:
             for result in list(executor.map(lambda section: self.section_parsing(section, request), sections)):
-                general_list.extend(result)
+                general_list.extend((user_id, *row) for row in result)
 
         return general_list
 

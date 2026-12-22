@@ -1,12 +1,11 @@
 import dash_bootstrap_components as dbc
 from dash import Input, Output, State, callback, dcc, html
+from utils.helpers import create_id_name, get_query
 
-from utils.helpers import create_id_name
-from queries.query_connection import query
 from main.visual import (
     bar_graph,
     create_accordion,
-    create_card,
+    create_card, 
     create_date_range,
     create_download_button,
     create_dropdown,
@@ -42,8 +41,8 @@ def busiest_weeks_layout():
 
     date_range = create_date_range(
         id=DATE_RANGE_ID,
-        first_day=query.first_day(),
-        last_day=query.last_day(),
+        first_day=get_query().first_day(),
+        last_day=get_query().last_day(),
         as_row=False
     )
 
@@ -93,7 +92,7 @@ def busiest_weeks_layout():
 )
 def update_graph(limit, start_date, end_date, chosen):
     # result, selected_total.sort_values("Sub Count", ascending = False), dropped.sum(), np.ceil(dropped.mean())
-    df_main, df_selected, df_total, df_avg = query.most_watched_week(
+    df_main, df_selected, df_total, df_avg = get_query().most_watched_week(
         category_or_type=chosen,
         limit=limit,
         lower_range=start_date,
@@ -127,7 +126,7 @@ def update_graph(limit, start_date, end_date, chosen):
     prevent_initial_call=True
 )
 def download_busiest_weeks_csv(_, limit, start_date, end_date, chosen):
-    df = query.most_watched_week(
+    df = get_query().most_watched_week(
         category_or_type=chosen,
         limit=limit,
         lower_range=start_date,

@@ -2,7 +2,9 @@ from django.template.loader import render_to_string
 from django.core.mail import EmailMessage
 from decouple import config
 import random, re
-
+from flask import session
+from queries.db_queries_duckdb import QueryProcessorDuck
+from queries.query_connection import db
 
 def create_id_name(page_name):
     """
@@ -22,6 +24,10 @@ def create_id_name(page_name):
         "accordion",
     ]
     return {i: f"i_{page_name}_{i}" for i in visual_types}
+
+def get_query():
+    user_info = session.get("user_info")
+    return QueryProcessorDuck(db, user_info[2])
 
 def check_email_validity(email):
     """

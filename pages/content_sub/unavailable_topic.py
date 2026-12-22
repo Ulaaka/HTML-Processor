@@ -1,7 +1,7 @@
 from dash import Input, Output, State, callback, dash_table, dcc, html
 import dash_bootstrap_components as dbc
-from utils.helpers import create_id_name
-from queries.query_connection import query
+from utils.helpers import create_id_name, get_query
+
 from main.visual import (
     TABLE_STYLE,
     create_card,
@@ -28,8 +28,8 @@ def unavailable_layout():
 
     date_range = create_date_range(
         id=DATE_RANGE_ID,
-        first_day=query.first_day(),
-        last_day=query.last_day()
+        first_day=get_query().first_day(),
+        last_day=get_query().last_day()
     )
 
     download_button = create_download_button(id=DOWNLOAD_BUTTON_ID)
@@ -57,7 +57,7 @@ def unavailable_layout():
     Input(DATE_RANGE_ID, "end_date")
 )
 def update_table(search, start_date, end_date):
-    df = query.unavailable_videos(lower_range=start_date, upper_range=end_date)
+    df = get_query().unavailable_videos(lower_range=start_date, upper_range=end_date)
 
     data, cols = table(table_df=df, url="Channel URL", search=search, accordion=False)
 
@@ -73,7 +73,7 @@ def update_table(search, start_date, end_date):
     prevent_initial_call=True
 )
 def download_unavailable_csv(_, search, start_date, end_date):
-    df = query.unavailable_videos(lower_range=start_date, upper_range=end_date)
+    df = get_query().unavailable_videos(lower_range=start_date, upper_range=end_date)
 
     if search:
         df = df[

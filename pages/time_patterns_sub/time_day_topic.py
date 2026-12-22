@@ -1,8 +1,8 @@
 import dash_bootstrap_components as dbc
-from queries.query_connection import query
 from dash import html, dcc, callback, Output, Input, State
 from main.html_parser import category_mapping
-from utils.helpers import create_id_name
+from utils.helpers import create_id_name, get_query
+
 from main.visual import (
     table,
     clock,
@@ -32,8 +32,8 @@ def time_day_layout():
 
     date_range = create_date_range(
         id=DATE_RANGE_ID,
-        first_day=query.first_day(),
-        last_day=query.last_day(),
+        first_day=get_query().first_day(),
+        last_day=get_query().last_day(),
         as_row=False
     )
 
@@ -85,7 +85,7 @@ def update_graph(video_category, video_type, start_date, end_date):
     video_category = None if video_category == 'All' else video_category
     video_type = None if video_type == 'All' else video_type.lower()
 
-    df = query.time_of_the_day(
+    df = get_query().time_of_the_day(
         lower_range=start_date,
         upper_range=end_date,
         video_type=video_type,
@@ -107,7 +107,7 @@ def download_time_day_csv(_, video_category, video_type, start_date, end_date):
     video_category = None if video_category == 'All' else video_category
     video_type = None if video_type == 'All' else video_type.lower()
 
-    df = query.time_of_the_day(
+    df = get_query().time_of_the_day(
         lower_range=start_date,
         upper_range=end_date,
         video_type=video_type,

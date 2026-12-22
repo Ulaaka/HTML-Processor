@@ -62,7 +62,7 @@ layout = dmc.Center(
     prevent_initial_call=True,
 )
 def handle_register(n_clicks, first_name, last_name, email, password):
-    query = QueryProcessorDuck(db)
+    query = QueryProcessorDuck(db, email)
 
     password_req_str = """The password must be at least 8 characters and should include a combination of numbers,
     letters and special characters (!$@%)"""
@@ -79,7 +79,7 @@ def handle_register(n_clicks, first_name, last_name, email, password):
     if not all([first_name, last_name, email, password]):
         return no_update, "Enter All Fields"
 
-    if query.get_user_info(email):
+    if query.get_user_info():
         return no_update, "An account with that email already exists."
 
     hashed_pass = generate_password_hash(password, method="pbkdf2:sha256")

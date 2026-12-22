@@ -2,9 +2,8 @@
 import dash_bootstrap_components as dbc
 import dash_mantine_components as dmc
 from dash import Input, Output, State, callback, dcc, html
+from utils.helpers import create_id_name, get_query
 
-from utils.helpers import create_id_name
-from queries.query_connection import query
 from main.visual import (
     table,
     timestamp_formatter,
@@ -33,8 +32,8 @@ BLOCKS_ID = name_dict["blocks"]
 def rabbit_hole_layout():
     date_range = create_date_range(
         id=DATE_RANGE_ID,
-        first_day=query.first_day(),
-        last_day=query.last_day()
+        first_day=get_query().first_day(),
+        last_day=get_query().last_day()
     )
 
     card = create_card(
@@ -105,7 +104,7 @@ def create_top_list(result):
     Input(DATE_RANGE_ID, "end_date")
 )
 def update_timeline(start_date, end_date):
-    df, top_5, length, minutes, first_video_stamp = query.longest_rabbit_hole(
+    df, top_5, length, minutes, first_video_stamp = get_query().longest_rabbit_hole(
         lower_range=start_date,
         upper_range=end_date
     )
@@ -142,7 +141,7 @@ def update_timeline(start_date, end_date):
     prevent_initial_call=True
 )
 def download_rabbit_hole_csv(_, start_date, end_date):
-    df = query.longest_rabbit_hole(start_date, end_date)
+    df = get_query().longest_rabbit_hole(start_date, end_date)
 
     return dcc.send_data_frame(
         df.to_csv,

@@ -1,14 +1,14 @@
 
 import dash_bootstrap_components as dbc
-from queries.query_connection import query
 from dash import html, dcc, callback, Output, Input, State
 from main.html_parser import category_mapping
-from utils.helpers import create_id_name
+from utils.helpers import create_id_name, get_query
+
 from main.visual import (
     bar_graph,
     table,
     create_card,
-    create_dropdown,
+    create_dropdown, 
     create_download_button,
     create_accordion,
     create_filter_panel
@@ -64,7 +64,7 @@ def update_graph(video_category):
     if video_category == "All":
         video_category = None
 
-    df = query.video_length_trend_over_month(
+    df = get_query().video_length_trend_over_month(
         video_category=video_category
     )
 
@@ -97,7 +97,7 @@ def download_format_trend_csv(_, video_category):
     if video_category == "All":
         video_category = None
 
-    df = query.video_length_trend_over_month(
+    df = get_query().video_length_trend_over_month(
         video_category=video_category
     )
 

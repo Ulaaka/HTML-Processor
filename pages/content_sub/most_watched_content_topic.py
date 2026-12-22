@@ -1,9 +1,8 @@
 import dash_bootstrap_components as dbc
 from dash import Input, Output, State, callback, dcc, html
-
 from main.html_parser import category_mapping
-from utils.helpers import create_id_name
-from queries.query_connection import query
+from utils.helpers import create_id_name, get_query
+
 from main.visual import (
     create_accordion,
     create_card,
@@ -40,8 +39,8 @@ def most_watched_content_layout():
 
     date_range = create_date_range(
         id=DATE_RANGE_ID,
-        first_day=query.first_day(),
-        last_day=query.last_day(),
+        first_day=get_query().first_day(),
+        last_day=get_query().last_day(),
         as_row=False
     )
 
@@ -98,7 +97,7 @@ def update_table(value, start_date, end_date, video_category, video_type):
     video_category = None if video_category == "All" else video_category
     video_type = None if video_type == "All" else video_type.lower()
 
-    df = query.the_most_watched_videos(
+    df = get_query().the_most_watched_videos(
         limit=value,
         video_type=video_type,
         video_category=video_category,
@@ -130,7 +129,7 @@ def download_most_watched_content_csv(_, value, start_date, end_date, video_cate
     video_category = None if video_category == "All" else video_category
     video_type = None if video_type == "All" else video_type.lower()
 
-    df = query.the_most_watched_videos(
+    df = get_query().the_most_watched_videos(
         limit=value,
         video_type=video_type,
         video_category=video_category,
