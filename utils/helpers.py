@@ -36,6 +36,19 @@ def check_email_validity(email):
         return True
     return False
 
+def check_password_safety(password):
+    """
+    Checks the composition of the password given the requirement
+
+    /requirement/
+    (The password must be at least 8 characters and should include a combination of numbers,
+    letters and special characters (!$@%))
+    """
+
+    if len(password) >= 8 and re.search(r"\d", password) and re.search(r"[A-Za-z]", password) and re.search(r"[!$@%]", password):
+        return True
+    else:
+        return False
 def generate_random_digits(digits_size):
     """
     Generates random digits for user authentication for two factor verification

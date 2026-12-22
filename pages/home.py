@@ -9,7 +9,7 @@ dash.register_page(__name__, path="/", name="Home")
 URL_COLS = ["Video URL", "Channel URL"]
 
 df = (
-    query.table.copy()
+    query.history_table.copy()
     .rename(columns={
         "video_url": "Video URL",
         "video_name": "Video Name",

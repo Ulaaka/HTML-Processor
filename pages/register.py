@@ -5,7 +5,7 @@ from dash_iconify import DashIconify
 from werkzeug.security import generate_password_hash
 from queries.query_connection import db
 from queries.db_queries_duckdb import QueryProcessorDuck
-from utils.helpers import check_email_validity
+from utils.helpers import check_email_validity, check_password_safety
 dash.register_page(__name__, path="/register", name="Register")
 
 content = [
@@ -64,20 +64,26 @@ layout = dmc.Center(
 def handle_register(n_clicks, first_name, last_name, email, password):
     query = QueryProcessorDuck(db)
 
+    password_req_str = """The password must be at least 8 characters and should include a combination of numbers,
+    letters and special characters (!$@%)"""
+
     if not n_clicks:
         return no_update, no_update
 
     if not check_email_validity(email):
          return no_update, "Invalid Email"
 
+    if not check_password_safety(password):
+        return no_update, password_req_str
 
     if not all([first_name, last_name, email, password]):
-        return no_update, "Fill in all fields."
-
+        return no_update, "Enter All Fields"
 
     if query.get_user_info(email):
         return no_update, "An account with that email already exists."
 
     hashed_pass = generate_password_hash(password, method="pbkdf2:sha256")
+
+    # insert user info
     query.insert_users(first_name, last_name, hashed_pass, email)
     return "/login", ""

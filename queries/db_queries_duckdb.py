@@ -18,7 +18,7 @@ class QueryProcessorDuck:
 
         self.stop_words = set(stopwords.words('english'))
         self.con = db.con
-        self.table = self.con.execute("select * from watch_history").df()
+        self.history_table = self.con.execute("select * from watch_history").df()
         self.users_table = self.con.execute("select * from users").df()
 
         self.quarter_month_map = { 
@@ -107,7 +107,7 @@ class QueryProcessorDuck:
         Finds distinct categories found in watch history
         """
 
-        df = self.table.copy()
+        df = self.history_table.copy()
         result = df['video_category'].nunique()
         return result
 
@@ -237,7 +237,7 @@ class QueryProcessorDuck:
 
         chosen = "video_category" if category_or_type == "Category" else "video_type"
 
-        df = self.table.copy()
+        df = self.history_table.copy()
 
         last_day = self.last_day()
         df['time_stamp'] = df['time_stamp'].dt.normalize()
@@ -382,7 +382,7 @@ class QueryProcessorDuck:
 
         chosen = "video_category" if category_or_type == "Category" else "video_type"
 
-        df = self.table.copy()
+        df = self.history_table.copy()
 
         df['time_stamp'] = df['time_stamp'].dt.normalize()
 
@@ -417,7 +417,7 @@ class QueryProcessorDuck:
         """
         chosen = "video_category" if category_or_type == "Category" else "video_type"
 
-        df = self.table.copy()
+        df = self.history_table.copy()
 
         df['combined'] = df['time_stamp'].dt.strftime("%Y-%m")
         df['ranked'] =  df['combined'].rank(method = 'dense', ascending = False)
@@ -446,7 +446,7 @@ class QueryProcessorDuck:
         """
         chosen = "video_category" if category_or_type == "Category" else "video_type"
 
-        df = self.table.copy()
+        df = self.history_table.copy()
 
         df = df.assign(Year=df['time_stamp'].dt.year, month=df['time_stamp'].dt.month)
 
@@ -510,7 +510,7 @@ class QueryProcessorDuck:
 
         chosen = "video_category" if category_or_type == "Category" else "video_type"
 
-        df = self.table.copy()
+        df = self.history_table.copy()
 
         df['year'] = df['time_stamp'].dt.year
 
@@ -741,7 +741,7 @@ class QueryProcessorDuck:
         :return df: Filtered dataframe to the given args
         """
 
-        df = self.table.copy()
+        df = self.history_table.copy()
 
         if video_type:
             df = df[df['video_type'] == video_type]
@@ -880,7 +880,7 @@ class QueryProcessorDuck:
         """
 
 
-        df = self.table.copy()
+        df = self.history_table.copy()
         df = df[(df['time_stamp'].dt.year == year) & (df['time_stamp'].dt.month_name() == month)]
 
         if video_category:
@@ -926,7 +926,7 @@ class QueryProcessorDuck:
         :return df: Filtered dataframe to the given args
         """
 
-        df = self.table.copy()
+        df = self.history_table.copy()
 
         if year:
             df = df[(df['time_stamp'].dt.year == year)]
@@ -948,7 +948,7 @@ class QueryProcessorDuck:
         return df
 
     def all_months(self, year):
-        df = self.table.copy()
+        df = self.history_table.copy()
         df = df[df['time_stamp'].dt.year == year]
         df = df.assign(
             month_name = df['time_stamp'].dt.month_name(),
@@ -1005,7 +1005,7 @@ class QueryProcessorDuck:
 
         THRESHOLD = 60
 
-        df = self.table.copy()
+        df = self.history_table.copy()
         df = df.assign(Year=df['time_stamp'].dt.year, Month=pd.Categorical(df['time_stamp'].dt.month_name(), categories=self.month_order, ordered=True))
 
         df = df[df['Year'] == year] if year else df
@@ -1037,7 +1037,7 @@ class QueryProcessorDuck:
 
         MIN_EDGE = 2
 
-        df = self.create_session_groups(self.table.copy())
+        df = self.create_session_groups(self.history_table.copy())
 
         df = df[(df["channel_name"] != df["channel_name"].shift()) | (df["group"] != df["group"].shift())]
         result = df.groupby("group", as_index = False)["channel_name"].agg(list)
@@ -1096,7 +1096,7 @@ class QueryProcessorDuck:
 
         THRESHOLD = 100
 
-        df = self.table.copy()
+        df = self.history_table.copy()
         df = df.assign(Year=df['time_stamp'].dt.year, Month=pd.Categorical(df['time_stamp'].dt.month_name(), categories=self.month_order, ordered=True))
 
         df = df[df['Year'] == year] if year else df
@@ -1121,7 +1121,7 @@ class QueryProcessorDuck:
         Total number of unique videos by type
         """
 
-        df = self.table.copy()
+        df = self.history_table.copy()
         result= (
             df.drop_duplicates(subset = "video_url")
             .groupby("video_type", as_index = False)["historyID"].count()
@@ -1135,7 +1135,7 @@ class QueryProcessorDuck:
         :return datetime object:
         """
 
-        df = self.table.copy()
+        df = self.history_table.copy()
         result  = df["time_stamp"].max() - df["time_stamp"].min()
         return result
 
@@ -1144,7 +1144,7 @@ class QueryProcessorDuck:
         Total number of unique channels
         """
 
-        df = self.table.copy()
+        df = self.history_table.copy()
         result = df["channel_url"].nunique()
         return result
 
@@ -1154,7 +1154,7 @@ class QueryProcessorDuck:
         :return df: history + forecast rows with Week label, value, lower/upper bounds
         """
 
-        df = self.table.copy()
+        df = self.history_table.copy()
         ts = df['time_stamp'].dt.normalize()
         df['week_start'] = ts - pd.to_timedelta(ts.dt.weekday, unit='D')
 
@@ -1371,7 +1371,7 @@ class QueryProcessorDuck:
         return result.drop(columns = ["video_url"]), new_df
 
     def max_video_length(self):
-        df = self.table.copy()
+        df = self.history_table.copy()
         return df["video_length"].max()
 
     def find_count_max(self, df):

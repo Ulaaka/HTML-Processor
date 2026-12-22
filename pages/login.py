@@ -4,6 +4,7 @@ import dash_mantine_components as dmc
 from dash_iconify import DashIconify
 from flask import session
 from werkzeug.security import check_password_hash
+from utils.helpers import check_email_validity
 from queries.db_queries_duckdb import QueryProcessorDuck
 from queries.query_connection import db
 
@@ -60,7 +61,10 @@ def handle_login(n_clicks, email, password):
     if not n_clicks:
         return no_update, no_update
 
-    if not email or not password:
+    if not check_email_validity(email):
+         return no_update, "Invalid Email"
+
+    if not all([email, password]):
         return no_update, "Enter All Fields"
 
     result = query.get_user_info(email)
@@ -72,11 +76,9 @@ def handle_login(n_clicks, email, password):
         return no_update, "Invalid Password"
 
     session["logged_in"] = True
-    session["user"] = {
-        "first_name": first_name,
-        "last_name": last_name,
-        "email": user_email,
-    }
+
+    session["user_info"] = [first_name, last_name, user_email]
+
     return "/upload", ""
 
 
