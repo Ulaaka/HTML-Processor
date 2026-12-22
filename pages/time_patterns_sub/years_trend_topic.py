@@ -1,8 +1,7 @@
 import dash_bootstrap_components as dbc
 from dash import Input, Output, State, callback, dcc, html
+from utils.helpers import create_id_name, get_query
 
-from main.organiser import create_id_name
-from queries.query_connection import query
 from main.visual import (
     bar_graph,
     create_accordion,
@@ -60,7 +59,7 @@ def years_trend_layout():
     Input(SHOW_BY_ID, "value")
 )
 def update_graph(chosen):
-    df = query.yearly_trend_update(category_or_type=chosen)
+    df = get_query().yearly_trend_update(category_or_type=chosen)
 
     figure = bar_graph(
         df,
@@ -85,6 +84,6 @@ def update_graph(chosen):
     prevent_initial_call=True
 )
 def download_year_trend_csv(_, chosen):
-    df = query.yearly_trend_update(category_or_type=chosen)
+    df = get_query().yearly_trend_update(category_or_type=chosen)
 
     return dcc.send_data_frame(df.to_csv, "year_trend_all_years.csv", index=False)

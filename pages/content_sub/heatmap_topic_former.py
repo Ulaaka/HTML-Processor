@@ -1,9 +1,8 @@
 
 import dash_bootstrap_components as dbc
-from queries.query_connection import query
 from dash import html, dcc, callback, Output, Input, State
+from utils.helpers import create_id_name, get_query
 
-from main.organiser import create_id_name
 from main.visual import (
     table,
     heatmap_graph,
@@ -29,7 +28,7 @@ DOWNLOAD_BUTTON_ID = name_dict["download_button"]
 ACCORDION_ID = name_dict["accordion"]
 
 def heatmap_layout():
-    years = query.all_years()
+    years = get_query().all_years()
 
     card = create_card(name="Watch Activity Heatmap For Selected Month")
     year_dropdown = create_dropdown(
@@ -81,7 +80,7 @@ def heatmap_layout():
     Input(YEAR_DROPDOWN_ID, "value")
 )
 def set_months_options(selected_year):
-    options = query.all_months(selected_year)
+    options = get_query().all_months(selected_year)
     return options, options[0]
 
 
@@ -128,7 +127,7 @@ def download_heatmap_csv(_, video_category, video_type, year, month):
     video_category = None if video_category == "All" else video_category
     video_type = None if video_type == "All" else video_type.lower()
 
-    df = query.calendar_heatmap(
+    df = get_query().calendar_heatmap(
         year=year,
         month=month,
         video_category=video_category,

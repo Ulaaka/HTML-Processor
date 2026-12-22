@@ -1,4 +1,3 @@
-
 from nltk.corpus import stopwords
 import re
 import pandas as pd
@@ -11,14 +10,19 @@ class QueryProcessorDuck:
     Contains the functions for querying the database
     """
 
-    def __init__(self, db):
+    USER_FILTER = "user_id IN (SELECT user_id FROM users WHERE email = ?)"
+
+    def __init__(self, db, email):
         """
         Constructor for database querying class
         """
 
         self.stop_words = set(stopwords.words('english'))
         self.con = db.con
-        self.table = self.con.execute("select * from watch_history").df()
+        self.email = email
+        self.history_table = self.con.execute(f"SELECT * FROM watch_history WHERE {self.USER_FILTER}", [email]).df()
+        self.users_table = self.con.execute(f"SELECT * FROM users WHERE {self.USER_FILTER}", [email]).df()
+
         self.quarter_month_map = { 
             1: [1, 2, 3],
             2: [4, 5, 6],
@@ -35,19 +39,45 @@ class QueryProcessorDuck:
         """
         Inserts parsed info into database
         """
-        sql = """INSERT OR IGNORE INTO watch_history (video_url, video_name, video_type, video_category, video_length, channel_url, channel_name, time_stamp) VALUES (?,?,?,?,?,?,?,?)"""
+        sql = """INSERT OR IGNORE INTO watch_history (user_id, video_url, video_name, video_type, video_category, video_length, channel_url, channel_name, time_stamp) VALUES (?,?,?,?,?,?,?,?,?)"""
         self.con.executemany(sql, history_list)
- 
+
+    def insert_users(self, first_name, last_name, password_hashed, email):
+        """
+        Inserts parsed info into database
+        """
+        sql = """INSERT OR IGNORE INTO users (first_name, last_name, password_hashed, email) VALUES (?,?,?,?)"""
+        self.con.execute(sql, [first_name, last_name, password_hashed, email])
+
+    def get_user_info(self):
+        df = self.users_table.copy()
+        returned = df[df["email"] == self.email]
+        if returned.empty:
+            return None
+        result = returned.iloc[0]
+        return result["first_name"], result["last_name"], result["password_hashed"], result["email"], result["user_id"]
+
+    def update_user_password(self, hashed_password):
+
+        sql = """
+            UPDATE users
+            SET password_hashed = ?
+            WHERE email = ?
+        """
+
+        self.con.execute(sql, [hashed_password, self.email])
+
     def date_range_handler(self, lower_range=None, upper_range=None, as_dataframe=False):
         """
+        Builds a WHERE clause that always filters by the current user, plus the optional date range
         :param lower_range: lower boundary of date range
         :param upper_range: upper boundary of data range
         :param as_dataframe: if want to return as dataframe or not
         :return df: when as_dataframe is set to True, returns the filtered df
         :return time_query, params: string to use into a sql statement and parameters needed to execute
         """
-        conditions = []
-        params = []
+        conditions = [self.USER_FILTER]
+        params = [self.email]
 
         if lower_range:
             conditions.append("time_stamp >= ?")
@@ -57,7 +87,7 @@ class QueryProcessorDuck:
             conditions.append("time_stamp <= ?")
             params.append(upper_range)
 
-        time_query = f"WHERE {' AND '.join(conditions)}" if conditions else ""
+        time_query = f"WHERE {' AND '.join(conditions)}"
 
         if as_dataframe:
             query = "SELECT * FROM watch_history " + time_query
@@ -90,7 +120,7 @@ class QueryProcessorDuck:
         Finds distinct categories found in watch history
         """
 
-        df = self.table.copy()
+        df = self.history_table.copy()
         result = df['video_category'].nunique()
         return result
 
@@ -220,9 +250,12 @@ class QueryProcessorDuck:
 
         chosen = "video_category" if category_or_type == "Category" else "video_type"
 
-        df = self.table.copy()
+        df = self.history_table.copy()
 
         last_day = self.last_day()
+        if last_day is None:
+            return pd.DataFrame(columns=['Date', 'Day of Week', category_or_type, 'Sub Count', 'Total Count'])
+
         df['time_stamp'] = df['time_stamp'].dt.normalize()
 
         df = pd.merge(
@@ -245,17 +278,13 @@ class QueryProcessorDuck:
     def unique_type_find(self):
 
         type_set = set()
-        sql = "SELECT video_url from watch_history"
-        self.con.execute(sql)
-        output = self.con.fetchall()
+        sql = f"SELECT video_url FROM watch_history WHERE {self.USER_FILTER}"
+        output = self.con.execute(sql, [self.email]).fetchall()
 
         for i in output:
-            match = re.search(r"(?:https?://)?(?:www\.)?youtube\.com/([^/?#]+)", i[0])
+            match = re.search(r"(?:https?://)?(?:www\.)?youtube\.com/([^/?#]+)", i[0] or "")
             if match:
-                section = match.group(1)
-
-            if section not in type_set:
-                type_set.add(section)
+                type_set.add(match.group(1))
 
         return type_set
 
@@ -307,23 +336,21 @@ class QueryProcessorDuck:
 
     def last_day(self):
         """
-        Finds the last recorded day
+        Finds the last recorded day (None if the user has no history)
         """
 
-        sql_last_date = """SELECT MAX(time_stamp) as last_day from watch_history"""
-        self.con.execute(sql_last_date)
-        last_date = self.con.fetchone()[0].date()
-        return last_date
+        sql_last_date = f"SELECT MAX(time_stamp) FROM watch_history WHERE {self.USER_FILTER}"
+        last_date = self.con.execute(sql_last_date, [self.email]).fetchone()[0]
+        return last_date.date() if last_date else None
 
     def first_day(self):
         """
-        Finds the first recorded day
+        Finds the first recorded day (None if the user has no history)
         """
 
-        sql_first_date = """SELECT MIN(time_stamp) as last_day from watch_history"""
-        self.con.execute(sql_first_date)
-        first_day = self.con.fetchone()[0].date()
-        return first_day
+        sql_first_date = f"SELECT MIN(time_stamp) FROM watch_history WHERE {self.USER_FILTER}"
+        first_day = self.con.execute(sql_first_date, [self.email]).fetchone()[0]
+        return first_day.date() if first_day else None
 
 
     def daily_trend(self, category_or_type, current_date):
@@ -334,15 +361,16 @@ class QueryProcessorDuck:
         :return df: Filtered dataframe to the given args
         """
 
-        sql = """
+        sql = f"""
             SELECT video_name, video_url, video_type, video_category, time_stamp
             FROM watch_history
-            WHERE time_stamp >= CAST(? AS DATE)
-            AND time_stamp <  CAST(? AS DATE) + INTERVAL  DAY
+            WHERE {self.USER_FILTER}
+            AND time_stamp >= CAST(? AS DATE)
+            AND time_stamp <  CAST(? AS DATE) + INTERVAL 1 DAY
             ORDER BY time_stamp ASC
         """
 
-        df = self.con.execute(sql, (current_date, current_date)).df()\
+        df = self.con.execute(sql, [self.email, current_date, current_date]).df()\
             .rename(columns={'video_name': 'Name', 'video_url': 'URL', 'video_category': 'Category',
                             'video_type': 'Type', 'time_stamp': 'Timestamp'})
 
@@ -365,7 +393,7 @@ class QueryProcessorDuck:
 
         chosen = "video_category" if category_or_type == "Category" else "video_type"
 
-        df = self.table.copy()
+        df = self.history_table.copy()
 
         df['time_stamp'] = df['time_stamp'].dt.normalize()
 
@@ -400,7 +428,7 @@ class QueryProcessorDuck:
         """
         chosen = "video_category" if category_or_type == "Category" else "video_type"
 
-        df = self.table.copy()
+        df = self.history_table.copy()
 
         df['combined'] = df['time_stamp'].dt.strftime("%Y-%m")
         df['ranked'] =  df['combined'].rank(method = 'dense', ascending = False)
@@ -429,7 +457,7 @@ class QueryProcessorDuck:
         """
         chosen = "video_category" if category_or_type == "Category" else "video_type"
 
-        df = self.table.copy()
+        df = self.history_table.copy()
 
         df = df.assign(Year=df['time_stamp'].dt.year, month=df['time_stamp'].dt.month)
 
@@ -469,9 +497,8 @@ class QueryProcessorDuck:
         Finds the last year recorded
         """
 
-        sql_last_date = """SELECT YEAR(MAX(time_stamp)) from watch_history"""
-        self.con.execute(sql_last_date)
-        last_year = self.con.fetchone()[0]
+        sql_last_date = f"SELECT YEAR(MAX(time_stamp)) FROM watch_history WHERE {self.USER_FILTER}"
+        last_year = self.con.execute(sql_last_date, [self.email]).fetchone()[0]
         return last_year
 
     def all_years(self):
@@ -479,9 +506,12 @@ class QueryProcessorDuck:
         Finds all yeas found in watch history and returned as sorted
         """
 
-        sql_last_date = """SELECT DISTINCT YEAR(time_stamp)from watch_history ORDER BY YEAR(time_stamp) DESC"""
-        self.con.execute(sql_last_date)
-        return [row[0] for row in self.con.fetchall()]
+        sql_last_date = f"""
+            SELECT DISTINCT YEAR(time_stamp) FROM watch_history
+            WHERE {self.USER_FILTER}
+            ORDER BY YEAR(time_stamp) DESC
+        """
+        return [row[0] for row in self.con.execute(sql_last_date, [self.email]).fetchall()]
 
     def yearly_trend_update(self, category_or_type, limit = 6):
         """
@@ -493,7 +523,7 @@ class QueryProcessorDuck:
 
         chosen = "video_category" if category_or_type == "Category" else "video_type"
 
-        df = self.table.copy()
+        df = self.history_table.copy()
 
         df['year'] = df['time_stamp'].dt.year
 
@@ -546,18 +576,26 @@ class QueryProcessorDuck:
 
     def number_of_unique_channels_watched_month(self, year_choice=None, month_choice=None):
         """
-        Finds the number of unique channels within the given time
-        :param year_choice: If given, defines the year the dataframe should be filtered to
-        :param month_choice: If given, defines the month the dataframe should be filtered to
-        if both params are not given, the result should include for all months found in the watch history
+        Finds the number of unique channels within the given month
+        :param year_choice: Year to filter to (defaults to the year of the last recorded day)
+        :param month_choice: Month number to filter to (defaults to the month of the last recorded day)
         :return df: Filtered dataframe to the given args
         """
         last_day = self.last_day()
-        year_choice = last_day.strftime('%Y')
-        month_choice = last_day.strftime('%m')
+        if year_choice is None and last_day:
+            year_choice = last_day.year
+        if month_choice is None and last_day:
+            month_choice = last_day.month
 
-        sql = """ SELECT DISTINCT channel_name, channel_url, COUNT(*) as count FROM watch_history WHERE YEAR(time_stamp) = ? AND MONTH(time_stamp) = ? GROUP BY channel_name, channel_url ORDER BY count DESC"""
-        df = self.con.execute(sql, [year_choice, month_choice]).df().rename(columns = {'channel_name' : 'Channel Name', 'channel_url' : 'URL', 'count' : 'Total Count'})
+        sql = f"""
+            SELECT channel_name, channel_url, COUNT(*) as count
+            FROM watch_history
+            WHERE {self.USER_FILTER}
+            AND YEAR(time_stamp) = ? AND MONTH(time_stamp) = ?
+            GROUP BY channel_name, channel_url
+            ORDER BY count DESC
+        """
+        df = self.con.execute(sql, [self.email, year_choice, month_choice]).df().rename(columns = {'channel_name' : 'Channel Name', 'channel_url' : 'URL', 'count' : 'Total Count'})
         return df
 
     def time_of_the_day(self, lower_range=None, upper_range=None, video_type=None, video_category = None):
@@ -676,10 +714,10 @@ class QueryProcessorDuck:
         :return df: Filtered dataframe to the given args
         """
 
-        sql_category = ""
-        params = []
+        time_query, params = self.date_range_handler()
+
         if video_category:
-            sql_category+="where video_category = ?"
+            time_query += " AND video_category = ?"
             params.append(video_category)
 
         sql = f"""
@@ -688,7 +726,7 @@ class QueryProcessorDuck:
                 video_type,
                 count(*) as video_type_month_total
             from watch_history
-            {sql_category}
+            {time_query}
             group by month, video_type
             order by month
         """
@@ -724,7 +762,7 @@ class QueryProcessorDuck:
         :return df: Filtered dataframe to the given args
         """
 
-        df = self.table.copy()
+        df = self.history_table.copy()
 
         if video_type:
             df = df[df['video_type'] == video_type]
@@ -790,11 +828,20 @@ class QueryProcessorDuck:
     def random_date(self):
         """
         Selects random date from known dates in the watch history (used as a helper function for random day discovery page and its accompanies by random_day_discovery)
-        :returns string:  String of random date
+        :returns string:  String of random date (None if the user has no history)
         """
 
-        self.con.execute("SELECT DISTINCT DATE(time_stamp) FROM watch_history ORDER BY random() LIMIT 1")
-        return str(self.con.fetchone()[0])
+        sql = f"""
+            SELECT d FROM (
+                SELECT DISTINCT DATE(time_stamp) AS d
+                FROM watch_history
+                WHERE {self.USER_FILTER}
+            ) AS days
+            ORDER BY random()
+            LIMIT 1
+        """
+        row = self.con.execute(sql, [self.email]).fetchone()
+        return str(row[0]) if row else None
 
     def random_day_discovery(self, category_or_type, random_date):
         """
@@ -805,14 +852,15 @@ class QueryProcessorDuck:
         :return pivot: Filtered dataframe to the given args (to be used for the graph)
         """
 
-        sql = """
+        sql = f"""
             SELECT video_name, video_url, video_type, video_category, time_stamp, channel_url, channel_name
             FROM watch_history
-            WHERE time_stamp >= CAST(? AS DATE)
+            WHERE {self.USER_FILTER}
+            AND time_stamp >= CAST(? AS DATE)
             AND time_stamp <  CAST(? AS DATE) + INTERVAL 1 DAY
             ORDER BY time_stamp ASC
         """
-        df = self.con.execute(sql, (random_date, random_date)).df()\
+        df = self.con.execute(sql, [self.email, random_date, random_date]).df()\
             .rename(columns = {'video_url' : 'Video URL', 'video_name' : 'Name',
                                 'video_type' : 'Type', 'channel_url' : 'Channel URL',
                                 'channel_name' : 'Channel Name', 'time_stamp' : 'Timestamp',
@@ -863,7 +911,7 @@ class QueryProcessorDuck:
         """
 
 
-        df = self.table.copy()
+        df = self.history_table.copy()
         df = df[(df['time_stamp'].dt.year == year) & (df['time_stamp'].dt.month_name() == month)]
 
         if video_category:
@@ -909,7 +957,7 @@ class QueryProcessorDuck:
         :return df: Filtered dataframe to the given args
         """
 
-        df = self.table.copy()
+        df = self.history_table.copy()
 
         if year:
             df = df[(df['time_stamp'].dt.year == year)]
@@ -931,7 +979,7 @@ class QueryProcessorDuck:
         return df
 
     def all_months(self, year):
-        df = self.table.copy()
+        df = self.history_table.copy()
         df = df[df['time_stamp'].dt.year == year]
         df = df.assign(
             month_name = df['time_stamp'].dt.month_name(),
@@ -988,7 +1036,7 @@ class QueryProcessorDuck:
 
         THRESHOLD = 60
 
-        df = self.table.copy()
+        df = self.history_table.copy()
         df = df.assign(Year=df['time_stamp'].dt.year, Month=pd.Categorical(df['time_stamp'].dt.month_name(), categories=self.month_order, ordered=True))
 
         df = df[df['Year'] == year] if year else df
@@ -1020,7 +1068,7 @@ class QueryProcessorDuck:
 
         MIN_EDGE = 2
 
-        df = self.create_session_groups(self.table.copy())
+        df = self.create_session_groups(self.history_table.copy())
 
         df = df[(df["channel_name"] != df["channel_name"].shift()) | (df["group"] != df["group"].shift())]
         result = df.groupby("group", as_index = False)["channel_name"].agg(list)
@@ -1079,7 +1127,7 @@ class QueryProcessorDuck:
 
         THRESHOLD = 100
 
-        df = self.table.copy()
+        df = self.history_table.copy()
         df = df.assign(Year=df['time_stamp'].dt.year, Month=pd.Categorical(df['time_stamp'].dt.month_name(), categories=self.month_order, ordered=True))
 
         df = df[df['Year'] == year] if year else df
@@ -1104,7 +1152,7 @@ class QueryProcessorDuck:
         Total number of unique videos by type
         """
 
-        df = self.table.copy()
+        df = self.history_table.copy()
         result= (
             df.drop_duplicates(subset = "video_url")
             .groupby("video_type", as_index = False)["historyID"].count()
@@ -1118,7 +1166,7 @@ class QueryProcessorDuck:
         :return datetime object:
         """
 
-        df = self.table.copy()
+        df = self.history_table.copy()
         result  = df["time_stamp"].max() - df["time_stamp"].min()
         return result
 
@@ -1127,7 +1175,7 @@ class QueryProcessorDuck:
         Total number of unique channels
         """
 
-        df = self.table.copy()
+        df = self.history_table.copy()
         result = df["channel_url"].nunique()
         return result
 
@@ -1137,7 +1185,7 @@ class QueryProcessorDuck:
         :return df: history + forecast rows with Week label, value, lower/upper bounds
         """
 
-        df = self.table.copy()
+        df = self.history_table.copy()
         ts = df['time_stamp'].dt.normalize()
         df['week_start'] = ts - pd.to_timedelta(ts.dt.weekday, unit='D')
 
@@ -1354,7 +1402,7 @@ class QueryProcessorDuck:
         return result.drop(columns = ["video_url"]), new_df
 
     def max_video_length(self):
-        df = self.table.copy()
+        df = self.history_table.copy()
         return df["video_length"].max()
 
     def find_count_max(self, df):

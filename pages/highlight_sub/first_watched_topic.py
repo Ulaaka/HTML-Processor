@@ -1,9 +1,8 @@
 import dash_bootstrap_components as dbc
 from dash import Input, Output, State, callback, dash_table, dcc, html
-
 from main.html_parser import category_mapping
-from main.organiser import create_id_name
-from queries.query_connection import query
+from utils.helpers import create_id_name, get_query
+
 from main.visual import (
     TABLE_STYLE,
     create_card,
@@ -80,7 +79,7 @@ def update_table(rows, search, video_category, video_type):
     video_category = None if video_category == "All" else video_category
     video_type = None if video_type == "All" else video_type.lower()
 
-    df = query.first_last_videos_ever_watched(
+    df = get_query().first_last_videos_ever_watched(
         rows,
         video_category=video_category,
         video_type=video_type,
@@ -105,7 +104,7 @@ def download_first_watched_csv(_, rows, search, video_category, video_type):
     video_category = None if video_category == "All" else video_category
     video_type = None if video_type == "All" else video_type.lower()
 
-    df = query.first_last_videos_ever_watched(
+    df = get_query().first_last_videos_ever_watched(
         rows,
         video_category=video_category,
         video_type=video_type,

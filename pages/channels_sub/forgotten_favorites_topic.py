@@ -1,7 +1,7 @@
 
 import dash_bootstrap_components as dbc
-from queries.query_connection import query
 from dash import html, dcc, callback, Output, Input, State
+from utils.helpers import get_query
 
 from main.visual import (
     table,
@@ -13,7 +13,7 @@ from main.visual import (
     create_accordion,
     create_details
 )
-from main.organiser import create_id_name
+from utils.helpers import create_id_name
 
 
 PAGE_NAME = "forgotten_favorites"
@@ -40,8 +40,8 @@ def forgotten_favorites_layout():
 
     date_range = create_date_range(
         id=DATE_RANGE_ID,
-        first_day=query.first_day(),
-        last_day=query.last_day(),
+        first_day=get_query().first_day(),
+        last_day=get_query().last_day(),
         name="Date Range"
     )
 
@@ -70,7 +70,7 @@ def forgotten_favorites_layout():
     Input(DATE_RANGE_ID, "end_date")
 )
 def update_table(value, start_date, end_date):
-    df = query.the_longest_untouched_channel(
+    df = get_query().the_longest_untouched_channel(
         limit=value,
         lower_range=start_date,
         upper_range=end_date
@@ -101,7 +101,7 @@ def update_table(value, start_date, end_date):
     prevent_initial_call=True
 )
 def download_forgotten_csv(_, value, start_date, end_date):
-    df = query.the_longest_untouched_channel(
+    df = get_query().the_longest_untouched_channel(
         limit=value,
         lower_range=start_date,
         upper_range=end_date

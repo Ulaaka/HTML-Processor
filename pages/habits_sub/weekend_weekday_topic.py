@@ -1,8 +1,7 @@
 import dash_bootstrap_components as dbc
 from dash import Input, Output, State, callback, dcc, html
+from utils.helpers import create_id_name, get_query
 
-from main.organiser import create_id_name
-from queries.query_connection import query
 from main.visual import (
     create_accordion,
     create_card,
@@ -36,8 +35,8 @@ def weekend_weekday_layout():
 
     date_range = create_date_range(
         id=DATE_RANGE_ID,
-        first_day=query.first_day(),
-        last_day=query.last_day(),
+        first_day=get_query().first_day(),
+        last_day=get_query().last_day(),
         as_row=False
     )
 
@@ -80,7 +79,7 @@ def weekend_weekday_layout():
     Input(FILTER_ID, "value")
 )
 def update_graph(start_date, end_date, category_or_type):
-    df_main, df_comp, avg, max, min = query.weekday_vs_weekend_alternative(
+    df_main, df_comp, avg, max, min = get_query().weekday_vs_weekend_alternative(
         category_or_type=category_or_type,
         lower_range=start_date,
         upper_range=end_date
@@ -114,7 +113,7 @@ def update_graph(start_date, end_date, category_or_type):
     prevent_initial_call=True
 )
 def download_weekend_weekday_csv(_, start_date, end_date, category_or_type):
-    result = query.weekday_vs_weekend_alternative(
+    result = get_query().weekday_vs_weekend_alternative(
         category_or_type=category_or_type,
         lower_range=start_date,
         upper_range=end_date,

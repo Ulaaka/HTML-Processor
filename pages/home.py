@@ -1,30 +1,37 @@
 import dash
 from dash import html, dcc, dash_table, Input, Output, callback
-from queries.query_connection import query
+from flask import session
 from main.visual import TABLE_STYLE, table, block
 import dash_bootstrap_components as dbc
+from utils.helpers import get_query
 
 dash.register_page(__name__, path="/", name="Home")
 
 URL_COLS = ["Video URL", "Channel URL"]
 
-df = (
-    query.table.copy()
-    .rename(columns={
-        "video_url": "Video URL",
-        "video_name": "Video Name",
-        "video_type": "Video Type",
-        "video_category": "Video Category",
-        "channel_url": "Channel URL",
-        "channel_name": "Channel name",
-        "time_stamp": "Timestamp",
-    })
-    .sort_values("Timestamp")
-    .drop(columns="historyID")
-)
+
+def load_history():
+    return (
+        get_query().history_table
+        .rename(columns={
+            "video_url": "Video URL",
+            "video_name": "Video Name",
+            "video_type": "Video Type",
+            "video_category": "Video Category",
+            "channel_url": "Channel URL",
+            "channel_name": "Channel name",
+            "time_stamp": "Timestamp",
+        })
+        .sort_values("Timestamp")
+        .drop(columns="historyID")
+    )
 
 
 def layout():
+    if not session.get("user_info"):
+        return dcc.Location(href="/login", id="home_redirect")
+
+    query = get_query()
     total_days = query.total_number_days()
     reel, _, video, _ = query.find_total_videos()
     total_channels = query.total_channels()
@@ -54,4 +61,4 @@ def layout():
     Input("search_home", "value"),
 )
 def update_home_table(search):
-    return table(table_df=df, url=URL_COLS, accordion=False, search=search)
+    return table(table_df=load_history(), url=URL_COLS, accordion=False, search=search)

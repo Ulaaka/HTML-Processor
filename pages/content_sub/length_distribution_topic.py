@@ -1,10 +1,9 @@
 
 import dash_bootstrap_components as dbc
-from queries.query_connection import query
 from dash import html, dcc, callback, Output, Input, State
 from main.html_parser import category_mapping
+from utils.helpers import create_id_name, get_query
 
-from main.organiser import create_id_name
 from main.visual import (
     table,
     hbar,
@@ -44,13 +43,13 @@ def length_distribution_layout():
 
     card = create_card(name="Video Length Distribution")
 
-    min_max = query.max_video_length()
-    _, count_max = query.find_count_max(query.table.copy())
+    min_max = get_query().max_video_length()
+    _, count_max = get_query().find_count_max(get_query().history_table.copy())
 
     date_range = create_date_range(
         id=DATE_RANGE_ID,
-        first_day=query.first_day(),
-        last_day=query.last_day(),
+        first_day=get_query().first_day(),
+        last_day=get_query().last_day(),
         as_row=False
     )
 
@@ -141,7 +140,7 @@ def update_table(
     ):
         return {}, {}, []
 
-    main_df, second_df = query.video_length_distribution(
+    main_df, second_df = get_query().video_length_distribution(
         lower_range=start_date,
         upper_range=end_date,
         video_type=video_type,
@@ -198,7 +197,7 @@ def download_favorite_words_csv(
     ):
         return None
 
-    df, _ = query.video_length_distribution(
+    df, _ = get_query().video_length_distribution(
         lower_range=start_date,
         upper_range=end_date,
         video_type=video_type,

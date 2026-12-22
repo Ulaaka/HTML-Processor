@@ -1,9 +1,8 @@
 import dash_bootstrap_components as dbc
 import pandas as pd
 from dash import Input, Output, State, callback, dcc, html
+from utils.helpers import create_id_name, get_query
 
-from main.organiser import create_id_name
-from queries.query_connection import query
 from main.visual import (
     create_accordion,
     create_card,
@@ -34,8 +33,8 @@ def streaks_layout():
 
     date_range = create_date_range(
         id=DATE_RANGE_ID,
-        first_day=query.first_day(),
-        last_day=query.last_day()
+        first_day=get_query().first_day(),
+        last_day=get_query().last_day()
     )
 
     download_button = create_download_button(id=DOWNLOAD_BUTTON_ID)
@@ -68,7 +67,7 @@ def streaks_layout():
     Input(DATE_RANGE_ID, "end_date")
 )
 def update_graph(limit, start_date, end_date):
-    df = query.streak_analysis(limit=limit, lower_range=start_date, upper_range=end_date)
+    df = get_query().streak_analysis(limit=limit, lower_range=start_date, upper_range=end_date)
 
     df = df.assign(
         Start=pd.to_datetime(df["Start"]),
@@ -101,7 +100,7 @@ def update_graph(limit, start_date, end_date):
     prevent_initial_call=True
 )
 def download_streak_csv(_, limit, start_date, end_date):
-    df = query.streak_analysis(limit=limit, lower_range=start_date, upper_range=end_date)
+    df = get_query().streak_analysis(limit=limit, lower_range=start_date, upper_range=end_date)
 
     return dcc.send_data_frame(
         df.to_csv,

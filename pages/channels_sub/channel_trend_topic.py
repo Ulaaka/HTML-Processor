@@ -1,7 +1,7 @@
 import dash_bootstrap_components as dbc
 from dash import html, dcc, callback, Output, Input, State
+from utils.helpers import get_query
 
-from queries.query_connection import query
 from main.visual import (
     table,
     bump_graph,
@@ -12,7 +12,7 @@ from main.visual import (
     create_accordion,
     create_details
 )
-from main.organiser import create_id_name
+from utils.helpers import create_id_name
 from main.html_parser import category_mapping
 
 
@@ -31,7 +31,7 @@ CATEGORY_DROPDOWN_ID = f'{name_dict["dropdown"]}_category'
 
 
 def channel_trend_layout():
-    years = query.all_years()
+    years = get_query().all_years()
 
     slider = create_slider(
         id=SLIDER_ID,
@@ -106,7 +106,7 @@ def update_graph(video_category, video_type, year, limit):
     video_type = None if video_type == "All" else video_type.lower()
     year = None if year == "All" else year
 
-    df, channels_top = query.channel_trend(
+    df, channels_top = get_query.channel_trend(
         limit=limit,
         year=year,
         video_category=video_category,
@@ -146,7 +146,7 @@ def download_channel_trend_csv(_, limit, video_category, video_type, year):
     video_type = None if video_type == "All" else video_type.lower()
     year = None if year == "All" else year
 
-    df, _ = query.channel_trend(
+    df, _ = get_query.channel_trend(
         limit=limit,
         year=year,
         video_category=video_category,

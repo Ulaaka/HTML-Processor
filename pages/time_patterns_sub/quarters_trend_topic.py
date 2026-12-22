@@ -1,8 +1,7 @@
 import dash_bootstrap_components as dbc
 from dash import Input, Output, State, callback, dcc, html
+from utils.helpers import create_id_name, get_query
 
-from main.organiser import create_id_name
-from queries.query_connection import query
 from main.visual import (
     bar_graph,
     create_accordion,
@@ -27,7 +26,7 @@ GRAPH_ID = f"{PAGE_NAME}_graph"
 
 
 def quarters_trend_layout():
-    years = query.all_years()
+    years = get_query().all_years()
 
     card_page = create_card(name="Watch Activity For Selected Year By Quarters")
 
@@ -71,7 +70,7 @@ def quarters_trend_layout():
     Input(SHOW_BY_ID, "value")
 )
 def update_graph(year, chosen):
-    df = query.quarter_trend_updated(category_or_type=chosen, year=year)
+    df = get_query().quarter_trend_updated(category_or_type=chosen, year=year)
 
     figure = bar_graph(
         df,
@@ -97,7 +96,7 @@ def update_graph(year, chosen):
     prevent_initial_call=True
 )
 def download_quarter_trend_csv(_, year, chosen):
-    df = query.quarter_trend_updated(category_or_type=chosen, year=year)
+    df = get_query().quarter_trend_updated(category_or_type=chosen, year=year)
 
     return dcc.send_data_frame(
         df.to_csv,

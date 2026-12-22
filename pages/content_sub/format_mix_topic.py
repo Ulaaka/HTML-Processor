@@ -1,9 +1,8 @@
 
 import dash_bootstrap_components as dbc
-from queries.query_connection import query
 from dash import html, dcc, callback, Output, Input, State
+from utils.helpers import create_id_name, get_query
 
-from main.organiser import create_id_name
 from main.visual import (
     table,
     pie_graph,
@@ -33,8 +32,8 @@ def format_mix_layout():
 
     date_range = create_date_range(
         id=DATE_RANGE_ID,
-        first_day=query.first_day(),
-        last_day=query.last_day(),
+        first_day=get_query().first_day(),
+        last_day=get_query().last_day(),
         as_row=False
     )
 
@@ -83,7 +82,7 @@ def update_table(start_date, end_date, category):
     if category == "All":
         category = None
 
-    df = query.video_length_preference(
+    df = get_query().video_length_preference(
         video_category=category,
         lower_range=start_date,
         upper_range=end_date
@@ -112,7 +111,7 @@ def download_format_mix_csv(_, start_date, end_date, category):
     if category == "All":
         category = None
 
-    df = query.video_length_preference(
+    df = get_query().video_length_preference(
         video_category=category,
         lower_range=start_date,
         upper_range=end_date

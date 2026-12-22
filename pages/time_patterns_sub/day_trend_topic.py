@@ -1,9 +1,8 @@
 import dash_bootstrap_components as dbc
 import dash_mantine_components as dmc
 from dash import Input, Output, State, callback, dcc, html
+from utils.helpers import create_id_name, get_query
 
-from main.organiser import create_id_name
-from queries.query_connection import query
 from main.visual import (
     create_accordion,
     create_card,
@@ -33,8 +32,8 @@ SEARCH_ID = f"{PAGE_NAME}_search"
 
 
 def day_trend_layout():
-    first_day = query.first_day()
-    last_day = query.last_day()
+    first_day = get_query().first_day()
+    last_day = get_query().last_day()
 
     card_page = create_card(name="Watch Activity For Selected Day By Hour")
 
@@ -82,7 +81,7 @@ def day_trend_layout():
     Input(SEARCH_ID, "value")
 )
 def update(day, category_or_type, search):
-    table_df, graph_df = query.random_day_discovery(category_or_type, day)
+    table_df, graph_df = get_query().random_day_discovery(category_or_type, day)
 
     figure = line_graph(
         graph_df=graph_df,
@@ -117,7 +116,7 @@ def update(day, category_or_type, search):
     prevent_initial_call=True
 )
 def download_day_trend_csv(_, day, category_or_type, search):
-    table_df, _ = query.random_day_discovery(category_or_type, day)
+    table_df, _ = get_query().random_day_discovery(category_or_type, day)
 
     if search:
         table_df = table_df[

@@ -1,8 +1,7 @@
 import dash_bootstrap_components as dbc
 from dash import Input, Output, State, callback, dcc, html
+from utils.helpers import create_id_name, get_query
 
-from main.organiser import create_id_name
-from queries.query_connection import query
 from main.visual import (
     bar_graph,
     create_accordion,
@@ -70,7 +69,7 @@ def last_days_layout():
     Input(SHOW_BY_ID, "value")
 )
 def update_graph(limit, chosen):
-    df = query.last_days_trend(category_or_type=chosen, limit=limit)
+    df = get_query().last_days_trend(category_or_type=chosen, limit=limit)
 
     figure = bar_graph(
         df,
@@ -96,6 +95,6 @@ def update_graph(limit, chosen):
     prevent_initial_call=True
 )
 def download_last_days_csv(_, limit, chosen):
-    df = query.last_days_trend(category_or_type=chosen, limit=limit)
+    df = get_query().last_days_trend(category_or_type=chosen, limit=limit)
 
     return dcc.send_data_frame(df.to_csv, f"last_{limit}_days.csv", index=False)

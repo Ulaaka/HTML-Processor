@@ -1,9 +1,8 @@
 import dash_bootstrap_components as dbc
 from dash import Input, Output, State, callback, dash_table, dcc, html
-
 from main.html_parser import category_mapping
-from main.organiser import create_id_name
-from queries.query_connection import query
+from utils.helpers import create_id_name, get_query
+
 from main.visual import (
     TABLE_STYLE,
     create_card,
@@ -39,8 +38,8 @@ def explorer_layout():
 
     date_range = create_date_range(
         id=DATE_RANGE_ID,
-        first_day=query.first_day(),
-        last_day=query.last_day(),
+        first_day=get_query().first_day(),
+        last_day=get_query().last_day(),
         as_row=False
     )
 
@@ -109,7 +108,7 @@ def update_table(start_date, end_date, limit, time, video_category, video_type, 
     video_type = None if video_type == "All" else video_type.lower()
     time = None if time == "All" else time.lower()
 
-    df = query.date_type_time_func(
+    df = get_query().date_type_time_func(
         limit=limit,
         video_type=video_type,
         video_category=video_category,
@@ -145,7 +144,7 @@ def download_explorer_csv(_, start_date, end_date, limit, time, video_category, 
     video_type = None if video_type == "All" else video_type.lower()
     time = None if time == "All" else time.lower()
 
-    df = query.date_type_time_func(
+    df = get_query().date_type_time_func(
         limit=limit,
         video_type=video_type,
         video_category=video_category,

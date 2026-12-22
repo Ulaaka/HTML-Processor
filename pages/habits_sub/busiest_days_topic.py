@@ -1,8 +1,7 @@
 import dash_bootstrap_components as dbc
 from dash import Input, Output, State, callback, dcc, html
+from utils.helpers import create_id_name, get_query
 
-from main.organiser import create_id_name
-from queries.query_connection import query
 from main.visual import (
     bar_graph,
     create_accordion,
@@ -44,8 +43,8 @@ def busiest_days_layout():
 
     date_range = create_date_range(
         id=DATE_RANGE_ID,
-        first_day=query.first_day(),
-        last_day=query.last_day(),
+        first_day=get_query().first_day(),
+        last_day=get_query().last_day(),
         as_row=False
     )
 
@@ -109,7 +108,7 @@ def busiest_days_layout():
 def update_graph(limit, start_date, end_date, chosen, weekday):
     weekday = None if weekday == "All" else weekday
 
-    df_main, df_weekday, df_selected, df_total, df_avg = query.the_busiest_day(
+    df_main, df_weekday, df_selected, df_total, df_avg = get_query().the_busiest_day(
         category_or_type=chosen,
         limit=limit,
         lower_range=start_date,
@@ -156,7 +155,7 @@ def download_busiest_days_csv(_, limit, start_date, end_date, chosen, weekday):
 
     weekday = None if weekday == "All" else weekday
 
-    df = query.the_busiest_day(
+    df = get_query().the_busiest_day(
         category_or_type=chosen,
         limit=limit,
         lower_range=start_date,

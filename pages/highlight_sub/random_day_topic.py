@@ -1,9 +1,8 @@
 import dash_bootstrap_components as dbc
 import dash_mantine_components as dmc
 from dash import Input, Output, State, callback, dcc, html
+from utils.helpers import create_id_name, get_query
 
-from main.organiser import create_id_name
-from queries.query_connection import query
 from main.visual import (
     create_accordion,
     create_card,
@@ -51,7 +50,7 @@ def random_day_layout():
     return dmc.MantineProvider(
         html.Div([
             card_page,
-            dcc.Store(id=DAY_STORE_ID, data=query.random_date()),
+            dcc.Store(id=DAY_STORE_ID, data=get_query().random_date()),
             html.Br(),
             filter_panel,
             html.Br(),
@@ -78,7 +77,7 @@ def random_day_layout():
     State(DAY_STORE_ID, "data")
 )
 def update(category_or_type, search, day):
-    table_df, graph_df = query.random_day_discovery(category_or_type, day)
+    table_df, graph_df = get_query().random_day_discovery(category_or_type, day)
 
     figure = line_graph(
         graph_df=graph_df,
@@ -112,7 +111,7 @@ def update(category_or_type, search, day):
     prevent_initial_call=True
 )
 def download_random_day_csv(_, category_or_type, search, day):
-    table_df, _ = query.random_day_discovery(category_or_type, day)
+    table_df, _ = get_query().random_day_discovery(category_or_type, day)
 
     if search:
         table_df = table_df[
