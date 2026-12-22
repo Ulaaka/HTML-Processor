@@ -30,7 +30,12 @@ content = [
     dmc.Text(
         ["Don't have an account? ",
             dcc.Link("Create an account", href="/register")],
-        c="dimmed", size="sm", ta="center", mt=25,
+        c="dimmed", size="sm", ta="center", mt=25
+    ),
+    dmc.Text(
+        ["Forgot your password? ",
+            dcc.Link("Reset Password", href="/reset_code")],
+        c="dimmed", size="sm", ta="center", mt=25
     )
 ]
 
@@ -76,7 +81,6 @@ def handle_login(n_clicks, email, password):
         return no_update, "Invalid Password"
 
     session["logged_in"] = True
-
     session["user_info"] = [first_name, last_name, user_email]
 
     return "/upload", ""

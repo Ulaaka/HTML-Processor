@@ -7,11 +7,12 @@ from flask import session
 dash.register_page(__name__, path="/upload", name="Upload")
 
 content = [
-    dmc.Text("Upload your history\n", size="30px", fw=800, ta="center", mb=5),
+    dmc.Text("Upload your history", size="30px", fw=800, ta="center", mb=5),
+    html.Br(),
     dcc.Upload(
         id="history_upload",
         accept=".html",
-        multiple=False,
+        multiple=True,
         children=dmc.Stack(
             align="center",
             gap=8,
@@ -22,7 +23,7 @@ content = [
         ),
         className = "drag-drop"
     ),
-    dmc.Text(id="upload-status", size="sm", ta="center", mt=15)
+    dmc.Text(id="upload_status", size="sm", ta="center", mt=15)
 ]
 
 layout = dmc.Center(
@@ -50,9 +51,9 @@ layout = dmc.Center(
 )
 
 @callback(
-    Output("upload-status", "children"),
-    Input("history-upload", "contents"),
-    State("history-upload", "filename"),
+    Output("upload_status", "children"),
+    Input("history_upload", "contents"),
+    State("history_upload", "filename"),
     prevent_initial_call=True
 )
 def show_file(contents, filename):

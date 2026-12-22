@@ -84,6 +84,5 @@ def handle_register(n_clicks, first_name, last_name, email, password):
 
     hashed_pass = generate_password_hash(password, method="pbkdf2:sha256")
 
-    # insert user info
     query.insert_users(first_name, last_name, hashed_pass, email)
     return "/login", ""

@@ -49,6 +49,10 @@ def check_password_safety(password):
         return True
     else:
         return False
+
+
+
+# Sends random digits for verification
 def generate_random_digits(digits_size):
     """
     Generates random digits for user authentication for two factor verification
@@ -63,7 +67,7 @@ def generate_random_digits(digits_size):
     return digits_string
 
 # need to adjust after creating the user table
-def send_reset_digits(digits_size, username=None, userID=None):
+def send_reset_digits(digits_size, user_email):
     """
     Sends random confirmation code of dynamic size to the user's registered email
     Inspired from:
@@ -73,13 +77,6 @@ def send_reset_digits(digits_size, username=None, userID=None):
     :return: the sent random code
     """
     try:
-        if username:
-            email_query = "SELECT email_address FROM users WHERE username = %s"
-            self.cursor.execute(email_query, (username, ))
-            user_email = self.cursor.fetchone()[0]
-
-        if userID:
-            user_email = self.query.get_user_info(userID)[1]
 
         number = generate_random_digits(digits_size)
         subject = "Reset Password"
@@ -98,5 +95,6 @@ def send_reset_digits(digits_size, username=None, userID=None):
         email.content_subtype = 'html'
         email.send()
         return number
-    except:
+    except Exception as e:
+        print(e)
         return None

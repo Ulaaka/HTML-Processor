@@ -4,7 +4,10 @@ import dash_mantine_components as dmc
 from dash import html, dcc, Input, Output
 from flask import request, redirect, session
 from decouple import config
-import webbrowser
+import webbrowser, django, os
+
+os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'settings')
+django.setup()
 
 app = dash.Dash(
     __name__,
@@ -16,7 +19,7 @@ app = dash.Dash(
 server = app.server
 server.secret_key = config("SECRET_KEY")
 
-EXCLUSION = ["/login", "/register", "/upload"]
+EXCLUSION = ["/login", "/register", "/upload", "/reset_code"]
 
 brand = html.Span(
     [
