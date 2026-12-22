@@ -1,62 +1,55 @@
 import dash
-from dash import html
+from dash import html, dcc, callback, Output, Input, no_update
 import dash_mantine_components as dmc
 from dash_iconify import DashIconify
+from flask import session
+
+
+# based on this https://github.com/leberber/google-auth-flask-session/tree/main
 dash.register_page(__name__, path="/login", name="Login")
 
-login_button_style = {
-    "background": "#E418C2ff",
-    "padding": "8px 20px",
-    "border": "none",
-    "borderRadius": "20px",
-    "color": "white",
-    "fontSize": "16px",
-    "width": "100%",
-    "cursor": "pointer",
-}
+content = [
+    dmc.Text("Sign in", size="30px", fw=800, ta="center", mb=5),
+    dmc.Text("Sign in to see your dashboard", c="dimmed", size="sm", ta="center", mb=30),
+    dmc.TextInput(
+        id="login_email", label="Email address", placeholder="Enter your email",
+        required=True, size="md", mb=20,
+        leftSection= DashIconify(icon="ic:round-alternate-email", width=20)
+    ),
+    dmc.PasswordInput(
+        id="login_password", label="Password", placeholder="Enter your password",
+        required=True, size="md", mb=25,
+        leftSection= DashIconify(icon="bi:shield-lock", width=20)
+    ),
+    html.Button("Sign in", type="button", n_clicks=0, id="login_button",
+                className="login-button"),
+    dmc.Text(
+        ["Don't have an account? ",
+            dcc.Link("Create an account", href="/register")],
+        c="dimmed", size="sm", ta="center", mt=25,
+    )
+]
 
 layout = dmc.Center(
     dmc.Paper(
-        shadow="sm",
-        p="30px",
-        mt=60,
-        children=[
-            html.Div(
-                style={"width": "300px"},
-                children=[
-                    dmc.Text("Sign in", size="xl", fw=700),
-                    dmc.Text("Please log in to continue", c="gray", size="xs", mb=10),
-                    dmc.TextInput(
-                        label="Email",
-                        placeholder="Enter your Email",
-                        required=True,
-                        mb=12,
-                        leftSection=DashIconify(icon="ic:round-alternate-email", width=20),
-                    ),
-                    dmc.PasswordInput(
-                        label="Password",
-                        placeholder="Enter your password",
-                        required=True,
-                        mb=20,
-                        leftSection=DashIconify(icon="bi:shield-lock", width=20),
-                    ),
-                    html.Button(
-                        "Sign in",
-                        type="button",
-                        id="login-button",
-                        style=login_button_style,
-                    ),
-                    dmc.Flex(
-                        mt=10,
-                        gap="xs",
-                        align="center",
-                        children=[
-                            dmc.Text("Don't have an account?", c="gray", size="xs"),
-                            html.A("Sign up", href="/register", style={"fontSize": "12px"}),
-                        ],
-                    ),
-                ],
-            )
-        ],
-    )
+        shadow="lg",
+        p=45,
+        radius="lg",
+        w="100%",
+        maw=460,
+        children=content
+    ),
+    mih="100vh",
+    p="md"
 )
+
+@callback(
+    Output("url", "pathname", allow_duplicate = True),
+    Input("login_button", "n_clicks"),
+    prevent_initial_call=True
+)
+def go_to_upload(n_clicks):
+    if not n_clicks:
+        return dash.no_update
+    session["logged_in"] = True
+    return "/upload"
