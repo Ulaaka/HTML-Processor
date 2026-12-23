@@ -22,7 +22,6 @@ Export YouTube watch history and load it once, and explore what, when, which you
 - [Usage](#usage)
 - [Acknowledgements](#acknowledgements)
 - [Conclusion](#conclusion)
-
 ---
 ## Demo video
 
@@ -111,7 +110,6 @@ Home
 │   ├── database_connection_duckdb.py
 │   ├── database_connection.py
 │   └── database_creation             # Contains script for database creation (for both MySQL and DuckDB)
-├── load_data.py
 ├── main
 │   ├── html_parser.py
 │   ├── html_processor.py
@@ -274,25 +272,8 @@ from database.database_connection_duckdb import DatabaseDuck
 from queries.db_queries_duckdb import QueryProcessorDuck
 
 db = DatabaseDuck()
-query = QueryProcessorDuck(db)
 ```
-
-Load your history once by running `load_data.py` with your file name in `data_folder` (it must exist):
-
-```python
-import os
-from main.html_parser import HTML_Parser
-from main.html_processor import HTML_Processor
-from queries.query_connection import db
-
-parser = HTML_Parser(os.path.join("data_folder", "watch-history.html"))
-HTML_Processor(parser.history_list, db)
-```
-
-```bash
-python load_data.py
-```
-
+-- needs to be fixed tho
 ### Option 2: MySQL
 
 **1) Create the database and table.** Run the MySQL block from the top of the `database_creation` file (everything above the "Translated to duckDB here" comment):
@@ -327,24 +308,11 @@ from queries.db_queries import QueryProcessor
 
 query = QueryProcessor()   # opens the MySQL connection itself
 ```
-
-**4) Load your history.** `HTML_Processor` is wired to DuckDB, so for MySQL call the insert directly:
-
-```python
-import os
-from main.html_parser import HTML_Parser
-from queries.query_connection import query
-
-parser = HTML_Parser(os.path.join("data_folder", "watch-history.html"))
-query.insert_history(parser.history_list)
-```
-
 ---
 
 ## Usage
 
 ```bash
-python load_data.py     # Running once is enough
 python app.py
 ```
 
