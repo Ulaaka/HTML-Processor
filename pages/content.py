@@ -1,5 +1,5 @@
-import dash_bootstrap_components as dbc
 import dash
+import dash_bootstrap_components as dbc
 
 from .content_sub.content_side_bar import sidebar_content
 from .content_sub.most_watched_content_topic import most_watched_content_layout

@@ -1,5 +1,7 @@
 import dash_bootstrap_components as dbc
+
 from dash import Input, Output, State, callback, dcc, html
+
 from main.html_parser import category_mapping
 from utils.helpers import create_id_name, get_query
 

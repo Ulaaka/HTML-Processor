@@ -1,19 +1,19 @@
-import dash
-from dash import html, dcc, Input, Output, callback, State, no_update
+import dash, hmac
 import dash_mantine_components as dmc
+
+from dash import html, dcc, Input, Output, callback, State, no_update
 from utils.helpers import send_reset_digits
 from flask import session, current_app
 from dash_iconify import DashIconify
+
 from utils.helpers import check_email_validity
 from queries.query_connection import db
-from queries.db_queries_duckdb import QueryProcessorDuck
-import hmac
+from queries.db_queries_duckdb import userQueries
 
 DIGITS_SIZE = 4
 LEAP = 1000
 
 dash.register_page(__name__, path="/reset_code", name="Reset Code")
-
 
 def hash_code(email, code):
     key = str(current_app.secret_key).encode()
@@ -113,7 +113,7 @@ def countdown(time):
     prevent_initial_call=True
 )
 def send_code(n_clicks, user_email):
-    query = QueryProcessorDuck(db, user_email)
+    query = userQueries(db)
 
     if not n_clicks:
         return no_update, no_update, no_update
@@ -121,7 +121,7 @@ def send_code(n_clicks, user_email):
     if not check_email_validity(user_email):
          return "Invalid Email", no_update, no_update
 
-    if not query.get_user_info():
+    if not query.get_user_info_by_email(user_email):
          return "Email is not registered", no_update, no_update
 
     code = send_reset_digits(DIGITS_SIZE, user_email)

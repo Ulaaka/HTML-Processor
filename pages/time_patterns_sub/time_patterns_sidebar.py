@@ -1,5 +1,6 @@
-from dash import html
 import dash_bootstrap_components as dbc
+
+from dash import html
 
 path_pagename_map_content = {
     "/time_patterns/day_trend": "Day Trend",

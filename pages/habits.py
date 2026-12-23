@@ -1,5 +1,5 @@
-import dash_bootstrap_components as dbc
 import dash
+import dash_bootstrap_components as dbc
 
 from .habits_sub.habits_sidebar import sidebar_habits
 from .habits_sub.busiest_days_topic import busiest_days_layout

@@ -1,10 +1,11 @@
-import dash
+import dash, webbrowser, django, os
+
 import dash_bootstrap_components as dbc
 import dash_mantine_components as dmc
+
 from dash import html, dcc, Input, Output
 from flask import request, redirect, session
 from decouple import config
-import webbrowser, django, os
 
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'settings')
 django.setup()

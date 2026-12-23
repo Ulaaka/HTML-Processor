@@ -4,24 +4,59 @@ import pandas as pd
 import numpy as np
 from statsmodels.tsa.arima.model import ARIMA
 
+class userQueries:
+
+    """
+    Contains the functions for queries users table
+    """
+
+    def __init__(self, db):
+        self.con = db.con
+
+    def get_user_info_by_email(self, email):
+        if not email:
+            return None
+
+        sql = (
+            "SELECT first_name, last_name, password_hashed, email, user_id "
+            "FROM users WHERE email = ?"
+        )
+        params = [email.strip().lower()]
+        result = self.con.execute(sql, params).fetchone()
+
+        return None if not result else result
+
+    def update_password(self, user_id, hashed_password):
+        sql = "UPDATE users SET password_hashed = ? WHERE user_id = ?"
+        params = [hashed_password, user_id]
+        self.con.execute(sql, params)
+
+    def insert_users(self, first_name, last_name, password_hashed, email):
+        """
+        Inserts parsed info into database
+        """
+        sql = """INSERT OR IGNORE INTO users (first_name, last_name, password_hashed, email) VALUES (?,?,?,?)"""
+        self.con.execute(sql, [first_name, last_name, password_hashed, email])
+
+
 class QueryProcessorDuck:
 
     """
-    Contains the functions for querying the database
+    Contains the functions for querying the watch history table
     """
 
-    USER_FILTER = "user_id IN (SELECT user_id FROM users WHERE email = ?)"
+    USER_FILTER = "user_id = ?"
 
-    def __init__(self, db, email):
+    def __init__(self, db, user_id):
         """
         Constructor for database querying class
         """
 
         self.stop_words = set(stopwords.words('english'))
         self.con = db.con
-        self.email = email
-        self.history_table = self.con.execute(f"SELECT * FROM watch_history WHERE {self.USER_FILTER}", [email]).df()
-        self.users_table = self.con.execute(f"SELECT * FROM users WHERE {self.USER_FILTER}", [email]).df()
+        self.user_id = user_id
+        self.history_table = self.con.execute(f"SELECT * FROM watch_history WHERE {self.USER_FILTER}", [user_id]).df()
+        self.users_table = self.con.execute(f"SELECT * FROM users WHERE {self.USER_FILTER}", [user_id]).df()
 
         self.quarter_month_map = { 
             1: [1, 2, 3],
@@ -42,31 +77,6 @@ class QueryProcessorDuck:
         sql = """INSERT OR IGNORE INTO watch_history (user_id, video_url, video_name, video_type, video_category, video_length, channel_url, channel_name, time_stamp) VALUES (?,?,?,?,?,?,?,?,?)"""
         self.con.executemany(sql, history_list)
 
-    def insert_users(self, first_name, last_name, password_hashed, email):
-        """
-        Inserts parsed info into database
-        """
-        sql = """INSERT OR IGNORE INTO users (first_name, last_name, password_hashed, email) VALUES (?,?,?,?)"""
-        self.con.execute(sql, [first_name, last_name, password_hashed, email])
-
-    def get_user_info(self):
-        df = self.users_table.copy()
-        returned = df[df["email"] == self.email]
-        if returned.empty:
-            return None
-        result = returned.iloc[0]
-        return result["first_name"], result["last_name"], result["password_hashed"], result["email"], result["user_id"]
-
-    def update_user_password(self, hashed_password):
-
-        sql = """
-            UPDATE users
-            SET password_hashed = ?
-            WHERE email = ?
-        """
-
-        self.con.execute(sql, [hashed_password, self.email])
-
     def date_range_handler(self, lower_range=None, upper_range=None, as_dataframe=False):
         """
         Builds a WHERE clause that always filters by the current user, plus the optional date range
@@ -77,7 +87,7 @@ class QueryProcessorDuck:
         :return time_query, params: string to use into a sql statement and parameters needed to execute
         """
         conditions = [self.USER_FILTER]
-        params = [self.email]
+        params = [self.user_id]
 
         if lower_range:
             conditions.append("time_stamp >= ?")
@@ -279,7 +289,7 @@ class QueryProcessorDuck:
 
         type_set = set()
         sql = f"SELECT video_url FROM watch_history WHERE {self.USER_FILTER}"
-        output = self.con.execute(sql, [self.email]).fetchall()
+        output = self.con.execute(sql, [self.user_id]).fetchall()
 
         for i in output:
             match = re.search(r"(?:https?://)?(?:www\.)?youtube\.com/([^/?#]+)", i[0] or "")
@@ -340,7 +350,7 @@ class QueryProcessorDuck:
         """
 
         sql_last_date = f"SELECT MAX(time_stamp) FROM watch_history WHERE {self.USER_FILTER}"
-        last_date = self.con.execute(sql_last_date, [self.email]).fetchone()[0]
+        last_date = self.con.execute(sql_last_date, [self.user_id]).fetchone()[0]
         return last_date.date() if last_date else None
 
     def first_day(self):
@@ -349,7 +359,7 @@ class QueryProcessorDuck:
         """
 
         sql_first_date = f"SELECT MIN(time_stamp) FROM watch_history WHERE {self.USER_FILTER}"
-        first_day = self.con.execute(sql_first_date, [self.email]).fetchone()[0]
+        first_day = self.con.execute(sql_first_date, [self.user_id]).fetchone()[0]
         return first_day.date() if first_day else None
 
 
@@ -370,7 +380,7 @@ class QueryProcessorDuck:
             ORDER BY time_stamp ASC
         """
 
-        df = self.con.execute(sql, [self.email, current_date, current_date]).df()\
+        df = self.con.execute(sql, [self.user_id, current_date, current_date]).df()\
             .rename(columns={'video_name': 'Name', 'video_url': 'URL', 'video_category': 'Category',
                             'video_type': 'Type', 'time_stamp': 'Timestamp'})
 
@@ -498,7 +508,7 @@ class QueryProcessorDuck:
         """
 
         sql_last_date = f"SELECT YEAR(MAX(time_stamp)) FROM watch_history WHERE {self.USER_FILTER}"
-        last_year = self.con.execute(sql_last_date, [self.email]).fetchone()[0]
+        last_year = self.con.execute(sql_last_date, [self.user_id]).fetchone()[0]
         return last_year
 
     def all_years(self):
@@ -511,7 +521,7 @@ class QueryProcessorDuck:
             WHERE {self.USER_FILTER}
             ORDER BY YEAR(time_stamp) DESC
         """
-        return [row[0] for row in self.con.execute(sql_last_date, [self.email]).fetchall()]
+        return [row[0] for row in self.con.execute(sql_last_date, [self.user_id]).fetchall()]
 
     def yearly_trend_update(self, category_or_type, limit = 6):
         """
@@ -595,7 +605,7 @@ class QueryProcessorDuck:
             GROUP BY channel_name, channel_url
             ORDER BY count DESC
         """
-        df = self.con.execute(sql, [self.email, year_choice, month_choice]).df().rename(columns = {'channel_name' : 'Channel Name', 'channel_url' : 'URL', 'count' : 'Total Count'})
+        df = self.con.execute(sql, [self.user_id, year_choice, month_choice]).df().rename(columns = {'channel_name' : 'Channel Name', 'channel_url' : 'URL', 'count' : 'Total Count'})
         return df
 
     def time_of_the_day(self, lower_range=None, upper_range=None, video_type=None, video_category = None):
@@ -840,7 +850,7 @@ class QueryProcessorDuck:
             ORDER BY random()
             LIMIT 1
         """
-        row = self.con.execute(sql, [self.email]).fetchone()
+        row = self.con.execute(sql, [self.user_id]).fetchone()
         return str(row[0]) if row else None
 
     def random_day_discovery(self, category_or_type, random_date):
@@ -860,7 +870,7 @@ class QueryProcessorDuck:
             AND time_stamp <  CAST(? AS DATE) + INTERVAL 1 DAY
             ORDER BY time_stamp ASC
         """
-        df = self.con.execute(sql, [self.email, random_date, random_date]).df()\
+        df = self.con.execute(sql, [self.user_id, random_date, random_date]).df()\
             .rename(columns = {'video_url' : 'Video URL', 'video_name' : 'Name',
                                 'video_type' : 'Type', 'channel_url' : 'Channel URL',
                                 'channel_name' : 'Channel Name', 'time_stamp' : 'Timestamp',

@@ -1,14 +1,13 @@
+import math, textwrap
 import pandas as pd
+import numpy as np
 import plotly.express as px
 import plotly.graph_objects as go
-from dash import dash_table, dcc
 import dash_mantine_components as dmc
 import dash_bootstrap_components as dbc
+from dash import dash_table, dcc, html
 from plotly.subplots import make_subplots
-from dash import html
-import numpy as np
-import math
-import textwrap
+
 
 TABLE_STYLE = dict(
     page_size=10, 

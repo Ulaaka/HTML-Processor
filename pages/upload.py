@@ -1,14 +1,15 @@
-import dash, os, base64
-from dash import html, dcc, callback, Input, Output, State, no_update
+import dash, base64
 import dash_mantine_components as dmc
+
+from dash import html, dcc, callback, Input, Output, State, no_update
 from dash_iconify import DashIconify
 from flask import session
-from pathlib import Path
+from io import StringIO
+
 from main.html_parser import HTML_Parser
 from main.html_processor import HTML_Processor
-from io import StringIO
 from queries.query_connection import db
-from queries.db_queries_duckdb import QueryProcessorDuck
+
 
 dash.register_page(__name__, path="/upload", name="Upload")
 DATA_FOLDER = 'watch_history_storage'
@@ -87,7 +88,7 @@ def save_file(contents, filename):
     user = session.get("user_info")
 
     parser = HTML_Parser(StringIO(html_text), user[-1])
-    HTML_Processor(parser.history_list, db)
+    HTML_Processor(parser.history_list, db, user[-1])
 
     session["has_uploaded"] = True
 

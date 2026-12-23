@@ -1,6 +1,6 @@
+import main.requests as requests, asyncio, aiohttp, re
 
 from decouple import config
-import main.requests as requests, asyncio, aiohttp, re
 
 class Requests:
 

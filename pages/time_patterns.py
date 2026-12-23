@@ -1,5 +1,5 @@
-import dash_bootstrap_components as dbc
 import dash
+import dash_bootstrap_components as dbc
 
 from .time_patterns_sub.time_patterns_sidebar import sidebar_time_patterns
 from .time_patterns_sub.day_trend_topic import day_trend_layout

@@ -1,7 +1,8 @@
-from bs4 import BeautifulSoup
-from main.requests import Requests
 import dateutil.parser, concurrent.futures, asyncio, os, re
 import numpy as np
+
+from bs4 import BeautifulSoup
+from main.requests import Requests
 
 category_mapping = {
     '1': 'Film & Animation', 

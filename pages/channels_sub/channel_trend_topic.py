@@ -106,7 +106,7 @@ def update_graph(video_category, video_type, year, limit):
     video_type = None if video_type == "All" else video_type.lower()
     year = None if year == "All" else year
 
-    df, channels_top = get_query.channel_trend(
+    df, channels_top = get_query().channel_trend(
         limit=limit,
         year=year,
         video_category=video_category,
@@ -146,7 +146,7 @@ def download_channel_trend_csv(_, limit, video_category, video_type, year):
     video_type = None if video_type == "All" else video_type.lower()
     year = None if year == "All" else year
 
-    df, _ = get_query.channel_trend(
+    df, _ = get_query().channel_trend(
         limit=limit,
         year=year,
         video_category=video_category,

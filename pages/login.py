@@ -1,11 +1,13 @@
 import dash
-from dash import html, dcc, callback, Output, Input, no_update, State
 import dash_mantine_components as dmc
+
+from dash import html, dcc, callback, Output, Input, no_update, State
 from dash_iconify import DashIconify
 from flask import session
 from werkzeug.security import check_password_hash
+
 from utils.helpers import check_email_validity
-from queries.db_queries_duckdb import QueryProcessorDuck
+from queries.db_queries_duckdb import userQueries
 from queries.query_connection import db
 
 # based on this https://github.com/leberber/google-auth-flask-session/tree/main
@@ -61,7 +63,7 @@ layout = dmc.Center(
     prevent_initial_call=True,
 )
 def handle_login(n_clicks, email, password):
-    query = QueryProcessorDuck(db, email)
+    query = userQueries(db)
 
     if not n_clicks:
         return no_update, no_update
@@ -72,7 +74,7 @@ def handle_login(n_clicks, email, password):
     if not all([email, password]):
         return no_update, "Enter All Fields"
 
-    result = query.get_user_info()
+    result = query.get_user_info_by_email(email)
     if not result:
         return no_update, "Unregistered Email"
 

@@ -1,11 +1,13 @@
 import dash
-from dash import html, dcc, callback, Output, Input, no_update, State
 import dash_mantine_components as dmc
+
+from dash import html, dcc, callback, Output, Input, no_update, State
 from dash_iconify import DashIconify
 from flask import session
-from werkzeug.security import check_password_hash, generate_password_hash
+from werkzeug.security import generate_password_hash
+
 from utils.helpers import check_email_validity, check_password_safety
-from queries.db_queries_duckdb import QueryProcessorDuck
+from queries.db_queries_duckdb import  userQueries
 from queries.query_connection import db
 
 # based on this https://github.com/leberber/google-auth-flask-session/tree/main
@@ -49,7 +51,7 @@ layout = dmc.Center(
 @callback(
     Output("url", "pathname", allow_duplicate=True),
     Output("reset_password_error", "children"),
-    Input("reset_password_button", "n_clicks"), 
+    Input("reset_password_button", "n_clicks"),
     State("new_password", "value"),
     State("new_password_verify", "value"),
     prevent_initial_call=True,
@@ -57,7 +59,7 @@ layout = dmc.Center(
 def handle_login(n_clicks, password, password_verify):
     email = session.get("verified_email")
 
-    query = QueryProcessorDuck(db, email)
+    query = userQueries(db)
     password_req_str = """The password must be at least 8 characters and should include a combination of numbers,
     letters and special characters (!$@%)"""
 
@@ -67,7 +69,9 @@ def handle_login(n_clicks, password, password_verify):
     if not check_email_validity(email):
          return no_update, "Invalid Email"
 
-    if not query.get_user_info():
+    result= query.get_user_info_by_email(email)
+
+    if not result:
         return no_update, "Unregistered Email"
 
     if not all([password, password_verify]):
@@ -81,7 +85,7 @@ def handle_login(n_clicks, password, password_verify):
 
     hashed_pass = generate_password_hash(password, method="pbkdf2:sha256")
 
-    query.update_user_password(hashed_pass)
+    query.update_password(user_id=result[-1], hashed_password=hashed_pass)
     session.pop("verified_email", None)
     return "/login", ""
 

@@ -1,8 +1,10 @@
+import random, re
+
 from django.template.loader import render_to_string
 from django.core.mail import EmailMessage
 from decouple import config
-import random, re
 from flask import session
+
 from queries.db_queries_duckdb import QueryProcessorDuck
 from queries.query_connection import db
 
@@ -27,7 +29,7 @@ def create_id_name(page_name):
 
 def get_query():
     user_info = session.get("user_info")
-    return QueryProcessorDuck(db, user_info[2])
+    return QueryProcessorDuck(db, user_info[-1])
 
 def check_email_validity(email):
     """
@@ -57,8 +59,6 @@ def check_password_safety(password):
         return False
 
 
-
-# Sends random digits for verification
 def generate_random_digits(digits_size):
     """
     Generates random digits for user authentication for two factor verification
@@ -72,7 +72,6 @@ def generate_random_digits(digits_size):
 
     return digits_string
 
-# need to adjust after creating the user table
 def send_reset_digits(digits_size, user_email):
     """
     Sends random confirmation code of dynamic size to the user's registered email
