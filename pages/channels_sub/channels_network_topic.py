@@ -51,7 +51,7 @@ def channel_network_layout():
 
 
 def get_network():
-    score_board = get_query.channels_network()
+    score_board = get_query().channels_network()
     G = nx.Graph()
 
     for (a, b), w in score_board.items():
