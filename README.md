@@ -358,6 +358,12 @@ python app.py
   - [Pie Charts in Python](https://plotly.com/python/pie-charts/)
   - [Polar Charts in Python](https://plotly.com/python/polar-chart/)
   - [Bump Chart Guide](https://plotly.com/blog/bump-chart-guide/)
+- Authentication pages based on:
+  - [google-auth-flask-session]([https://plotly.com/blog/bump-chart-guide/](https://github.com/leberber/google-auth-flask-session/blob/main/pages/login.py))
+- Some of the helper functions in utils folder were based on/inspired from:
+  - [Email validity Checker](https://www.geeksforgeeks.org/python/check-if-email-address-valid-or-not-in-python/)
+  - [Send digits via email](https://sendlayer.com/blog/how-to-send-email-with-django/)
+  - [Password validity checker](https://stackoverflow.com/a/41118085)
 
 ---
 

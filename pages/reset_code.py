@@ -163,4 +163,5 @@ def handle_pin(n_clicks, entered_value):
 
     session.pop("code_hash", None)
     session["verified_email"] = email
+
     return "/reset_password", ""

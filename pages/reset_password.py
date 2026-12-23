@@ -10,7 +10,6 @@ from utils.helpers import check_email_validity, check_password_safety
 from queries.db_queries_duckdb import  userQueries
 from queries.query_connection import db
 
-# based on this https://github.com/leberber/google-auth-flask-session/tree/main
 dash.register_page(__name__, path="/reset_password", name="Reset Password")
 
 content = [
@@ -86,7 +85,9 @@ def handle_login(n_clicks, password, password_verify):
     hashed_pass = generate_password_hash(password, method="pbkdf2:sha256")
 
     query.update_password(user_id=result[-1], hashed_password=hashed_pass)
+
     session.pop("verified_email", None)
+
     return "/login", ""
 
 

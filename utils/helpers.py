@@ -36,7 +36,6 @@ def check_email_validity(email):
     Checks the validity of the input email
 
     Inspired from:
-    https://www.geeksforgeeks.org/python/check-if-email-address-valid-or-not-in-python/
     """
     regex = r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,7}"
 
@@ -76,7 +75,6 @@ def send_reset_digits(digits_size, user_email):
     """
     Sends random confirmation code of dynamic size to the user's registered email
     Inspired from:
-    https://sendlayer.com/blog/how-to-send-email-with-django/
 
     :param digits_size: the number of digits to send
     :return: the sent random code

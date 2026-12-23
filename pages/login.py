@@ -10,7 +10,6 @@ from utils.helpers import check_email_validity
 from queries.db_queries_duckdb import userQueries
 from queries.query_connection import db
 
-# based on this https://github.com/leberber/google-auth-flask-session/tree/main
 dash.register_page(__name__, path="/login", name="Login")
 
 content = [
