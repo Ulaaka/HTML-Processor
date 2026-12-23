@@ -103,20 +103,25 @@ Home
 ├── .dockerignore
 ├── assets
 │   ├── style.css
+│   ├── reset_form.html               # Verification email content form
 │   └── youtube_logo.png
-├── data_folder
-│   └── watch-history.html            # Your watch history
+├── utils
+│   └──helpers                        # Contains funcs for password, email verification and page id name creation func
 ├── database
 │   ├── database_connection_duckdb.py
 │   ├── database_connection.py
-│   └── database_creation             # Contains script for database creation (for both MySQL and DuckDB)
+│   └── database_creation             # Contains script for database (both Mysql and Duckdb)
 ├── main
 │   ├── html_parser.py
 │   ├── html_processor.py
-│   ├── organiser.py
 │   ├── requests.py
 │   └── visual.py                     # Contains visual funcs for figures and widgets
 ├── pages
+│   ├── login
+│   ├── register
+│   ├── reset_code                    # Verification code page
+│   ├── reset_password                # Password reset page
+│   ├── upload                        # Watch history upload page
 │   ├── channels_sub
 │   │   ├── channel_month_topic.py
 │   │   ├── channel_trend_topic.py

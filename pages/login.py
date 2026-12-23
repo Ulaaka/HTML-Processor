@@ -31,12 +31,13 @@ content = [
     dmc.Text(
         ["Don't have an account? ",
             dcc.Link("Create an account", href="/register")],
-        c="dimmed", size="sm", ta="center", mt=25
+        c="dimmed", size="sm", ta="center", mt=12
     ),
+    dmc.Center(dmc.Text("or", c="black", size="sm", ta="center", mt=12)),
     dmc.Text(
         ["Forgot your password? ",
             dcc.Link("Reset Password", href="/reset_code")],
-        c="dimmed", size="sm", ta="center", mt=25
+        c="dimmed", size="sm", ta="center", mt=12
     )
 ]
 
