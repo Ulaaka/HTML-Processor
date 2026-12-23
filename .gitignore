@@ -8,8 +8,10 @@ __pycache__/
 
 .env
 .DS_Store
-.vscode
-
+.vscode/*
+!.vscode/extensions.json
+!.vscode/tasks.json
+!.vscode/launch.json
 test.py
 visual_former.py
 
