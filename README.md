@@ -207,9 +207,11 @@ python -c "import nltk; nltk.download('stopwords')"
 
    It should be exactly: `data_folder/watch-history.html`.
 
-### 3. YouTube API key and env
+### 3. YouTube API key, Email Host and env
 
-Create a key in the [Google Cloud Console](https://console.cloud.google.com/) (enable **YouTube Data API v3**), then create a `.env` file in the project root (it is git-ignored, so it is not part of the repo):
+Create a key in the [Google Cloud Console](https://console.cloud.google.com/) (enable **YouTube Data API v3**), then create a `.env` file in the project root (it is git-ignored, so it is not part of the repo)
+
+You will need to create a gmail app password (EMAIL_HOST_PASSWORD in env) from [Google Account App Password](https://myaccount.google.com/apppasswords?pli=1&rapt=AEjHL4NrXmNPNO-Si6UDjeAeXrtarYomuS5lAU3cMsmRQyALsybGA_p19Cd-CBH8stb00nM2JUfiT-aRkQJN832iUUkehVodm_I9-K9_X71QeDlehQkSPH0)
 
 ```env
 YOUTUBE_API=your_api_key_here
@@ -217,8 +219,14 @@ YOUTUBE_API=your_api_key_here
 # Only needed for the MySQL option
 DATABASE_HOST=localhost
 DATABASE_USER=root
-DATABASE_PASSWORD=your_password
-DATABASE_NAME=youtube_database
+DATABASE_PASSWORD=your password
+DATABASE_NAME=youtube database
+
+SECRET_KEY = your secret key to use for flask login
+EMAIL_HOST_USER= host email
+EMAIL_HOST_PASSWORD= host password
+DJANGO_SECRET_KEY = django secret key
+
 ```
 
 ---
