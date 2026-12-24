@@ -27,14 +27,23 @@ class userQueries:
         return None if not result else result
 
     def update_password(self, user_id, hashed_password):
-        sql = "UPDATE users SET password_hashed = ? WHERE user_id = ?"
-        params = [hashed_password, user_id]
-        self.con.execute(sql, params)
+        self.con.begin()
+        try:
+            sql = "UPDATE users SET password_hashed = ? WHERE user_id = ?"
+            params = [hashed_password, user_id]
+            self.con.execute(sql,params)
+        except:
+            self.con.rollback()
 
     def update_email(self, user_id, email):
-        sql = "UPDATE users SET email = ? WHERE user_id = ?"
-        params = [email, user_id]
-        self.db.execute(sql,params)
+        self.con.begin()
+        try:
+            sql = "UPDATE users SET email = ? WHERE user_id = ?"
+            params = [email, user_id]
+            self.con.execute(sql,params)
+        except:
+            self.con.rollback()
+
 
     def insert_users(self, first_name, last_name, password_hashed, email):
         """
@@ -44,9 +53,20 @@ class userQueries:
         self.con.execute(sql, [first_name, last_name, password_hashed, email])
 
     def delete_user(self, user_id):
-        sql = "DELETE FROM users WHERE user_id = ?"
         params = [user_id]
-        self.con.execute(sql, params)
+        self.con.begin()
+        try:
+            for table in ["watch_history", "users"]:
+                self.con.execute(f"DELETE FROM {table} WHERE user_id = ?", params)
+        except:
+            self.con.rollback()
+
+    def has_history(self, user_id):
+
+        sql = "SELECT 1 FROM watch_history WHERE user_id = ? LIMIT 1"
+        params =  [user_id]
+        result = self.con.execute(sql, params).fetchone()
+        return result if result else None
 
 class QueryProcessorDuck:
 

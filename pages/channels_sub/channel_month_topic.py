@@ -7,7 +7,9 @@ from main.visual import (
     create_card,
     create_button,
     create_table,
-    create_timeline_channel
+    create_timeline_channel,
+    create_accordion,
+    create_scroll_area
 )
 
 
@@ -23,8 +25,8 @@ DOWNLOAD_BUTTON_ID = name_dict["download_button"]
 
 def channel_month_layout():
     download_button = create_button(id=DOWNLOAD_BUTTON_ID)
-    accordion = accordion(id=ACCORDION_ID)
-    scroll_area = scroll_area(id=SCROLL_ID)
+    accordion = create_accordion(id=ACCORDION_ID)
+    scroll_area = create_scroll_area(id=SCROLL_ID)
     card_page = create_card(name="Most Watched Channels For Each Month")
 
     return dmc.MantineProvider(

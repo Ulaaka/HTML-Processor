@@ -2,8 +2,9 @@
 import networkx as nx
 import plotly.graph_objects as go
 from dash import html, dcc, callback, Output, Input
-from utils.helpers import get_query
+import dash_mantine_components as dmc
 
+from utils.helpers import get_query
 from utils.helpers import create_id_name
 from main.visual import (
     create_cluster_graph,
@@ -29,6 +30,9 @@ def channel_network_layout():
         ranked = sorted(comm, key=lambda n: strength[n], reverse=True)
         label = f"Cluster {index + 1} · {len(comm)} nodes · {', '.join(str(c) for c in ranked[:SHOW_CHANNEL])}"
         options.append({"label": label, "value": index})
+
+    if not options:
+        return dmc.Text("No channel topics to show yet.", c="dimmed", ta="center", mt="lg")
 
     cluster_dropdown = create_dropdown(
         id=CLUSTER_DROPDOWN_ID,

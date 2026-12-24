@@ -39,9 +39,10 @@ def layout():
     total_channels = query.total_channels()
 
     stats = [
-        create_block(f"{total_days}", "Since the first date"),
-        create_block(f"{total_channels}", "Total Watched Channels"),
-        create_block(f"Reels: {reel} | Videos: {video}", "Total Unique Content"),
+        create_block(f"{total_days.days:,}", "Days since the first date", size=3),
+        create_block(f"{total_channels:,}", "Total Watched Channels", size=3),
+        create_block(f"{reel:,}", "Unique Reels", size=3),
+        create_block(f"{video:,}", "Unique Videos", size=3)
     ]
 
     return html.Div([

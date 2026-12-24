@@ -9,7 +9,8 @@ from main.visual import (
     create_button,
     create_filter_details,
     create_accordion,
-    create_slider
+    create_slider,
+    create_card
 )
 from utils.helpers import create_id_name
 from main.html_parser import category_mapping
@@ -40,7 +41,7 @@ def channel_trend_layout():
         increment=5
     )
 
-    card = card(name="Watch Activity Heatmap For Selected Month")
+    card = create_card(name="Watch Activity Heatmap For Selected Month")
 
     year_dropdown = create_dropdown(
         id=YEAR_DROPDOWN_ID,

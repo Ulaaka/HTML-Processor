@@ -12,7 +12,8 @@ from main.visual import (
     create_filter_panel,
     create_accordion,
     create_scroll_area,
-    create_date_range
+    create_date_range,
+    create_card
 )
 
 PAGE_NAME = "rabbit_hole"
@@ -33,7 +34,7 @@ def rabbit_hole_layout():
         last_day=get_query().last_day()
     )
 
-    card = card(
+    card = create_card(
         name="Videos watched in a row with no break longer than 20 minutes"
     )
 

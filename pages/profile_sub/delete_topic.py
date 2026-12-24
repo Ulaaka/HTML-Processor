@@ -22,7 +22,7 @@ def delete_layout():
         create_password_input("delete_password", "Current Password",
                        "Enter your current password"),
         create_checkbox("delete_confirm", "Confirm for deletion"),
-        create_button("dselete_button", "Delete my profile", className="delete-button", as_row=False),
+        create_button("delete_button", "Delete my profile", className="delete-button", as_row=False),
         dmc.Text(id="delete_message", c="red", size="sm", ta="center", mt=12)
     ])
 
