@@ -5,7 +5,7 @@ from dash import Input, Output, State, callback, dash_table, dcc, html
 from main.html_parser import category_mapping
 from utils.helpers import create_id_name, get_query
 
-from main.visual import (
+from visual import (
     TABLE_STYLE,
     create_card,
     create_button,

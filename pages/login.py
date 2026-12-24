@@ -8,7 +8,7 @@ from werkzeug.security import check_password_hash
 from utils.helpers import check_email_validity
 from queries.duckdb import userQueries
 from queries.query_connection import db
-from main.visual import (
+from visual import (
     create_button,
     create_password_input,
     create_text_input,

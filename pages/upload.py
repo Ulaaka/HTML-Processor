@@ -9,7 +9,7 @@ from main.html_parser import HTML_Parser
 from main.html_processor import HTML_Processor
 from queries.query_connection import db
 from queries.duckdb import userQueries
-from main.visual import (
+from visual import (
     create_load_screen,
     create_upload_button,
     create_paper

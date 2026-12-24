@@ -7,7 +7,7 @@ from utils.helpers import check_password_safety
 from queries.duckdb import userQueries
 from queries.query_connection import db
 from .profile_user import get_current_user
-from main.visual import (
+from visual import (
     create_password_input,
     create_button
 )

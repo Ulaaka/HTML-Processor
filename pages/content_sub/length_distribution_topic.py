@@ -3,7 +3,7 @@ from dash import html, dcc, callback, Output, Input, State
 from main.html_parser import category_mapping
 from utils.helpers import create_id_name, get_query
 
-from main.visual import (
+from visual import (
     create_table,
     create_horizontal_bar_graph,
     create_scatter_length_distribution_graph,

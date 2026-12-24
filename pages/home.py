@@ -4,7 +4,7 @@ import dash_bootstrap_components as dbc
 from dash import html, dcc, dash_table, Input, Output, callback
 from flask import session
 
-from main.visual import TABLE_STYLE, create_table, create_block
+from visual import TABLE_STYLE, create_table, create_block
 from utils.helpers import get_query
 
 dash.register_page(__name__, path="/", name="Home")

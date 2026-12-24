@@ -3,7 +3,7 @@ import pandas as pd
 from dash import Input, Output, State, callback, dcc, html
 from utils.helpers import create_id_name, get_query
 
-from main.visual import (
+from visual import (
     create_accordion,
     create_card,
     create_date_range,

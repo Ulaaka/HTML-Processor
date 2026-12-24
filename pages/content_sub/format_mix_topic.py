@@ -2,7 +2,7 @@ import dash_bootstrap_components as dbc
 from dash import html, dcc, callback, Output, Input, State
 from utils.helpers import create_id_name, get_query
 
-from main.visual import (
+from visual import (
     create_table,
     create_pie_graph,
     create_card,

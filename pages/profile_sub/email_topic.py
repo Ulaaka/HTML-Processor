@@ -13,7 +13,7 @@ from utils.helpers import (
     send_reset_digits,
     hash_code
 )
-from main.visual import (
+from visual import (
     create_password_input,
     create_countdown,
     create_error_text,

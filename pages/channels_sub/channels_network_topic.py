@@ -6,7 +6,7 @@ import dash_mantine_components as dmc
 
 from utils.helpers import get_query
 from utils.helpers import create_id_name
-from main.visual import (
+from visual import (
     create_cluster_graph,
     create_dropdown,
     create_card,

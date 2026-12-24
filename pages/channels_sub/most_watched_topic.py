@@ -3,7 +3,7 @@ import dash_bootstrap_components as dbc
 from utils.helpers import get_query
 from dash import html, dcc, callback, Output, Input, State
 
-from main.visual import (
+from visual import (
     create_table,
     create_tree_map_graph,
     create_pareto_graph,

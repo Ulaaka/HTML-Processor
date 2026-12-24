@@ -5,7 +5,7 @@ from dash import html, callback, Input, Output, no_update
 from flask import session
 
 from .profile_user import get_current_user
-from main.visual import create_button
+from visual import create_button
 
 def sidebar_profile(active_path):
     user = get_current_user()
