@@ -32,7 +32,7 @@ def channel_network_layout():
         options.append({"label": label, "value": index})
 
     if not options:
-        return dmc.Text("No channel topics to show yet.", c="dimmed", ta="center", mt="lg")
+        return dmc.Text("Data is too small to find channel patterns", c="dimmed", ta="center", mt="lg")
 
     cluster_dropdown = create_dropdown(
         id=CLUSTER_DROPDOWN_ID,

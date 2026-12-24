@@ -27,23 +27,17 @@ class userQueries:
         return None if not result else result
 
     def update_password(self, user_id, hashed_password):
-        self.con.begin()
-        try:
-            sql = "UPDATE users SET password_hashed = ? WHERE user_id = ?"
-            params = [hashed_password, user_id]
-            self.con.execute(sql,params)
-        except:
-            self.con.rollback()
+
+        sql = "UPDATE users SET password_hashed = ? WHERE user_id = ?"
+        params = [hashed_password, user_id]
+        self.con.execute(sql,params)
+
 
     def update_email(self, user_id, email):
-        self.con.begin()
-        try:
-            sql = "UPDATE users SET email = ? WHERE user_id = ?"
-            params = [email, user_id]
-            self.con.execute(sql,params)
-        except:
-            self.con.rollback()
 
+        sql = "UPDATE users SET email = ? WHERE user_id = ?"
+        params = [email, user_id]
+        self.con.execute(sql,params)
 
     def insert_users(self, first_name, last_name, password_hashed, email):
         """
@@ -51,22 +45,14 @@ class userQueries:
         """
         sql = """INSERT OR IGNORE INTO users (first_name, last_name, password_hashed, email) VALUES (?,?,?,?)"""
         params =  [first_name, last_name, password_hashed, email]
-
-        self.con.begin()
-        try:
-            self.con.execute(sql, params)
-        except:
-            self.con.rollback()
-
+        self.con.execute(sql, params)
 
     def delete_user(self, user_id):
         params = [user_id]
-        self.con.begin()
-        try:
-            for table in ["watch_history", "users"]:
-                self.con.execute(f"DELETE FROM {table} WHERE user_id = ?", params)
-        except:
-            self.con.rollback()
+
+        for table in ["watch_history", "users"]:
+            self.con.execute(f"DELETE FROM {table} WHERE user_id = ?", params)
+
 
     def has_history(self, user_id):
 
@@ -111,12 +97,7 @@ class QueryProcessorDuck:
         Inserts parsed info into database
         """
         sql = """INSERT OR IGNORE INTO watch_history (user_id, video_url, video_name, video_type, video_category, video_length, channel_url, channel_name, time_stamp) VALUES (?,?,?,?,?,?,?,?,?)"""
-
-        self.con.begin()
-        try:
-            self.con.executemany(sql, history_list)
-        except:
-            self.con.rollback()
+        self.con.executemany(sql, history_list)
 
     def date_range_handler(self, lower_range=None, upper_range=None, as_dataframe=False):
         """
