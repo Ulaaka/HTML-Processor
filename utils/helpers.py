@@ -6,7 +6,7 @@ from django.core.mail import EmailMessage
 from decouple import config
 from flask import session, current_app
 
-from queries.db_queries_duckdb import QueryProcessorDuck
+from queries.duckdb import QueryProcessorDuck
 from queries.query_connection import db
 
 def create_id_name(page_name):

@@ -1,6 +1,6 @@
 from flask import session
 
-from queries.db_queries_duckdb import userQueries
+from queries.duckdb import userQueries
 from queries.query_connection import db
 
 

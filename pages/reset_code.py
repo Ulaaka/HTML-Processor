@@ -7,7 +7,7 @@ from flask import session
 
 from utils.helpers import check_email_validity, hash_code
 from queries.query_connection import db
-from queries.db_queries_duckdb import userQueries
+from queries.duckdb import userQueries
 from main.visual import (
     create_button,
     create_pin_input,

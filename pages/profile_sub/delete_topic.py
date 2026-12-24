@@ -4,7 +4,7 @@ from dash import html, callback, Input, Output, State, no_update
 from flask import session
 from werkzeug.security import check_password_hash
 
-from queries.db_queries_duckdb import userQueries
+from queries.duckdb import userQueries
 from queries.query_connection import db
 from .profile_user import get_current_user
 from main.visual import (

@@ -6,7 +6,7 @@ from flask import session
 from werkzeug.security import check_password_hash
 
 from utils.helpers import check_email_validity
-from queries.db_queries_duckdb import userQueries
+from queries.duckdb import userQueries
 from queries.query_connection import db
 from main.visual import (
     create_button,

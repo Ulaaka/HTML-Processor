@@ -8,7 +8,7 @@ from io import StringIO
 from main.html_parser import HTML_Parser
 from main.html_processor import HTML_Processor
 from queries.query_connection import db
-from queries.db_queries_duckdb import userQueries
+from queries.duckdb import userQueries
 from main.visual import (
     create_load_screen,
     create_upload_button,
