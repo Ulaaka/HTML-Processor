@@ -1,48 +1,32 @@
 import dash
 import dash_mantine_components as dmc
 
-from dash import html, dcc, callback, Output, Input, no_update, State
-from dash_iconify import DashIconify
+from dash import callback, Output, Input, no_update, State
 from flask import session
 from werkzeug.security import generate_password_hash
 
 from utils.helpers import check_email_validity, check_password_safety
 from queries.db_queries_duckdb import  userQueries
 from queries.query_connection import db
-
+from main.visual import (
+    create_button,
+    create_password_input,
+    create_text_link,
+    create_paper
+)
 dash.register_page(__name__, path="/reset_password", name="Reset Password")
 
 content = [
     dmc.Text("Reset Password", size="30px", fw=800, ta="center", mb=5),
-    dmc.PasswordInput(
-        id="new_password", label="New Password", placeholder="Enter your new password here",
-        required=True, size="md", mb=25,
-        leftSection= DashIconify(icon="bi:shield-lock", width=20)
-    ),
-    dmc.PasswordInput(
-        id="new_password_verify", label="Password", placeholder="Enter your new password again here",
-        required=True, size="md", mb=25,
-        leftSection= DashIconify(icon="bi:shield-lock", width=20)
-    ),
-    html.Button("Submit", type="button", n_clicks=0, id="reset_password_button",
-                className="login-button"),
+    create_password_input("new_password", "New Password","Enter your new password here"),
+    create_password_input("new_password_verify", "Password", "Enter your new password again here"),
+    create_button("reset_password_button", "Submit", as_row=False),
     dmc.Text(id="reset_password_error", c="red", size="sm", ta="center", mt=12),
-    dmc.Text(
-        ["Don't want to reset password ",
-            dcc.Link("Create an account", href="/login")],
-        c="dimmed", size="sm", ta="center", mt=25
-    )
+    create_text_link("Don't want to reset password ", "Create an account", "/login")
 ]
 
 layout = dmc.Center(
-    dmc.Paper(
-        shadow="lg",
-        p=45,
-        radius="lg",
-        w="100%",
-        maw=460,
-        children=content
-    ),
+    create_paper(content, 460),
     mih="100vh",
     p="md"
 )

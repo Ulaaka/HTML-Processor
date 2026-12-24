@@ -7,14 +7,14 @@ from utils.helpers import create_id_name, get_query
 from main.visual import (
     create_accordion,
     create_card,
-    create_download_button,
+    create_button,
     create_dropdown,
     create_scroll_area,
     create_filter_panel,
-    create_single_day_pick,
-    line_graph,
-    table,
-    timeline_videos
+    create_single_day,
+    create_line_graph,
+    create_table,
+    create_timeline_videos
 )
 
 
@@ -38,7 +38,7 @@ def day_trend_layout():
 
     card_page = create_card(name="Watch Activity For Selected Day By Hour")
 
-    day_picker = create_single_day_pick(DAY_ID, first_day, last_day, "Day")
+    day_picker = create_single_day(DAY_ID, first_day, last_day, "Day")
 
     filter_dropdown = create_dropdown(
         id=FILTER_ID,
@@ -49,7 +49,7 @@ def day_trend_layout():
     )
 
     scroll_area = create_scroll_area(id=SCROLL_ID)
-    download_button = create_download_button(id=DOWNLOAD_BUTTON_ID)
+    download_button = create_button(id=DOWNLOAD_BUTTON_ID)
     accordion = create_accordion(id=ACCORDION_ID)
     filter_panel = create_filter_panel(row_list=[dbc.Row([day_picker, filter_dropdown])])
 
@@ -84,13 +84,13 @@ def day_trend_layout():
 def update(day, category_or_type, search):
     table_df, graph_df = get_query().random_day_discovery(category_or_type, day)
 
-    figure = line_graph(
+    figure = create_line_graph(
         graph_df=graph_df,
         chosen=category_or_type,
         title=f"Activity counts by hour on {day}"
     )
 
-    scroll = timeline_videos(
+    scroll = create_timeline_videos(
         table_df,
         "Name",
         "Video URL",
@@ -102,7 +102,7 @@ def update(day, category_or_type, search):
 
     return figure, scroll, [
         dbc.AccordionItem(
-            table(table_df, url=["Video URL", "Channel URL"], search=search),
+            create_table(table_df, url=["Video URL", "Channel URL"], search=search),
             title="Show Table"
         )
     ]

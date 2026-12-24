@@ -8,11 +8,11 @@ from utils.helpers import create_id_name, get_query
 from main.visual import (
     TABLE_STYLE,
     create_card,
-    create_download_button,
+    create_button,
     create_dropdown,
     create_filter_panel,
     create_number_input,
-    table
+    create_table
 )
 
 
@@ -32,7 +32,7 @@ VIDEO_TYPES = ["All", "Video", "Reel", "Unavailable"]
 
 
 def last_watched_layout():
-    card_page = create_card(name="Shows Last Watched Content Based On Filters")
+    card_page = create_card("Shows Last Watched Content Based On Filters")
 
     rows_input = create_number_input(ROWS_ID, "Rows to show", value=20)
 
@@ -52,7 +52,7 @@ def last_watched_layout():
         size=4
     )
 
-    download_button = create_download_button(id=DOWNLOAD_BUTTON_ID)
+    download_button = create_button(id=DOWNLOAD_BUTTON_ID)
     filter_panel = create_filter_panel(row_list=[dbc.Row([rows_input, category_dropdown, type_dropdown])])
 
     return html.Div([
@@ -88,7 +88,7 @@ def update_table(rows, search, video_category, video_type):
         first_or_last=False
     )
 
-    data, cols = table(table_df=df, url="URL", accordion=False, search=search)
+    data, cols = create_table(table_df=df, url="URL", accordion=False, search=search)
 
     return data, cols
 

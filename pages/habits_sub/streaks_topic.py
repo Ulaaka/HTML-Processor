@@ -7,11 +7,11 @@ from main.visual import (
     create_accordion,
     create_card,
     create_date_range,
-    create_download_button,
+    create_button,
     create_slider,
-    create_details,
-    streaks_graph,
-    table
+    create_filter_details,
+    create_streaks_graph,
+    create_table
 )
 
 
@@ -27,7 +27,7 @@ GRAPH_ID = f"{PAGE_NAME}_graph"
 
 
 def streaks_layout():
-    card_page = create_card(name="Longest Streaks During Selected Period")
+    card_page = create_card("Longest Streaks During Selected Period")
 
     slider = create_slider(id=SLIDER_ID, min_value=5, max_value=20, value=10)
 
@@ -37,11 +37,10 @@ def streaks_layout():
         last_day=get_query().last_day()
     )
 
-    download_button = create_download_button(id=DOWNLOAD_BUTTON_ID)
+    download_button = create_button(id=DOWNLOAD_BUTTON_ID)
     accordion = create_accordion(id=ACCORDION_ID)
-    details = create_details(
-        row_list=
-        [
+    details = create_filter_details(
+        row_list=[
             slider,
             dbc.Row([date_range])
         ]
@@ -75,7 +74,7 @@ def update_graph(limit, start_date, end_date):
         Streak=[f"{n} days" for n in df["Total Days"]]
     )
 
-    figure = streaks_graph(
+    figure = create_streaks_graph(
         graph_df=df,
         x_start="Start",
         x_end="End",
@@ -85,7 +84,7 @@ def update_graph(limit, start_date, end_date):
 
     return figure, [
         dbc.AccordionItem(
-            table(table_df=df),
+            create_table(table_df=df),
             title="Show Table"
         )
     ]

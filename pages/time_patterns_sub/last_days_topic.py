@@ -4,14 +4,14 @@ from dash import Input, Output, State, callback, dcc, html
 from utils.helpers import create_id_name, get_query
 
 from main.visual import (
-    bar_graph,
+    create_stacked_bar_graph,
     create_accordion,
     create_card,
-    create_download_button,
+    create_button,
     create_dropdown,
     create_slider,
-    create_details,
-    table
+    create_filter_details,
+    create_table
 )
 
 
@@ -28,7 +28,7 @@ GRAPH_ID = f"{PAGE_NAME}_graph"
 
 
 def last_days_layout():
-    card_page = create_card(name="Watch Activity For Selected Last Days")
+    card_page = create_card("Watch Activity For Selected Last Days")
 
     slider = create_slider(id=SLIDER_ID, min_value=1, max_value=30, value=7)
 
@@ -41,11 +41,10 @@ def last_days_layout():
         as_row=True
     )
 
-    download_button = create_download_button(id=DOWNLOAD_BUTTON_ID)
+    download_button = create_button(id=DOWNLOAD_BUTTON_ID)
     accordion = create_accordion(id=ACCORDION_ID)
-    details = create_details(
-        row_list=
-        [
+    details = create_filter_details(
+        row_list=[
             slider,
             show_by_dropdown
         ]
@@ -72,7 +71,7 @@ def last_days_layout():
 def update_graph(limit, chosen):
     df = get_query().last_days_trend(category_or_type=chosen, limit=limit)
 
-    figure = bar_graph(
+    figure = create_stacked_bar_graph(
         df,
         chosen,
         x_axis="Date",
@@ -82,7 +81,7 @@ def update_graph(limit, chosen):
 
     return figure, [
         dbc.AccordionItem(
-            table(table_df=df),
+            create_table(table_df=df),
             title="Show Table"
         )
     ]

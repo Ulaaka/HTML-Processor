@@ -4,15 +4,15 @@ from utils.helpers import get_query
 from dash import html, dcc, callback, Output, Input, State
 
 from main.visual import (
-    table,
-    tree_map,
-    pareto_chart,
+    create_table,
+    create_tree_map_graph,
+    create_pareto_graph,
     create_card,
     create_slider,
     create_date_range,
-    create_download_button,
+    create_button,
     create_accordion,
-    create_details
+    create_filter_details
 )
 from utils.helpers import create_id_name
 
@@ -47,10 +47,10 @@ def most_watched_layout():
         name="Date Range"
     )
 
-    download_button = create_download_button(id=DOWNLOAD_BUTTON_ID)
+    download_button = create_button(id=DOWNLOAD_BUTTON_ID)
     accordion = create_accordion(id=ACCORDION_ID)
 
-    details = create_details(row_list=[slider, date_range])
+    details = create_filter_details(row_list=[slider, date_range])
 
     return html.Div([
         card,
@@ -88,7 +88,7 @@ def update_table(value, start_date, end_date):
         upper_range=end_date
     )
 
-    fig_tree_map = tree_map(
+    fig_tree_map = create_tree_map_graph(
         df_tree_map,
         constant="Channels",
         layer_list=["Channel Name", "Type"],
@@ -96,7 +96,7 @@ def update_table(value, start_date, end_date):
         color="Total Watch"
     )
 
-    fig_pareto = pareto_chart(
+    fig_pareto = create_pareto_graph(
         df_pareto,
         x_axis="Channel Name",
         y_axis_bar="Total Watch",
@@ -105,7 +105,7 @@ def update_table(value, start_date, end_date):
 
     return fig_tree_map, fig_pareto, [
         dbc.AccordionItem(
-            table(table_df=df_tree_map, url="URL"),
+            create_table(table_df=df_tree_map, url="URL"),
             title="Show data"
         )
     ]

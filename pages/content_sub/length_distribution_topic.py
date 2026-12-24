@@ -1,20 +1,19 @@
-
 import dash_bootstrap_components as dbc
 from dash import html, dcc, callback, Output, Input, State
 from main.html_parser import category_mapping
 from utils.helpers import create_id_name, get_query
 
 from main.visual import (
-    table,
-    hbar,
-    scatter_length_distribution,
+    create_table,
+    create_horizontal_bar_graph,
+    create_scatter_length_distribution_graph,
     create_card,
     create_date_range,
     create_dropdown,
-    create_download_button,
+    create_button,
     create_accordion,
-    create_details,
-    create_range
+    create_filter_details,
+    create_number_range
 )
 
 
@@ -41,7 +40,7 @@ ACCORDION_ID = name_dict["accordion"]
 
 def length_distribution_layout():
 
-    card = create_card(name="Video Length Distribution")
+    card = create_card("Video Length Distribution")
 
     min_max = get_query().max_video_length()
     _, count_max = get_query().find_count_max(get_query().history_table.copy())
@@ -53,14 +52,14 @@ def length_distribution_layout():
         as_row=False
     )
 
-    mins_filter = create_range(
+    mins_filter = create_number_range(
         "Video Length (mins)",
         MINS_MIN_ID,
         MINS_MAX_ID,
         [0, min_max]
     )
 
-    counts_filter = create_range(
+    counts_filter = create_number_range(
         "View Count",
         COUNT_MIN_ID,
         COUNT_MAX_ID,
@@ -83,14 +82,14 @@ def length_distribution_layout():
         size=4
     )
 
-    download_button = create_download_button(id=DOWNLOAD_BUTTON_ID)
+    download_button = create_button(id=DOWNLOAD_BUTTON_ID)
     accordion = create_accordion(id=ACCORDION_ID)
 
-    details = create_details(
+    details = create_filter_details(
         row_list=[
-            dbc.Row([mins_filter, counts_filter],className="g-3 mb-3"),
-            dbc.Row([ date_range, type_dropdown, category_dropdown])
-                 ]
+            dbc.Row([mins_filter, counts_filter], className="g-3 mb-3"),
+            dbc.Row([date_range, type_dropdown, category_dropdown])
+        ]
     )
 
     return html.Div([
@@ -120,7 +119,6 @@ def length_distribution_layout():
     Input(DATE_RANGE_ID, "end_date"),
     Input(TYPE_DROPDOWN_ID, "value"),
     Input(CATEGORY_DROPDOWN_ID, "value")
-
 )
 def update_table(
     min_mins, max_mins,
@@ -151,18 +149,18 @@ def update_table(
         max_count=max_count
     )
 
-    figure_main = scatter_length_distribution(
+    figure_main = create_scatter_length_distribution_graph(
         graph_df=main_df
     )
 
-    figure = hbar(
+    figure = create_horizontal_bar_graph(
         second_df,
         x="Total",
         y="range"
     ).update_layout(height=420)
 
     return figure_main, figure, [
-        dbc.AccordionItem(table(main_df), title="Show data")
+        dbc.AccordionItem(create_table(main_df), title="Show data")
     ]
 
 

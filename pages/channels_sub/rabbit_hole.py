@@ -2,20 +2,18 @@
 import dash_bootstrap_components as dbc
 import dash_mantine_components as dmc
 from dash import Input, Output, State, callback, dcc, html
-from utils.helpers import create_id_name, get_query
+from utils.helpers import create_id_name, get_query, timestamp_formatter
 
 from main.visual import (
-    table,
-    timestamp_formatter,
-    timeline_videos,
-    block,
-    create_date_range,
-    create_card,
-    create_scroll_area,
-    create_download_button,
-    create_accordion,
+    create_table,
+    create_timeline_videos,
+    create_block,
+    create_button,
+    create_row_3,
     create_filter_panel,
-    create_row_3
+    create_accordion,
+    create_scroll_area,
+    create_date_range
 )
 
 PAGE_NAME = "rabbit_hole"
@@ -36,12 +34,12 @@ def rabbit_hole_layout():
         last_day=get_query().last_day()
     )
 
-    card = create_card(
+    card = card(
         name="Videos watched in a row with no break longer than 20 minutes"
     )
 
     scroll_area = create_scroll_area(id=SCROLL_ID)
-    download_button = create_download_button(id=DOWNLOAD_BUTTON_ID)
+    download_button = create_button(id=DOWNLOAD_BUTTON_ID)
     accordion = create_accordion(id=ACCORDION_ID)
     row_of_3 = create_row_3(id=BLOCKS_ID)
     filter_panel = create_filter_panel(row_list=[date_range])
@@ -109,7 +107,7 @@ def update_timeline(start_date, end_date):
         upper_range=end_date
     )
 
-    scroll = timeline_videos(
+    scroll = create_timeline_videos(
         df,
         "Name",
         "Video URL",
@@ -120,15 +118,15 @@ def update_timeline(start_date, end_date):
     )
 
     stats = [
-        block(f"{length:,}", "Total Videos"),
-        block(timestamp_formatter(minutes), "Total Duration"),
-        block(f"{first_video_stamp:%Y-%m-%d, %H:%M}", "First Video at"),
+        create_block(f"{length:,}", "Total Videos"),
+        create_block(timestamp_formatter(minutes), "Total Duration"),
+        create_block(f"{first_video_stamp:%Y-%m-%d, %H:%M}", "First Video at"),
         create_top_list(top_5)
     ]
 
     return stats, scroll, [
         dbc.AccordionItem(
-            table(table_df=df, url=["Video URL", "Channel URL"]),
+            create_table(table_df=df, url=["Video URL", "Channel URL"]),
             title="Show data"
         )
     ]

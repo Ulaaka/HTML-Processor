@@ -1,15 +1,14 @@
-
 import dash_bootstrap_components as dbc
 from dash import html, dcc, callback, Output, Input, State
 from main.html_parser import category_mapping
 from utils.helpers import create_id_name, get_query
 
 from main.visual import (
-    bar_graph,
-    table,
+    create_stacked_bar_graph,
+    create_table,
     create_card,
-    create_dropdown, 
-    create_download_button,
+    create_dropdown,
+    create_button,
     create_accordion,
     create_filter_panel
 )
@@ -27,17 +26,18 @@ ACCORDION_ID = name_dict["accordion"]
 
 def format_trend_layout():
     card = create_card(
-        name="Composition of Video Formats Per Month Over the Entire Duration"
+        "Composition of Video Formats Per Month Over the Entire Duration"
     )
 
     category_dropdown = create_dropdown(
         id=CATEGORY_DROPDOWN_ID,
         text="Category",
         options=["All"] + list(category_mapping.values()),
-        value="All", as_row=True
+        value="All",
+        as_row=True
     )
 
-    download_button = create_download_button(id=DOWNLOAD_BUTTON_ID)
+    download_button = create_button(id=DOWNLOAD_BUTTON_ID)
 
     accordion = create_accordion(id=ACCORDION_ID)
     filter_panel = create_filter_panel(row_list=[category_dropdown])
@@ -74,7 +74,7 @@ def update_graph(video_category):
         value_name="Videos"
     )
 
-    figure = bar_graph(
+    figure = create_stacked_bar_graph(
         df,
         "Video Type",
         x_axis="Month",
@@ -83,7 +83,7 @@ def update_graph(video_category):
     )
 
     return figure, [
-        dbc.AccordionItem(table(df), title="Show data")
+        dbc.AccordionItem(create_table(df), title="Show data")
     ]
 
 

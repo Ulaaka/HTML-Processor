@@ -1,55 +1,38 @@
 import dash
 import dash_mantine_components as dmc
 
-from dash import html, dcc, callback, Output, Input, no_update, State
-from dash_iconify import DashIconify
+from dash import callback, Output, Input, no_update, State
 from flask import session
 from werkzeug.security import check_password_hash
 
 from utils.helpers import check_email_validity
 from queries.db_queries_duckdb import userQueries
 from queries.query_connection import db
-
+from main.visual import (
+    create_button,
+    create_password_input,
+    create_text_input,
+    create_text_link,
+    create_paper
+)
 dash.register_page(__name__, path="/login", name="Login")
 
 content = [
     dmc.Text("Sign in", size="30px", fw=800, ta="center", mb=5),
     dmc.Text("Sign in to see your dashboard", c="dimmed", size="sm", ta="center", mb=30),
-    dmc.TextInput(
-        id="login_email", label="Email address", placeholder="Enter your email",
-        required=True, size="md", mb=20,
-        leftSection= DashIconify(icon="ic:round-alternate-email", width=20)
-    ),
-    dmc.PasswordInput(
-        id="login_password", label="Password", placeholder="Enter your password",
-        required=True, size="md", mb=25,
-        leftSection= DashIconify(icon="bi:shield-lock", width=20)
-    ),
-    html.Button("Sign in", type="button", n_clicks=0, id="login_button",
-                className="login-button"),
+    create_text_input(id="login_email", label="Email address", placeholder="Enter your email"),
+    create_password_input(id="login_password", label="Password", placeholder="Enter your password"),
+    create_button("login_button", "Sign in", as_row=False),
     dmc.Text(id="login_error", c="red", size="sm", ta="center", mt=12),
-    dmc.Text(
-        ["Don't have an account? ",
-            dcc.Link("Create an account", href="/register")],
-        c="dimmed", size="sm", ta="center", mt=12
+    create_text_link("Don't have an account? ", "Create an account", "/register"),
+    dmc.Center(
+        dmc.Text("or", c="black", size="sm", ta="center", mt=12)
     ),
-    dmc.Center(dmc.Text("or", c="black", size="sm", ta="center", mt=12)),
-    dmc.Text(
-        ["Forgot your password? ",
-            dcc.Link("Reset Password", href="/reset_code")],
-        c="dimmed", size="sm", ta="center", mt=12
-    )
+    create_text_link("Forgot your password? ", "Reset Password", "/reset_code")
 ]
 
 layout = dmc.Center(
-    dmc.Paper(
-        shadow="lg",
-        p=45,
-        radius="lg",
-        w="100%",
-        maw=460,
-        children=content
-    ),
+    create_paper(content, maw=460),
     mih="100vh",
     p="md"
 )

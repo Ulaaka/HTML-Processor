@@ -1,58 +1,31 @@
 import dash, base64
 import dash_mantine_components as dmc
 
-from dash import html, dcc, callback, Input, Output, State, no_update
-from dash_iconify import DashIconify
+from dash import html,  callback, Input, Output, State, no_update
 from flask import session
 from io import StringIO
 
 from main.html_parser import HTML_Parser
 from main.html_processor import HTML_Processor
 from queries.query_connection import db
-
+from main.visual import (
+    create_load_screen,
+    create_upload_button,
+    create_paper
+)
 
 dash.register_page(__name__, path="/upload", name="Upload")
-DATA_FOLDER = 'watch_history_storage'
+
 content = [
     dmc.Text("Upload your history", size="30px", fw=800, ta="center", mb=5),
     html.Br(),
-    dcc.Upload(
-        id="history_upload",
-        accept=".html",
-        multiple=False,
-        children=dmc.Stack(
-            align="center",
-            gap=8,
-            children=[
-                DashIconify(icon="mdi:cloud-upload-outline", width=52),
-                dmc.Text("Drop your file here", fw=600)
-            ]
-        ),
-        className = "drag-drop"
-    ),
-    dcc.Loading(
-        type="circle",
-        color="#0866ff",
-        fullscreen=True,
-        children=dmc.Text(
-            id="upload_status",
-            size="sm",
-            ta="center",
-            mt=15
-        )
-    )]
+    create_upload_button("history_upload", ".html", "Drop your file here"),
+    create_load_screen("upload_status")
+]
 
 layout = dmc.Center(
     [
-        dmc.Paper(
-            shadow="lg",
-            p=45,
-            radius="lg",
-            w="100%",
-            maw=520,
-            className="auth-card",
-            children=content
-        ),
+        create_paper(content, 520),
         dmc.Button(
             "Skip",
             id="skip_button",
@@ -62,8 +35,7 @@ layout = dmc.Center(
         )
     ],
     mih="100vh",
-    p="md",
-    className="auth-page"
+    p="md"
 )
 
 @callback(

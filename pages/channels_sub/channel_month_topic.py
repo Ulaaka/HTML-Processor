@@ -4,12 +4,10 @@ from dash import Input, Output, callback, dcc, html
 from utils.helpers import create_id_name, get_query
 
 from main.visual import (
-    create_accordion,
     create_card,
-    create_download_button,
-    create_scroll_area,
-    table,
-    timeline_channel
+    create_button,
+    create_table,
+    create_timeline_channel
 )
 
 
@@ -24,9 +22,9 @@ DOWNLOAD_BUTTON_ID = name_dict["download_button"]
 
 
 def channel_month_layout():
-    download_button = create_download_button(id=DOWNLOAD_BUTTON_ID)
-    accordion = create_accordion(id=ACCORDION_ID)
-    scroll_area = create_scroll_area(id=SCROLL_ID)
+    download_button = create_button(id=DOWNLOAD_BUTTON_ID)
+    accordion = accordion(id=ACCORDION_ID)
+    scroll_area = scroll_area(id=SCROLL_ID)
     card_page = create_card(name="Most Watched Channels For Each Month")
 
     return dmc.MantineProvider(
@@ -49,7 +47,7 @@ def channel_month_layout():
 def update_table():
     df = get_query().most_watched_channel_per_month()
 
-    scroll = timeline_channel(
+    scroll = create_timeline_channel(
         df,
         "Channel Name",
         "Channel URL",
@@ -60,7 +58,7 @@ def update_table():
 
     return scroll, [
         dbc.AccordionItem(
-            table(df, url="Channel URL"),
+            create_table(df, url="Channel URL"),
             title="Show data"
         )
     ]
