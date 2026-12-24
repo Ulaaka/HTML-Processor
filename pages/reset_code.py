@@ -1,10 +1,9 @@
 import dash, hmac
 import dash_mantine_components as dmc
 
-from dash import html, dcc, Input, Output, callback, State, no_update
+from dash import html, Input, Output, callback, State, no_update
 from utils.helpers import send_reset_digits
 from flask import session
-from dash_iconify import DashIconify
 
 from utils.helpers import check_email_validity, hash_code
 from queries.query_connection import db

@@ -1,8 +1,7 @@
 import dash
 import dash_mantine_components as dmc
 
-from dash import html, dcc, callback, Output, Input, State, no_update
-from dash_iconify import DashIconify
+from dash import  callback, Output, Input, State, no_update
 from werkzeug.security import generate_password_hash
 
 from queries.query_connection import db
@@ -50,6 +49,9 @@ layout = dmc.Center(
 )
 def handle_register(n_clicks, first_name, last_name, email, password):
     query = userQueries(db)
+    # normalise
+    password = password.strip()
+    email = email.strip().lower()
 
     password_req_str = """The password must be at least 8 characters and should include a combination of numbers,
     letters and special characters (!$@%)"""
