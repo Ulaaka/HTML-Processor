@@ -50,7 +50,14 @@ class userQueries:
         Inserts parsed info into database
         """
         sql = """INSERT OR IGNORE INTO users (first_name, last_name, password_hashed, email) VALUES (?,?,?,?)"""
-        self.con.execute(sql, [first_name, last_name, password_hashed, email])
+        params =  [first_name, last_name, password_hashed, email]
+
+        self.con.begin()
+        try:
+            self.con.execute(sql, params)
+        except:
+            self.con.rollback()
+
 
     def delete_user(self, user_id):
         params = [user_id]
@@ -104,7 +111,12 @@ class QueryProcessorDuck:
         Inserts parsed info into database
         """
         sql = """INSERT OR IGNORE INTO watch_history (user_id, video_url, video_name, video_type, video_category, video_length, channel_url, channel_name, time_stamp) VALUES (?,?,?,?,?,?,?,?,?)"""
-        self.con.executemany(sql, history_list)
+
+        self.con.begin()
+        try:
+            self.con.executemany(sql, history_list)
+        except:
+            self.con.rollback()
 
     def date_range_handler(self, lower_range=None, upper_range=None, as_dataframe=False):
         """
