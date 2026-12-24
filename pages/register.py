@@ -50,8 +50,10 @@ layout = dmc.Center(
 def handle_register(n_clicks, first_name, last_name, email, password):
     query = userQueries(db)
     # normalise
-    password = password.strip()
-    email = email.strip().lower()
+    if password:
+        password = password.strip()
+    if email:
+        email = email.strip().lower()
 
     password_req_str = """The password must be at least 8 characters and should include a combination of numbers,
     letters and special characters (!$@%)"""
