@@ -3,17 +3,17 @@ from dash import Input, Output, State, callback, dcc, html
 from utils.helpers import create_id_name, get_query
 
 from main.visual import (
-    bar_graph,
+    create_stacked_bar_graph,
     create_accordion,
-    create_card, 
+    create_card,
     create_date_range,
-    create_download_button,
+    create_button,
     create_dropdown,
     create_slider,
-    create_details,
-    table,
-    hbar,
-    block
+    create_filter_details,
+    create_table,
+    create_horizontal_bar_graph,
+    create_block
 )
 
 
@@ -34,7 +34,7 @@ ROW_ID = f"{PAGE_NAME}_row"
 
 def busiest_weeks_layout():
     card_page = create_card(
-        name="Watch Activity For Busiest Weeks During Selected Period and Their Compositions"
+        "Watch Activity For Busiest Weeks During Selected Period and Their Compositions"
     )
 
     slider = create_slider(id=SLIDER_ID, min_value=5, max_value=20, value=10)
@@ -54,11 +54,10 @@ def busiest_weeks_layout():
         size=4
     )
 
-    download_button = create_download_button(id=DOWNLOAD_BUTTON_ID)
+    download_button = create_button(id=DOWNLOAD_BUTTON_ID)
     accordion = create_accordion(id=ACCORDION_ID)
-    details = create_details(
-        row_list=
-        [
+    details = create_filter_details(
+        row_list=[
             slider,
             dbc.Row([date_range, show_by_dropdown])
         ]
@@ -80,6 +79,7 @@ def busiest_weeks_layout():
         dcc.Download(id=DOWNLOAD_ID)
     ])
 
+
 @callback(
     Output(MAIN_GRAPH_ID, "figure"),
     Output(CATEGORY_GRAPH_ID, "figure"),
@@ -91,7 +91,6 @@ def busiest_weeks_layout():
     Input(SHOW_BY_ID, "value")
 )
 def update_graph(limit, start_date, end_date, chosen):
-    # result, selected_total.sort_values("Sub Count", ascending = False), dropped.sum(), np.ceil(dropped.mean())
     df_main, df_selected, df_total, df_avg = get_query().most_watched_week(
         category_or_type=chosen,
         limit=limit,
@@ -99,7 +98,7 @@ def update_graph(limit, start_date, end_date, chosen):
         upper_range=end_date
     )
 
-    figure_main = bar_graph(
+    figure_main = create_stacked_bar_graph(
         df_main,
         chosen,
         x_axis="Week",
@@ -108,12 +107,16 @@ def update_graph(limit, start_date, end_date, chosen):
         generic=False
     )
 
-    figure_selected = hbar(df_selected, x="Sub Count", y=("Video Type" if "Video Type" in df_selected.columns else "Category"))
+    figure_selected = create_horizontal_bar_graph(
+        df_selected,
+        x="Sub Count",
+        y=("Video Type" if "Video Type" in df_selected.columns else "Category")
+    )
     stats = [
-        block(label="Total Number of Videos", value=df_total, size=6),
-        block(label="Average Number of Videos Across", value=df_avg, size=6)
+        create_block(label="Total Number of Videos", value=df_total, size=6),
+        create_block(label="Average Number of Videos Across", value=df_avg, size=6)
     ]
-    return figure_main, figure_selected, [dbc.AccordionItem(table(table_df=df_main),title="Show Table")], stats
+    return figure_main, figure_selected, [dbc.AccordionItem(create_table(table_df=df_main), title="Show Table")], stats
 
 
 @callback(

@@ -4,7 +4,7 @@ import dash_bootstrap_components as dbc
 from dash import html, dcc, dash_table, Input, Output, callback
 from flask import session
 
-from main.visual import TABLE_STYLE, table, block
+from main.visual import TABLE_STYLE, create_table, create_block
 from utils.helpers import get_query
 
 dash.register_page(__name__, path="/", name="Home")
@@ -39,9 +39,9 @@ def layout():
     total_channels = query.total_channels()
 
     stats = [
-        block(f"{total_days}", "Since the first date"),
-        block(f"{total_channels}", "Total Watched Channels"),
-        block(f"Reels: {reel} | Videos: {video}", "Total Unique Content"),
+        create_block(f"{total_days}", "Since the first date"),
+        create_block(f"{total_channels}", "Total Watched Channels"),
+        create_block(f"Reels: {reel} | Videos: {video}", "Total Unique Content"),
     ]
 
     return html.Div([
@@ -63,4 +63,4 @@ def layout():
     Input("search_home", "value"),
 )
 def update_home_table(search):
-    return table(table_df=load_history(), url=URL_COLS, accordion=False, search=search)
+    return create_table(table_df=load_history(), url=URL_COLS, accordion=False, search=search)

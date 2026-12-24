@@ -9,12 +9,12 @@ from main.visual import (
     create_accordion,
     create_card,
     create_date_range,
-    create_download_button,
+    create_button,
     create_dropdown,
     create_slider,
-    create_details,
-    hbar,
-    table
+    create_filter_details,
+    create_horizontal_bar_graph,
+    create_table
 )
 
 
@@ -36,7 +36,7 @@ VIDEO_TYPES = ["All", "Video", "Reel", "Unavailable"]
 
 
 def longest_titles_layout():
-    card_page = create_card(name="Shows Longest Titles Based On Filters")
+    card_page = create_card("Shows Longest Titles Based On Filters")
 
     slider = create_slider(id=SLIDER_ID, min_value=5, max_value=40, value=20, increment=5)
 
@@ -63,12 +63,11 @@ def longest_titles_layout():
         size=4
     )
 
-    download_button = create_download_button(id=DOWNLOAD_BUTTON_ID)
+    download_button = create_button(id=DOWNLOAD_BUTTON_ID)
     accordion = create_accordion(id=ACCORDION_ID)
 
-    details = create_details(
-        row_list=
-        [
+    details = create_filter_details(
+        row_list=[
             slider,
             dbc.Row([date_range, category_dropdown, type_dropdown])
         ]
@@ -111,11 +110,11 @@ def update_table(rows, start_date, end_date, video_category, video_type, search)
         upper_range=end_date
     )
 
-    figure = hbar(df, x="Title Length", y="Name")
+    figure = create_horizontal_bar_graph(df, x="Title Length", y="Name")
 
     return figure, [
         dbc.AccordionItem(
-            table(table_df=df, url="URL", search=search),
+            create_table(table_df=df, url="URL", search=search),
             title="Show Table"
         )
     ]
@@ -132,7 +131,6 @@ def update_table(rows, start_date, end_date, video_category, video_type, search)
     State(SEARCH_ID, "value"),
     prevent_initial_call=True
 )
-
 def download_longest_csv(_, rows, start_date, end_date, video_category, video_type, search):
     video_category = None if video_category == "All" else video_category
     video_type = None if video_type == "All" else video_type.lower()

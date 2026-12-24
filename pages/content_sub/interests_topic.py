@@ -6,12 +6,12 @@ from main.visual import (
     create_accordion,
     create_card,
     create_date_range,
-    create_download_button,
+    create_button,
     create_dropdown,
     create_slider,
-    create_details,
-    pie_graph,
-    table
+    create_filter_details,
+    create_pie_graph,
+    create_table
 )
 
 
@@ -33,7 +33,7 @@ VIDEO_TYPES = ["All", "Video", "Reel", "Unavailable"]
 def interests_layout():
     categories_size = get_query().distinct_categories()
 
-    card_page = create_card(name="Video Category Count During Selected Period")
+    card_page = create_card("Video Category Count During Selected Period")
 
     slider = create_slider(id=SLIDER_ID, min_value=3, max_value=categories_size, value=10)
 
@@ -52,12 +52,11 @@ def interests_layout():
         size=4
     )
 
-    download_button = create_download_button(id=DOWNLOAD_BUTTON_ID)
+    download_button = create_button(id=DOWNLOAD_BUTTON_ID)
     accordion = create_accordion(id=ACCORDION_ID)
 
-    details = create_details(
-        row_list=
-        [
+    details = create_filter_details(
+        row_list=[
             slider,
             dbc.Row([date_range, type_dropdown])
         ]
@@ -93,11 +92,11 @@ def update_table(value, start_date, end_date, video_type):
         upper_range=end_date
     )
 
-    figure = pie_graph(graph_df=df, value_col=df["Total Count"], name_col=df["Category"])
+    figure = create_pie_graph(graph_df=df, value_col="Total Count", name_col="Category")
 
     return figure, [
         dbc.AccordionItem(
-            table(df),
+            create_table(df),
             title="Show data"
         )
     ]

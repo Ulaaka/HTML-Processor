@@ -6,9 +6,9 @@ from main.visual import (
     TABLE_STYLE,
     create_card,
     create_date_range,
-    create_download_button,
+    create_button,
     create_filter_panel,
-    table
+    create_table
 )
 
 
@@ -24,7 +24,7 @@ TABLE_ID = f"{PAGE_NAME}_table"
 
 
 def unavailable_layout():
-    card_page = create_card(name="Unavailable Videos During Selected Period")
+    card_page = create_card("Unavailable Videos During Selected Period")
 
     date_range = create_date_range(
         id=DATE_RANGE_ID,
@@ -32,7 +32,7 @@ def unavailable_layout():
         last_day=get_query().last_day()
     )
 
-    download_button = create_download_button(id=DOWNLOAD_BUTTON_ID)
+    download_button = create_button(id=DOWNLOAD_BUTTON_ID)
     filter_panel = create_filter_panel(row_list=[date_range])
 
     return html.Div([
@@ -59,7 +59,7 @@ def unavailable_layout():
 def update_table(search, start_date, end_date):
     df = get_query().unavailable_videos(lower_range=start_date, upper_range=end_date)
 
-    data, cols = table(table_df=df, url="Channel URL", search=search, accordion=False)
+    data, cols = create_table(table_df=df, url="Channel URL", search=search, accordion=False)
 
     return data, cols
 

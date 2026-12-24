@@ -6,7 +6,7 @@ from utils.helpers import get_query
 
 from utils.helpers import create_id_name
 from main.visual import (
-    cluster_graph,
+    create_cluster_graph,
     create_dropdown,
     create_card,
     create_filter_panel
@@ -94,7 +94,7 @@ def update_channel_cluster(chosen_cluster):
     if chosen_cluster is None or chosen_cluster >= len(comms):
         return go.Figure()
 
-    return cluster_graph(
+    return create_cluster_graph(
         G, comms[chosen_cluster], chosen_cluster, strength, max_s,
         pos=get_positions(chosen_cluster)
     )

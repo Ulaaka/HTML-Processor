@@ -6,11 +6,11 @@ from main.html_parser import category_mapping
 from utils.helpers import create_id_name, get_query
 
 from main.visual import (
-    table,
-    clock,
+    create_table,
+    create_clock_graph,
     create_date_range,
     create_dropdown,
-    create_download_button,
+    create_button,
     create_accordion,
     create_card,
     create_filter_panel
@@ -22,15 +22,16 @@ name_dict = create_id_name(PAGE_NAME)
 
 DATE_RANGE_ID = name_dict["date_range"]
 CATEGORY_DROPDOWN_ID = f"{PAGE_NAME}_category"
-TYPE_DROPDOWN_ID =  f"{PAGE_NAME}_type"
+TYPE_DROPDOWN_ID = f"{PAGE_NAME}_type"
 GRAPH_ID = name_dict["graph"]
 DOWNLOAD_BUTTON_ID = name_dict["download_button"]
 ACCORDION_ID = name_dict["accordion"]
 DOWNLOAD_ID = name_dict["download"]
 
+
 def time_day_layout():
 
-    card = create_card(name="Watch Activity For Each Hour Given Selected Duration")
+    card = create_card("Watch Activity For Each Hour Given Selected Duration")
 
     date_range = create_date_range(
         id=DATE_RANGE_ID,
@@ -42,25 +43,26 @@ def time_day_layout():
     category_dropdown = create_dropdown(
         id=CATEGORY_DROPDOWN_ID,
         text="Category",
-        options=['All'] + list(category_mapping.values()),
-        value='All'
+        options=["All"] + list(category_mapping.values()),
+        value="All"
     )
 
     type_dropdown = create_dropdown(
         id=TYPE_DROPDOWN_ID,
         text="Video Type",
-        options=['All', 'Video', 'Reel', 'Unavailable'],
-        value='All'
+        options=["All", "Video", "Reel", "Unavailable"],
+        value="All"
     )
 
-    download_button = create_download_button(id=DOWNLOAD_BUTTON_ID)
+    download_button = create_button(id=DOWNLOAD_BUTTON_ID)
     accordion = create_accordion(id=ACCORDION_ID)
     filter_panel = create_filter_panel(row_list=[
         dbc.Row([
             date_range,
             category_dropdown,
             type_dropdown
-        ])])
+        ])
+    ])
 
     return html.Div([
         card,
@@ -74,6 +76,7 @@ def time_day_layout():
         dcc.Download(id=DOWNLOAD_ID)
     ])
 
+
 @callback(
     Output(GRAPH_ID, "figure"),
     Output(ACCORDION_ID, "children"),
@@ -84,8 +87,8 @@ def time_day_layout():
 )
 def update_graph(video_category, video_type, start_date, end_date):
 
-    video_category = None if video_category == 'All' else video_category
-    video_type = None if video_type == 'All' else video_type.lower()
+    video_category = None if video_category == "All" else video_category
+    video_type = None if video_type == "All" else video_type.lower()
 
     df = get_query().time_of_the_day(
         lower_range=start_date,
@@ -94,7 +97,10 @@ def update_graph(video_category, video_type, start_date, end_date):
         video_category=video_category
     )
 
-    return clock(df), [dbc.AccordionItem(table(table_df=df), title="Show Table")]
+    return create_clock_graph(df), [
+        dbc.AccordionItem(create_table(table_df=df), title="Show Table")
+    ]
+
 
 @callback(
     Output(DOWNLOAD_ID, "data"),
@@ -106,8 +112,8 @@ def update_graph(video_category, video_type, start_date, end_date):
     prevent_initial_call=True
 )
 def download_time_day_csv(_, video_category, video_type, start_date, end_date):
-    video_category = None if video_category == 'All' else video_category
-    video_type = None if video_type == 'All' else video_type.lower()
+    video_category = None if video_category == "All" else video_category
+    video_type = None if video_type == "All" else video_type.lower()
 
     df = get_query().time_of_the_day(
         lower_range=start_date,
@@ -116,4 +122,8 @@ def download_time_day_csv(_, video_category, video_type, start_date, end_date):
         video_category=video_category
     )
 
-    return dcc.send_data_frame(df.to_csv, f"time_of_day_{start_date}_to_{end_date}.csv", index=False)
+    return dcc.send_data_frame(
+        df.to_csv,
+        f"time_of_day_{start_date}_to_{end_date}.csv",
+        index=False
+    )

@@ -7,10 +7,10 @@ from main.visual import (
     TABLE_STYLE,
     create_card,
     create_date_range,
-    create_download_button,
+    create_button,
     create_dropdown,
-    table,
-    create_details,
+    create_table,
+    create_filter_details,
     create_number_input
 )
 
@@ -34,7 +34,7 @@ TIMES_OF_DAY = ["All", "Morning", "Afternoon", "Evening", "Night"]
 
 
 def explorer_layout():
-    card_page = create_card(name="Explore Your Data")
+    card_page = create_card("Explore Your Data")
 
     date_range = create_date_range(
         id=DATE_RANGE_ID,
@@ -69,9 +69,9 @@ def explorer_layout():
         size=4
     )
 
-    download_button = create_download_button(id=DOWNLOAD_BUTTON_ID)
+    download_button = create_button(id=DOWNLOAD_BUTTON_ID)
 
-    details = create_details(
+    details = create_filter_details(
         row_list=[
             dbc.Row([date_range, rows_input, time_dropdown]),
             dbc.Row([category_dropdown, type_dropdown])
@@ -117,7 +117,7 @@ def update_table(start_date, end_date, limit, time, video_category, video_type, 
         upper_range=end_date
     )
 
-    data, cols = table(
+    data, cols = create_table(
         table_df=df,
         url=["Video URL", "Channel URL"],
         accordion=False,

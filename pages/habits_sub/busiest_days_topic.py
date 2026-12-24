@@ -5,18 +5,18 @@ from dash import Input, Output, State, callback, dcc, html
 from utils.helpers import create_id_name, get_query
 
 from main.visual import (
-    bar_graph,
+    create_stacked_bar_graph,
     create_accordion,
     create_card,
     create_date_range,
-    create_download_button,
+    create_button,
     create_dropdown,
     create_slider,
-    create_details,
-    pie_graph,
-    table,
-    hbar,
-    block
+    create_filter_details,
+    create_pie_graph,
+    create_table,
+    create_horizontal_bar_graph,
+    create_block
 )
 
 PAGE_NAME = "busiest_days"
@@ -36,9 +36,10 @@ CATEGORY_GRAPH_ID = f"{PAGE_NAME}_category_graph"
 
 ROW_ID = f"{PAGE_NAME}_row"
 
+
 def busiest_days_layout():
     card_page = create_card(
-        name="Watch Activity For Busiest Days During Selected Period and Their Compositions"
+        "Watch Activity For Busiest Days During Selected Period and Their Compositions"
     )
 
     slider = create_slider(id=SLIDER_ID, min_value=5, max_value=20, value=10)
@@ -66,11 +67,10 @@ def busiest_days_layout():
         size=4
     )
 
-    download_button = create_download_button(id=DOWNLOAD_BUTTON_ID)
+    download_button = create_button(id=DOWNLOAD_BUTTON_ID)
     accordion = create_accordion(id=ACCORDION_ID)
-    details = create_details(
-        row_list=
-        [
+    details = create_filter_details(
+        row_list=[
             slider,
             dbc.Row([date_range, show_by_dropdown, weekday_dropdown])
         ]
@@ -118,7 +118,7 @@ def update_graph(limit, start_date, end_date, chosen, weekday):
         weekday=weekday
     )
 
-    figure_main = bar_graph(
+    figure_main = create_stacked_bar_graph(
         df_main,
         chosen,
         x_axis="Date",
@@ -127,20 +127,24 @@ def update_graph(limit, start_date, end_date, chosen, weekday):
         generic=False
     )
 
-    figure_weekday = pie_graph(
+    figure_weekday = create_pie_graph(
         graph_df=df_weekday,
-        value_col=df_weekday["Total Count"],
-        name_col=df_weekday["Day of Week"]
+        value_col="Total Count",
+        name_col="Day of Week"
     )
 
-    figure_selected = hbar(df_selected, x="Sub Count", y=("Video Type" if "Video Type" in df_selected.columns else "Category"))
+    figure_selected = create_horizontal_bar_graph(
+        df_selected,
+        x="Sub Count",
+        y=("Video Type" if "Video Type" in df_selected.columns else "Category")
+    )
 
     stats = [
-        block(label="Total Number of Videos", value=df_total, size=6),
-        block(label="Average Number of Videos Across", value=df_avg, size=6)
+        create_block(label="Total Number of Videos", value=df_total, size=6),
+        create_block(label="Average Number of Videos Across", value=df_avg, size=6)
     ]
 
-    return figure_main, figure_weekday, figure_selected, [dbc.AccordionItem(table(table_df=df_main),title="Show Table")], stats
+    return figure_main, figure_weekday, figure_selected, [dbc.AccordionItem(create_table(table_df=df_main), title="Show Table")], stats
 
 
 @callback(

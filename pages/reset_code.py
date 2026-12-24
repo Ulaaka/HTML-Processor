@@ -3,47 +3,34 @@ import dash_mantine_components as dmc
 
 from dash import html, dcc, Input, Output, callback, State, no_update
 from utils.helpers import send_reset_digits
-from flask import session, current_app
+from flask import session
 from dash_iconify import DashIconify
 
-from utils.helpers import check_email_validity
+from utils.helpers import check_email_validity, hash_code
 from queries.query_connection import db
 from queries.db_queries_duckdb import userQueries
+from main.visual import (
+    create_button,
+    create_pin_input,
+    create_time_interval,
+    create_text_input,
+    create_text_link,
+    create_paper
+)
 
 DIGITS_SIZE = 4
-LEAP = 1000
 
 dash.register_page(__name__, path="/reset_code", name="Reset Code")
 
-def hash_code(email, code):
-    key = str(current_app.secret_key).encode()
-    return hmac.new(key, f"{email}:{code}".encode(), "sha256").hexdigest()
-
-
 def layout():
     content = [
-        dmc.TextInput(
-            id="reset_email", label="Email address", placeholder="Enter your email here",
-            required=True, size="md", mb=20,
-            leftSection= DashIconify(icon="ic:round-alternate-email", width=20)
-        ),
-        dcc.Interval(
-            id="countdown_interval",
-            interval=LEAP,
-            n_intervals=0,
-            disabled=True
-        ),
+        create_text_input("reset_email", "Email address", "Enter your email here"),
+        create_time_interval("countdown_interval"),
         html.Br(),
         dmc.Center(dmc.Text(id="countdown_text")),
         html.Br(),
         dmc.Center(
-            dmc.PinInput(
-                id="pin_input",
-                length=DIGITS_SIZE,
-                type="number",
-                oneTimeCode=True,
-                **{"aria-label": "One Time Code"}
-            )
+            create_pin_input("pin_input")
         ),
         html.Br(),
         dmc.Group(
@@ -51,38 +38,18 @@ def layout():
             gap=15,
             mb=20,
             children=[
-                html.Button(
-                    "Request Code",
-                    id="resend_button",
-                    n_clicks=0,
-                    disabled=False,
-                    className="login-button"
-                ),
-                html.Button(
-                    "Submit",
-                    id="submit_button",
-                    n_clicks=0,
-                    className="login-button"
-                )
+                create_button("resend_button", "Request Code", as_row=False),
+                create_button("submit_button", "Submit", as_row=False)
             ]
         ),
         dmc.Text(id="reset_error", c="red", size="sm", ta="center", mt=12),
-        dmc.Text(
-            [
-                "Go back to Login?",
-                dcc.Link("Sign in", href="/login")
-            ],
-            c="dimmed",
-            size="sm",
-            ta="center",
-            mt=25
-        )
+        create_text_link("Go back to Login?", "Sign in", "/login")
     ]
 
 
     return dmc.Center(
         children=[
-            dmc.Paper(shadow="lg", p=45, radius="lg", w="100%", maw=520, children=content)
+            create_paper(content, 520)
         ],
         mih="100vh",
         p="md"

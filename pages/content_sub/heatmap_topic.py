@@ -5,12 +5,12 @@ from utils.helpers import create_id_name, get_query
 
 from main.visual import (
     create_accordion,
-    create_card, 
-    create_download_button,
+    create_card,
+    create_button,
     create_dropdown,
     create_filter_panel,
-    make_calendar_heatmap,
-    table
+    create_calendar_heatmap_graph,
+    create_table
 )
 
 
@@ -32,7 +32,7 @@ VIDEO_TYPES = ["All", "Video", "Reel", "Unavailable"]
 def heatmap_layout():
     years = get_query().all_years()
 
-    card_page = create_card(name="Watch Activity Heatmap For Selected Year")
+    card_page = create_card("Watch Activity Heatmap For Selected Year")
 
     year_dropdown = create_dropdown(
         id=YEAR_ID,
@@ -58,7 +58,7 @@ def heatmap_layout():
         size=3
     )
 
-    download_button = create_download_button(id=DOWNLOAD_BUTTON_ID)
+    download_button = create_button(id=DOWNLOAD_BUTTON_ID)
     accordion = create_accordion(id=ACCORDION_ID)
     filter_panel = create_filter_panel(row_list=[dbc.Row([year_dropdown, category_dropdown, type_dropdown])])
 
@@ -93,11 +93,11 @@ def update_graph(video_category, video_type, year):
         video_type=video_type,
     )
 
-    figure = make_calendar_heatmap(df, "Date", "Total Count")
+    figure = create_calendar_heatmap_graph(df, "Date", "Total Count")
 
     return figure, [
         dbc.AccordionItem(
-            table(df),
+            create_table(df),
             title="Show data"
         )
     ]

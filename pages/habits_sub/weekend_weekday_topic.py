@@ -6,14 +6,14 @@ from main.visual import (
     create_accordion,
     create_card,
     create_date_range,
-    create_download_button,
+    create_button,
     create_dropdown,
     create_filter_panel,
-    dot_plot,
-    table,
-    pie_graph,
-    block,
-    make_stat_card
+    create_dot_graph,
+    create_table,
+    create_pie_graph,
+    create_block,
+    create_stats_card
 )
 
 
@@ -30,8 +30,9 @@ MAIN_GRAPH_ID = f"{PAGE_NAME}_graph_main"
 COMPOSITION_GRAPH_ID = f"{PAGE_NAME}_graph_composition"
 ROW_ID = f"{PAGE_NAME}_graph_row"
 
+
 def weekend_weekday_layout():
-    card_page = create_card(name="Comparison of Weekday and Weekend During Selected Period")
+    card_page = create_card("Comparison of Weekday and Weekend During Selected Period")
 
     date_range = create_date_range(
         id=DATE_RANGE_ID,
@@ -48,7 +49,7 @@ def weekend_weekday_layout():
         size=4
     )
 
-    download_button = create_download_button(id=DOWNLOAD_BUTTON_ID)
+    download_button = create_button(id=DOWNLOAD_BUTTON_ID)
     accordion = create_accordion(id=ACCORDION_ID)
     filter_panel = create_filter_panel(row_list=[dbc.Row([date_range, filter_dropdown])])
 
@@ -85,7 +86,7 @@ def update_graph(start_date, end_date, category_or_type):
         upper_range=end_date
     )
 
-    figure_main = dot_plot(
+    figure_main = create_dot_graph(
         df=df_main,
         label=category_or_type,
         series=["Weekday Average", "Weekend Average"],
@@ -94,15 +95,23 @@ def update_graph(start_date, end_date, category_or_type):
         log=False
     )
 
-    figure_comp = pie_graph(df_comp, value_col="count", name_col="sign", title="Composition of greater day type")
+    figure_comp = create_pie_graph(
+        df_comp,
+        value_col="count",
+        name_col="sign",
+        title="Composition of greater day type"
+    )
 
     stats = [
-        block(value=avg, label="AVERAGE Video Difference"),
-        make_stat_card(role = "max", entry=max),
-        make_stat_card(role = "min", entry=min)
+        create_block(value=avg, label="AVERAGE Video Difference"),
+        create_stats_card(role="max", entry=max),
+        create_stats_card(role="min", entry=min)
     ]
 
-    return figure_main, figure_comp, stats, [dbc.AccordionItem(table(table_df=df_main),title="Show Table")]
+    return figure_main, figure_comp, stats, [
+        dbc.AccordionItem(create_table(table_df=df_main), title="Show Table")
+    ]
+
 
 @callback(
     Output(DOWNLOAD_ID, "data"),

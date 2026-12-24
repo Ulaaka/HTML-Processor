@@ -6,24 +6,25 @@ from werkzeug.security import check_password_hash
 
 from queries.db_queries_duckdb import userQueries
 from queries.query_connection import db
-from main.visual import password_input
 from .profile_user import get_current_user
+from main.visual import (
+    create_password_input,
+    create_button,
+    create_checkbox
+)
 
 
 def delete_layout():
     return html.Div([
         dmc.Text("Delete profile", size="xl", fw=700, mb=8),
-        dmc.Text("This permanently deletes your account and watch history.",
+        dmc.Text("This will result in permanent deletion of your profile and data",
                  c="dimmed", mb=20),
-        password_input("delete_password", "Current Password",
+        create_password_input("delete_password", "Current Password",
                        "Enter your current password"),
-        dmc.Checkbox(id="delete_confirm", label="I understand this cannot be undone",
-                     checked=False, mb=20),
-        html.Button("Delete my profile", id="delete_button", n_clicks=0,
-                    type="button", className="delete-button"),
+        create_checkbox("delete_confirm", "Confirm for deletion"),
+        create_button("dselete_button", "Delete my profile", className="delete-button", as_row=False),
         dmc.Text(id="delete_message", c="red", size="sm", ta="center", mt=12)
     ])
-
 
 @callback(
     Output("url", "pathname", allow_duplicate=True),

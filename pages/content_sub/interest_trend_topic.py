@@ -3,14 +3,14 @@ from dash import Input, Output, State, callback, dcc, html
 from utils.helpers import create_id_name, get_query
 
 from main.visual import (
-    bump_graph,
+    create_bump_graph,
     create_accordion,
     create_card,
-    create_download_button,
+    create_button,
     create_dropdown,
     create_slider,
-    create_details,
-    table
+    create_filter_details,
+    create_table
 )
 
 
@@ -33,7 +33,7 @@ def interest_trend_layout():
     years = get_query().all_years()
     categories_size = get_query().distinct_categories()
 
-    card_page = create_card(name="Discover your Top Categories over time")
+    card_page = create_card("Discover your Top Categories over time")
 
     slider = create_slider(
         id=SLIDER_ID,
@@ -58,11 +58,10 @@ def interest_trend_layout():
         size=3
     )
 
-    download_button = create_download_button(id=DOWNLOAD_BUTTON_ID)
+    download_button = create_button(id=DOWNLOAD_BUTTON_ID)
     accordion = create_accordion(id=ACCORDION_ID)
-    details = create_details(
-        row_list=
-        [
+    details = create_filter_details(
+        row_list=[
             slider,
             dbc.Row([year_dropdown, type_dropdown])
         ]
@@ -94,7 +93,7 @@ def update_graph(video_type, year, limit):
     df, interest_top = get_query().interest_trend(limit, year, video_type)
 
     x_value = "Month" if year else "Year"
-    figure = bump_graph(
+    figure = create_bump_graph(
         df=df,
         x=x_value,
         entity="Video Category",
@@ -105,7 +104,7 @@ def update_graph(video_type, year, limit):
 
     return figure, [
         dbc.AccordionItem(
-            table(df),
+            create_table(df),
             title="Show data"
         )
     ]

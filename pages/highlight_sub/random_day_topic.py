@@ -7,13 +7,13 @@ from utils.helpers import create_id_name, get_query
 from main.visual import (
     create_accordion,
     create_card,
-    create_download_button,
+    create_button,
     create_dropdown,
     create_scroll_area,
     create_filter_panel,
-    line_graph,
-    table,
-    timeline_videos
+    create_line_graph,
+    create_table,
+    create_timeline_videos
 )
 
 
@@ -32,7 +32,7 @@ SEARCH_ID = f"{PAGE_NAME}_search"
 
 
 def random_day_layout():
-    card_page = create_card(name="Shows Random Day Watch Activity")
+    card_page = create_card("Shows Random Day Watch Activity")
 
     filter_dropdown = create_dropdown(
         id=FILTER_ID,
@@ -44,7 +44,7 @@ def random_day_layout():
     )
 
     scroll_area = create_scroll_area(id=SCROLL_ID)
-    download_button = create_download_button(id=DOWNLOAD_BUTTON_ID)
+    download_button = create_button(id=DOWNLOAD_BUTTON_ID)
     accordion = create_accordion(id=ACCORDION_ID)
     filter_panel = create_filter_panel(row_list=[filter_dropdown])
 
@@ -80,12 +80,12 @@ def random_day_layout():
 def update(category_or_type, search, day):
     table_df, graph_df = get_query().random_day_discovery(category_or_type, day)
 
-    figure = line_graph(
+    figure = create_line_graph(
         graph_df=graph_df,
         chosen=category_or_type
     )
 
-    scroll = timeline_videos(
+    scroll = create_timeline_videos(
         table_df,
         "Name",
         "Video URL",
@@ -97,7 +97,7 @@ def update(category_or_type, search, day):
 
     return figure, scroll, [
         dbc.AccordionItem(
-            table(table_df, url=["Video URL", "Channel URL"], search=search),
+            create_table(table_df, url=["Video URL", "Channel URL"], search=search),
             title="Show Table"
         )
     ]

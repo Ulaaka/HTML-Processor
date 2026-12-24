@@ -6,8 +6,11 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from utils.helpers import check_password_safety
 from queries.db_queries_duckdb import userQueries
 from queries.query_connection import db
-from main.visual import password_input
 from .profile_user import get_current_user
+from main.visual import (
+    create_password_input,
+    create_button
+)
 
 PASSWORD_RULES = (
     "The password must be at least 8 characters and should include a "
@@ -18,12 +21,11 @@ PASSWORD_RULES = (
 def password_layout():
     return html.Div([
         dmc.Text("Change password", size="xl", fw=700, mb=15),
-        password_input("old_password", "Old Password", "Enter your old password"),
-        password_input("new_password_1", "New Password", "Enter your new password"),
-        password_input("new_password_2", "Retype New Password",
+        create_password_input("old_password", "Old Password", "Enter your old password"),
+        create_password_input("new_password_1", "New Password", "Enter your new password"),
+        create_password_input("new_password_2", "Retype New Password",
                        "Enter your new password again"),
-        html.Button("Update Password", id="update_password_button", n_clicks=0,
-                    type="button", className="login-button"),
+        create_button("update_password_button", "Update Password", as_row=False),
         html.Div(id="update_success")
     ])
 

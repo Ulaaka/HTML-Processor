@@ -7,12 +7,12 @@ from main.visual import (
     create_accordion,
     create_card,
     create_date_range,
-    create_download_button,
+    create_button,
     create_dropdown,
     create_slider,
-    create_details,
-    hbar,
-    table,
+    create_filter_details,
+    create_horizontal_bar_graph,
+    create_table
 )
 
 
@@ -33,7 +33,7 @@ VIDEO_TYPES = ["All", "Video", "Reel", "Unavailable"]
 
 
 def most_watched_content_layout():
-    card_page = create_card(name="Most Watched Content During Selected Period")
+    card_page = create_card("Most Watched Content During Selected Period")
 
     slider = create_slider(id=SLIDER_ID, min_value=5, max_value=40, value=20, increment=5)
 
@@ -60,12 +60,11 @@ def most_watched_content_layout():
         size=4
     )
 
-    download_button = create_download_button(id=DOWNLOAD_BUTTON_ID)
+    download_button = create_button(id=DOWNLOAD_BUTTON_ID)
     accordion = create_accordion(id=ACCORDION_ID)
 
-    details = create_details(
-        row_list=
-        [
+    details = create_filter_details(
+        row_list=[
             slider,
             dbc.Row([date_range, category_dropdown, type_dropdown])
         ]
@@ -105,11 +104,11 @@ def update_table(value, start_date, end_date, video_category, video_type):
         upper_range=end_date
     )
 
-    figure = hbar(df, x="Total Watch", y="Name")
+    figure = create_horizontal_bar_graph(df, x="Total Watch", y="Name")
 
     return figure, [
         dbc.AccordionItem(
-            table(df, url="URL"),
+            create_table(df, url="URL"),
             title="Show data"
         )
     ]

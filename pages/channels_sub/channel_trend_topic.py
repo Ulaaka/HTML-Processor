@@ -3,14 +3,13 @@ from dash import html, dcc, callback, Output, Input, State
 from utils.helpers import get_query
 
 from main.visual import (
-    table,
-    bump_graph,
-    create_slider,
-    create_card,
+    create_table,
+    create_bump_graph,
     create_dropdown,
-    create_download_button,
+    create_button,
+    create_filter_details,
     create_accordion,
-    create_details
+    create_slider
 )
 from utils.helpers import create_id_name
 from main.html_parser import category_mapping
@@ -41,7 +40,7 @@ def channel_trend_layout():
         increment=5
     )
 
-    card = create_card(name="Watch Activity Heatmap For Selected Month")
+    card = card(name="Watch Activity Heatmap For Selected Month")
 
     year_dropdown = create_dropdown(
         id=YEAR_DROPDOWN_ID,
@@ -64,9 +63,9 @@ def channel_trend_layout():
         value="All"
     )
 
-    download_button = create_download_button(id=DOWNLOAD_BUTTON_ID)
+    download_button = create_button(id=DOWNLOAD_BUTTON_ID)
     accordion = create_accordion(id=ACCORDION_ID)
-    details = create_details(
+    details = create_filter_details(
         row_list=
         [
             slider,
@@ -115,7 +114,7 @@ def update_graph(video_category, video_type, year, limit):
 
     x_value = "Month" if year else "Year"
 
-    figure = bump_graph(
+    figure = create_bump_graph(
         df=df,
         x=x_value,
         entity="Channel Name",
@@ -126,7 +125,7 @@ def update_graph(video_category, video_type, year, limit):
 
     return figure, [
         dbc.AccordionItem(
-            table(df, url="Channel URL"),
+            create_table(df, url="Channel URL"),
             title="Show data"
         )
     ]

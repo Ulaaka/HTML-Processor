@@ -4,15 +4,15 @@ from dash import html, dcc, callback, Output, Input, State
 from utils.helpers import create_id_name, get_query
 
 from main.visual import (
-    table,
+    create_table,
     scatter_graph,
     create_card,
     create_date_range,
     create_slider,
     create_dropdown,
-    create_download_button,
+    create_button,
     create_accordion,
-    create_details
+    create_filter_details
 )
 from main.html_parser import category_mapping
 
@@ -64,10 +64,10 @@ def favorite_words_layout():
         size=4
     )
 
-    download_button = create_download_button(id=DOWNLOAD_BUTTON_ID)
+    download_button = create_button(id=DOWNLOAD_BUTTON_ID)
     accordion = create_accordion(id=ACCORDION_ID)
 
-    details = create_details(
+    details = create_filter_details(
         row_list=
         [
             slider,
@@ -122,7 +122,7 @@ def update_table(value, start_date, end_date, video_category, video_type):
     )
 
     return figure, [
-        dbc.AccordionItem(table(df), title="Show data")
+        dbc.AccordionItem(create_table(df), title="Show data")
     ]
 
 

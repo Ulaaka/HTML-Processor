@@ -1,4 +1,5 @@
 import random, re, hmac
+import pandas as pd
 
 from django.template.loader import render_to_string
 from django.core.mail import EmailMessage
@@ -106,3 +107,14 @@ def hash_code(email, code):
     key = str(current_app.secret_key).encode()
     return hmac.new(key, f"{email}:{code}".encode(), "sha256").hexdigest()
 
+def week_and_day(d):
+    jan1 = pd.Timestamp(d.year, 1, 1)
+    return (d - jan1 + pd.Timedelta(days=jan1.weekday())).days // 7, d.weekday()
+
+def timestamp_formatter(mins):
+    if mins < 60:
+        return f"{mins} mins"
+    else:
+        hours = mins // 60
+        remain = mins - (hours * 60)
+        return f"{hours} H {remain} M"

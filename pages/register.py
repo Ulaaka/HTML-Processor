@@ -8,6 +8,14 @@ from werkzeug.security import generate_password_hash
 from queries.query_connection import db
 from queries.db_queries_duckdb import userQueries
 from utils.helpers import check_email_validity, check_password_safety
+from main.visual import (
+    create_button,
+    create_password_input,
+    create_text_input,
+    create_text_link,
+    create_paper
+)
+
 dash.register_page(__name__, path="/register", name="Register")
 
 content = [
@@ -15,40 +23,17 @@ content = [
     dmc.Text("Sign up and see your insights", c="dimmed", size="sm", ta="center", mb=30),
     dmc.Group(grow=True, gap=15, mb=20,
         children=[
-            dmc.TextInput(id="register_first_name", label="First name", placeholder="Enter your first name here",
-                        required=True, size="md"),
-            dmc.TextInput(id="register_last_name", label="Last name", placeholder="Enter your last name here",
-                        required=True, size="md")
+            create_text_input("register_first_name", "First name", "Enter your first name here"),
+            create_text_input("register_last_name", "Last name", "Enter your last name here")
         ]),
-    dmc.TextInput(
-        id="register_email", label="Email address", placeholder="Enter your email here",
-        required=True, size="md", mb=20,
-        leftSection=DashIconify(icon="ic:round-alternate-email", width=20)
-    ),
-    dmc.PasswordInput(
-        id="register_password", label="Password", placeholder="Create your password here",
-        required=True, size="md", mb=25,
-        leftSection= DashIconify(icon="bi:shield-lock", width=20)
-    ),
-    html.Button("Sign up", type="button", n_clicks=0, id="register_button", className="login-button"),
+    create_text_input("register_email", "Email address", "Enter your email here"),
+    create_password_input("register_password", "Password", "Create your password here"),
+    create_button("register_button", "Sign up", as_row=False),
     dmc.Text(id="register_error", c="red", size="sm", ta="center", mt=12),
-    dmc.Text(
-        [
-            "Already have an account? ",
-            dcc.Link("Sign in", href="/login")
-        ],
-        c="dimmed", size="sm", ta="center", mt=25
-    )
+    create_text_link("Already have an account? ", "Sign in", "/login")
 ]
 layout = dmc.Center(
-    dmc.Paper(
-        shadow="lg",
-        p=45,
-        radius="lg",
-        w="100%",
-        maw=520,
-        children=content
-    ),
+    create_paper(content, 520),
     mih="100vh",
     p="md"
 )

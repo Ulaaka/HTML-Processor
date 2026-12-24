@@ -5,7 +5,7 @@ from dash import html, callback, Input, Output, no_update
 from flask import session
 
 from .profile_user import get_current_user
-
+from main.visual import create_button
 
 def sidebar_profile(active_path):
     user = get_current_user()
@@ -33,14 +33,9 @@ def sidebar_profile(active_path):
                 pills=True,
             ),
             html.Hr(),
-            dmc.Button(
-                "Log out",
-                id="logout_button",
-                n_clicks=0,
-                className = "delete-button"
-            ),
+            create_button("logout_button", "Log out", className="delete-button", as_row=False)
         ]),
-        className="sidebar",
+        className="sidebar"
     )
 
     return html.Div([info_card, nav_card])

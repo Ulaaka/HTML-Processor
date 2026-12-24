@@ -5,13 +5,13 @@ from dash import Input, Output, State, callback, dcc, html
 from utils.helpers import create_id_name, get_query
 
 from main.visual import (
-    bar_graph,
+    create_stacked_bar_graph,
     create_accordion,
     create_card,
-    create_download_button,
+    create_button,
     create_dropdown,
     create_filter_panel,
-    table
+    create_table
 )
 
 
@@ -30,7 +30,7 @@ GRAPH_ID = f"{PAGE_NAME}_graph"
 def quarters_trend_layout():
     years = get_query().all_years()
 
-    card_page = create_card(name="Watch Activity For Selected Year By Quarters")
+    card_page = create_card("Watch Activity For Selected Year By Quarters")
 
     year_dropdown = create_dropdown(
         id=YEAR_ID,
@@ -48,7 +48,7 @@ def quarters_trend_layout():
         size=4
     )
 
-    download_button = create_download_button(id=DOWNLOAD_BUTTON_ID)
+    download_button = create_button(id=DOWNLOAD_BUTTON_ID)
     accordion = create_accordion(id=ACCORDION_ID)
     filter_panel = create_filter_panel(row_list=[dbc.Row([year_dropdown, show_by_dropdown])])
 
@@ -74,7 +74,7 @@ def quarters_trend_layout():
 def update_graph(year, chosen):
     df = get_query().quarter_trend_updated(category_or_type=chosen, year=year)
 
-    figure = bar_graph(
+    figure = create_stacked_bar_graph(
         df,
         chosen,
         x_axis="Year-Quarter",
@@ -84,7 +84,7 @@ def update_graph(year, chosen):
 
     return figure, [
         dbc.AccordionItem(
-            table(table_df=df),
+            create_table(table_df=df),
             title="Show Table"
         )
     ]
