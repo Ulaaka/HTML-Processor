@@ -18,6 +18,11 @@ A Dash application to turn your YouTube watch history into interactive charts to
 - SQL is used for wherever it was deemed suitable such as aggregation, ranking etc , while pandas handled additional data processing.
 - MySQL support has not been updated up to part with Duck, so its not working yet.
 
+### Authentication
+- **Accounts:** Users can register and log in, with sessions handled by Flask.
+- **Account recovery and changes:** Passwords can be reset, and password or email changes are verified with a code sent by email.
+- **Profile:** Users have a profile page for their account.
+
 ### Dashboard
 The dashboard is divided into five main sections:
 
