@@ -2,6 +2,8 @@ import dash
 import dash_bootstrap_components as dbc
 import dash_mantine_components as dmc
 
+from dash import dcc, html
+
 from .profile_sub.profile_sidebar import sidebar_profile
 from .profile_sub.email_topic import email_layout
 from .profile_sub.password_topic import password_layout
@@ -44,8 +46,10 @@ def layout(topic=None, **other_unknown_query_strings):
         topic_card= ""
 
     panel = dmc.Paper(topic_card, maw=480, mx="auto", p=35, radius="lg",
-                      shadow="sm", withBorder=True, bg="white")
+                      shadow="sm", withBorder=True)
 
-    return dbc.Row(
-        [dbc.Col(sidebar_profile(f"/profile/{topic}"), width=3), dbc.Col([panel], width=9)]
-    )
+    logout = html.A("Log out", href="/logout", className="btn btn-outline-danger btn-sm")
+
+    top_bar = html.Div([logout], className="d-flex justify-content-between align-items-center")
+
+    return html.Div([top_bar, html.Div(panel, style={"marginTop": "16px"})])

@@ -1,17 +1,25 @@
 import plotly.express as px
+import dash_bootstrap_components as dbc
+from dash import dcc, html
 
+_CELL = {"backgroundColor": "var(--card)", "color": "var(--text)"}
 
 TABLE_STYLE = dict(
     page_size=10,
     sort_action="native",
     style_table={"overflowX": "auto"},
-    style_header={"backgroundColor": "#f8f9fa", "fontWeight": "600", "border": "none",
-                  "borderBottom": "1px solid #dee2e6"},
-    style_cell={"border": "none", "borderBottom": "1px solid #f1f3f5", "padding": "8px 12px",
+    style_header={**_CELL, "fontWeight": "600", "border": "none",
+                  "borderBottom": "1px solid var(--border)"},
+    style_data=_CELL,
+    style_cell={"border": "none", "borderBottom": "1px solid var(--border)", "padding": "8px 12px",
                 "textAlign": "left", "fontFamily": "inherit", "fontSize": "0.9rem",
                 "maxWidth": 320, "overflow": "hidden", "textOverflow": "ellipsis"},
 )
 
+CHART_COLORS = [
+    "#1C8FE3", "#12A594", "#D98E04", "#8E5BD9", "#D9487D",
+    "#0E9BB5", "#5E9E2F", "#E0672B", "#77808C", "#A8578C",
+]
 
 COLORS = {
     "page": "#18191a",
@@ -111,4 +119,37 @@ def polish_graph(fig, grid="y", show_legend=True, legend_title="", **layout):
     fig.update_xaxes(showgrid=grid in ("x", "both"), **axis)
     fig.update_yaxes(showgrid=grid in ("y", "both"), **axis)
     fig.update_coloraxes(colorbar=dict(thickness=10, outlinewidth=0, tickfont=dict(size=10)))
+    return fig
+
+def graph_card(title, graph_id, width, col_id=None, title_id=None):
+    """
+    Card for holding a graph
+    """
+    title_props = {"id": title_id} if title_id else {}
+    col_props = {"id": col_id} if col_id else {}
+    return dbc.Col(
+        dbc.Card(
+            dbc.CardBody([
+                html.H6(title, className="graph-title", **title_props),
+                dcc.Graph(id=graph_id, config={"displayModeBar": False}),
+            ]),
+            className="graph-card h-100",
+        ),
+        xs=12,
+        lg=width,
+        **col_props
+    )
+
+
+def style_graph(fig, height):
+    """Style graph to sit in a card"""
+    fig.update_layout(
+        title_text="",
+        height=height,
+        margin=dict(l=8, r=8, t=32, b=8),
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+        legend=dict(orientation="h", y=1.02, yanchor="bottom", title_text=""),
+    )
+    fig.update_xaxes(showgrid=False)
     return fig

@@ -1,6 +1,7 @@
 import dash_bootstrap_components as dbc
 from dash import Input, Output, State, callback, dcc, html
 from utils.helpers import create_id_name, get_query
+from visual import graph_card, style_graph
 
 from visual import (
     create_accordion,
@@ -52,6 +53,11 @@ def weekend_weekday_layout():
     download_button = create_button(id=DOWNLOAD_BUTTON_ID)
     accordion = create_accordion(id=ACCORDION_ID)
     filter_panel = create_filter_panel(row_list=[dbc.Row([date_range, filter_dropdown])])
+    graphs_combined = \
+        dbc.Row([
+            graph_card("Weekday vs weekend", MAIN_GRAPH_ID, 7),
+            graph_card("Composition of greater day type", COMPOSITION_GRAPH_ID, 5),
+        ], className="g-3")
 
     return html.Div([
         card_page,
@@ -60,9 +66,7 @@ def weekend_weekday_layout():
         html.Br(),
         dbc.Row(id=ROW_ID, className="mb-3 g-3"),
         html.Br(),
-        dcc.Graph(id=MAIN_GRAPH_ID),
-        html.Br(),
-        dcc.Graph(id=COMPOSITION_GRAPH_ID),
+        graphs_combined,
         html.Br(),
         download_button,
         accordion,
@@ -101,7 +105,8 @@ def update_graph(start_date, end_date, category_or_type):
         name_col="sign",
         title="Composition of greater day type"
     )
-
+    figure_main = style_graph(figure_main, height=450)
+    figure_comp = style_graph(figure_comp, height=450)
     stats = [
         create_block(value=avg, label="AVERAGE Video Difference"),
         create_stats_card(role="max", entry=max),

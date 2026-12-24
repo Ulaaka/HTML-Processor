@@ -26,7 +26,7 @@ content = [
     dmc.Text(id="login_error", c="red", size="sm", ta="center", mt=12),
     create_text_link("Don't have an account? ", "Create an account", "/register"),
     dmc.Center(
-        dmc.Text("or", c="black", size="sm", ta="center", mt=12)
+        dmc.Text("or", c="dimmed", size="sm", ta="center", mt=12)
     ),
     create_text_link("Forgot your password? ", "Reset Password", "/reset_code")
 ]

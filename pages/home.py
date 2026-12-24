@@ -23,9 +23,11 @@ def load_history():
             "channel_url": "Channel URL",
             "channel_name": "Channel name",
             "time_stamp": "Timestamp",
+            "video_length": "Video Length (Mins)",
+
         })
         .sort_values("Timestamp")
-        .drop(columns="historyID")
+        .drop(columns=["historyID", "user_id"])
     )
 
 

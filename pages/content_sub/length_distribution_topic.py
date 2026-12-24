@@ -2,6 +2,7 @@ import dash_bootstrap_components as dbc
 from dash import html, dcc, callback, Output, Input, State
 from main.html_parser import category_mapping
 from utils.helpers import create_id_name, get_query
+from visual import graph_card, style_graph
 
 from visual import (
     create_table,
@@ -92,14 +93,18 @@ def length_distribution_layout():
         ]
     )
 
+    graphs_combined = \
+        dbc.Row([
+            graph_card("Length vs views", MAIN_GRAPH_ID, 6),
+            graph_card("By length range", SECOND_GRAPH_ID, 6),
+        ], className="g-3")
+
     return html.Div([
         card,
         html.Br(),
         details,
         html.Br(),
-        dcc.Graph(id=MAIN_GRAPH_ID),
-        html.Br(),
-        dcc.Graph(id=SECOND_GRAPH_ID),
+        graphs_combined,
         html.Br(),
         download_button,
         accordion,
@@ -149,16 +154,15 @@ def update_table(
         max_count=max_count
     )
 
-    figure_main = create_scatter_length_distribution_graph(
-        graph_df=main_df
+    figure_main = style_graph(
+        create_scatter_length_distribution_graph(graph_df=main_df),
+        height=420
     )
 
-    figure = create_horizontal_bar_graph(
-        second_df,
-        x="Total",
-        y="range"
-    ).update_layout(height=420)
-
+    figure = style_graph(
+        create_horizontal_bar_graph(second_df, x="Total", y="range"),
+        height=420
+    )
     return figure_main, figure, [
         dbc.AccordionItem(create_table(main_df), title="Show data")
     ]

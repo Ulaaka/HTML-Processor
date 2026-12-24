@@ -70,7 +70,7 @@ def create_top_list(result):
                             name,
                             href=url,
                             target="_blank",
-                            style={"color": "black"}
+                            style={"color": "var(--text)"}
                         )
                     ),
                     "  ",

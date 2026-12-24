@@ -1,21 +1,21 @@
 import dash_bootstrap_components as dbc
 from dash import Input, Output, State, callback, dcc, html
 from utils.helpers import create_id_name, get_query
-
 from visual import (
-    create_stacked_bar_graph,
     create_accordion,
+    create_block,
+    create_button,
     create_card,
     create_date_range,
-    create_button,
     create_dropdown,
-    create_slider,
     create_filter_details,
-    create_table,
     create_horizontal_bar_graph,
-    create_block
+    create_slider,
+    create_stacked_bar_graph,
+    create_table,
+    graph_card,
+    style_graph,
 )
-
 
 PAGE_NAME = "busiest_weeks"
 name_dict = create_id_name(page_name=PAGE_NAME)
@@ -43,7 +43,7 @@ def busiest_weeks_layout():
         id=DATE_RANGE_ID,
         first_day=get_query().first_day(),
         last_day=get_query().last_day(),
-        as_row=False
+        as_row=False,
     )
 
     show_by_dropdown = create_dropdown(
@@ -51,7 +51,7 @@ def busiest_weeks_layout():
         text="Show By",
         options=["Category", "Video Type"],
         value="Category",
-        size=4
+        size=4,
     )
 
     download_button = create_button(id=DOWNLOAD_BUTTON_ID)
@@ -59,9 +59,17 @@ def busiest_weeks_layout():
     details = create_filter_details(
         row_list=[
             slider,
-            dbc.Row([date_range, show_by_dropdown])
+            dbc.Row([date_range, show_by_dropdown]),
         ]
     )
+    graphs_combined = dbc.Row(
+        [
+            graph_card("Busiest weeks", MAIN_GRAPH_ID, 6),
+            graph_card("Breakdown", CATEGORY_GRAPH_ID, 6),
+        ],
+        className="g-3",
+    )
+
     return html.Div([
         card_page,
         html.Br(),
@@ -69,14 +77,11 @@ def busiest_weeks_layout():
         html.Br(),
         dbc.Row(id=ROW_ID, className="mb-3 g-3"),
         html.Br(),
-        dcc.Graph(id=MAIN_GRAPH_ID),
-        html.Br(),
-        dcc.Graph(id=CATEGORY_GRAPH_ID),
-        html.Br(),
+        graphs_combined,
         html.Br(),
         download_button,
         accordion,
-        dcc.Download(id=DOWNLOAD_ID)
+        dcc.Download(id=DOWNLOAD_ID),
     ])
 
 
@@ -88,36 +93,42 @@ def busiest_weeks_layout():
     Input(SLIDER_ID, "value"),
     Input(DATE_RANGE_ID, "start_date"),
     Input(DATE_RANGE_ID, "end_date"),
-    Input(SHOW_BY_ID, "value")
+    Input(SHOW_BY_ID, "value"),
 )
 def update_graph(limit, start_date, end_date, chosen):
     df_main, df_selected, df_total, df_avg = get_query().most_watched_week(
         category_or_type=chosen,
         limit=limit,
         lower_range=start_date,
-        upper_range=end_date
+        upper_range=end_date,
     )
 
-    figure_main = create_stacked_bar_graph(
+    figure_main = style_graph(create_stacked_bar_graph(
         df_main,
         chosen,
         x_axis="Week",
         y_axis="Sub Count",
         hover="Total Count",
-        generic=False
-    )
+        generic=False,
+    ), height=400)
 
-    figure_selected = create_horizontal_bar_graph(
+    figure_selected = style_graph(create_horizontal_bar_graph(
         df_selected,
         x="Sub Count",
-        y=("Video Type" if "Video Type" in df_selected.columns else "Category")
-    )
+        y="Video Type" if "Video Type" in df_selected.columns else "Category",
+    ), height=400)
+
     stats = [
         create_block(label="Total Number of Videos", value=df_total, size=6),
-        create_block(label="Average Number of Videos Across", value=df_avg, size=6)
+        create_block(label="Average Number of Videos Across", value=df_avg, size=6),
     ]
-    return figure_main, figure_selected, [dbc.AccordionItem(create_table(table_df=df_main), title="Show Table")], stats
 
+    return (
+        figure_main,
+        figure_selected,
+        [dbc.AccordionItem(create_table(table_df=df_main), title="Show Table")],
+        stats,
+    )
 
 @callback(
     Output(DOWNLOAD_ID, "data"),
@@ -126,18 +137,18 @@ def update_graph(limit, start_date, end_date, chosen):
     State(DATE_RANGE_ID, "start_date"),
     State(DATE_RANGE_ID, "end_date"),
     State(SHOW_BY_ID, "value"),
-    prevent_initial_call=True
+    prevent_initial_call=True,
 )
 def download_busiest_weeks_csv(_, limit, start_date, end_date, chosen):
     df = get_query().most_watched_week(
         category_or_type=chosen,
         limit=limit,
         lower_range=start_date,
-        upper_range=end_date
+        upper_range=end_date,
     )
 
     return dcc.send_data_frame(
         df[0].to_csv,
         f"busiest_weeks_{start_date}_to_{end_date}.csv",
-        index=False
+        index=False,
     )
