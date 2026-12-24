@@ -222,3 +222,13 @@ input::placeholder { color:var(--muted); }
 .mantine-Input-input:focus,
 .mantine-Input-input:focus-within { border-color:var(--accent)!important; }
 .mantine-InputWrapper-label { color:var(--text); }
+:root { --row-hover:#e4e8ee; }
+:root[data-theme="dark"] { --row-hover:#2c2c32; }
+
+table tbody tr:hover,
+table tbody tr:hover > td,
+table tbody tr:hover > th {
+  background-color:var(--row-hover)!important;
+  box-shadow:none!important;
+  color:var(--text)!important;
+}
