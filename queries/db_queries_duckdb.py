@@ -43,6 +43,10 @@ class userQueries:
         sql = """INSERT OR IGNORE INTO users (first_name, last_name, password_hashed, email) VALUES (?,?,?,?)"""
         self.con.execute(sql, [first_name, last_name, password_hashed, email])
 
+    def delete_user(self, user_id):
+        sql = "DELETE FROM users WHERE user_id = ?"
+        params = [user_id]
+        self.con.execute(sql, params)
 
 class QueryProcessorDuck:
 

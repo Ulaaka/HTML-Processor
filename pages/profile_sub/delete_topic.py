@@ -35,6 +35,8 @@ def delete_layout():
     prevent_initial_call=True
 )
 def delete_profile(n_clicks, password, confirmed):
+
+    query = userQueries(db)
     if not n_clicks:
         return no_update, no_update
 
@@ -49,11 +51,7 @@ def delete_profile(n_clicks, password, confirmed):
     if not confirmed:
         return no_update, "Tick the box to confirm"
 
-    try:
-        userQueries(db).delete_user(user["user_id"])
-    except Exception as e:
-        return no_update, f"Delete Unsuccessful: {e}"
-
+    query.delete_user(user["user_id"])
     session.clear()
 
     return "/login", ""
