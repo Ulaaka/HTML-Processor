@@ -19,7 +19,7 @@ A Dash application to turn your YouTube watch history into interactive charts to
 - MySQL support has not been updated up to part with Duck, so its not working yet.
 
 ### Authentication
-- **Accounts:** Users can register and log in, with sessions handled by Flask.
+- **Accounts:** Users can register and log in, with sessions handled by Flask. Also, google log in is enabled, making it easier to log in.
 - **Account recovery and changes:** Passwords can be reset, and password or email changes are verified with a code sent by email.
 - **Profile:** Users have a profile page for their account.
 
@@ -56,6 +56,8 @@ You will need:
 
 - **Gmail App Password:** Create it through [Google Account](https://myaccount.google.com/apppasswords). This is used for sending verification emails for password/email change.
 
+- **Google Authentication:** Create it by following the steps for google section [Provider setup (step-by-step)](https://github.com/budescode/dash-social-signin/blob/main/docs/PROVIDERS.md). This will be used to log the user in with their google account.
+
 ### 4. Create your .env file
 
 Create a `.env` file in the root directory.
@@ -68,6 +70,10 @@ DJANGO_SECRET_KEY=your_django_secret_key
 
 EMAIL_HOST_USER=your_gmail_address
 EMAIL_HOST_PASSWORD=your_gmail_app_password
+
+GOOGLE_CLIENT_ID= google client id
+GOOGLE_CLIENT_SECRET= google secret id
+BASE_URL= your domain
 ```
 
 ### 5. Install dependencies
@@ -196,7 +202,8 @@ docker run --rm -p 8050:8050 --env-file .env html_processor
   - [Email validity checker](https://www.geeksforgeeks.org/python/check-if-email-address-valid-or-not-in-python/)
   - [Send digits via email](https://sendlayer.com/blog/how-to-send-email-with-django/)
   - [Password validity checker](https://stackoverflow.com/a/41118085)
-
+- Google Authentication is based on:
+  - [Add Social Sign-In to Your Dash App](https://plotly.com/university/plotly-dash-social-signin/)
 ## Conclusion
 
 This project helped me learn more about working with large HTML files, asynchronous API requests, SQL, DuckDB and data visualisation using Dash and Plotly. It was also a good opportunity to explore my own YouTube watch history and find patterns in my watching habits.

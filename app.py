@@ -6,10 +6,12 @@ import dash_mantine_components as dmc
 from dash import html, dcc, Input, Output
 from flask import request, redirect, session
 from decouple import config
+from dash_social_signin import install_assets
+from authentication.social import social_auth
 
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'settings')
 django.setup()
-
+install_assets("./assets") 
 app = dash.Dash(
     __name__,
     use_pages=True,
@@ -22,6 +24,9 @@ app = dash.Dash(
 
 server = app.server
 server.secret_key = config("SECRET_KEY")
+app.server.secret_key = config("GOOGLE_CLIENT_SECRET")
+app.server.register_blueprint(social_auth)
+
 
 EXCLUSION = ["/login", "/register", "/upload", "/reset_code", "/reset_password"]
 RETURNABLE = ["/upload", "/reset_code", "/reset_password"]
