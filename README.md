@@ -1,12 +1,8 @@
 # YouTube Watch History Analyser
 
-A Dash application that turns your YouTube watch history into interactive charts. It helps you explore what you watch, which channels you spend the most time on, and how your watching habits change over time.
+A Dash application to turn your YouTube watch history into interactive charts to help explore what you watch, which channels you spend the most time on, and how your watching habits changed over time.
 
-**Pipeline:** HTML parsing → YouTube API → DuckDB → SQL + pandas → Dash + Plotly
-
-## Demo
-
-https://github.com/user-attachments/assets/8c13324d-7347-407c-a53e-016da4dc41d2
+**Pipeline:** HTML parsing → YouTube API → (DuckDB and MySQL) → SQL + pandas → Dash + Plotly
 
 ## Key Features
 
@@ -19,20 +15,20 @@ https://github.com/user-attachments/assets/8c13324d-7347-407c-a53e-016da4dc41d2
 
 ### Database
 - Uses DuckDB as the default database.
-- SQL is used for queries and aggregations, while pandas handles additional data processing.
-- MySQL support is not currently working.
+- SQL is used for wherever it was deemed suitable such as aggregation, ranking etc , while pandas handled additional data processing.
+- MySQL support has not been updated up to part with Duck, so its not working yet.
 
 ### Dashboard
 The dashboard is divided into five main sections:
 
-- **Home:** Overview of your watch history.
+- **Home:** Offers general view of your watch history.
 - **Highlights:** First and last watched videos, longest titles and random days.
 - **Channels:** Most watched channels, channel trends and forgotten favourites.
 - **Content:** Video categories, favourite words, video formats and unavailable videos.
 - **Time Patterns:** Watching activity by hour, day, week, month and year.
 - **Habits:** Busiest days, weekend vs weekday activity and watching streaks.
 
-## Getting Started
+## How to get started?
 
 ### 1. Clone the repository
 
@@ -44,23 +40,16 @@ cd youtube_processor
 ### 2. Export your YouTube history
 
 1. Go to [Google Takeout](https://takeout.google.com/).
-2. Deselect everything and select **YouTube and YouTube Music**.
-3. Export and download your data.
-4. Find `watch-history.html` inside the downloaded folder.
-5. Place it inside `data_folder/`.
-
-Your file should be located at:
-
-```text
-data_folder/watch-history.html
-```
+2. Deselect everything and select **YouTube and YouTube Music** (at the bottom)
+3. Export and download your data (It will later be submitted on the app).
 
 ### 3. Get your credentials
 
 You will need:
 
-- **YouTube API Key:** Create one through the [Google Cloud Console](https://console.cloud.google.com/) and enable YouTube Data API v3.
-- **Gmail App Password:** Create one through [Google Account](https://myaccount.google.com/apppasswords). This is used for verification emails.
+- **YouTube API Key:** Create it through the [Google Cloud Console](https://console.cloud.google.com/) and enable YouTube Data API v3.
+
+- **Gmail App Password:** Create it through [Google Account](https://myaccount.google.com/apppasswords). This is used for sending verification emails for password/email change.
 
 ### 4. Create your .env file
 
@@ -83,11 +72,8 @@ Create and activate a virtual environment:
 ```bash
 python -m venv .venv
 
-# Mac / Linux
 source .venv/bin/activate
 
-# Windows
-.venv\Scripts\activate
 ```
 
 Install the required packages:
@@ -154,22 +140,24 @@ docker run --rm -p 8050:8050 --env-file .env html_processor
 │   └── visual.py
 │
 ├── pages/
-│   ├── login/
-│   ├── register/
-│   ├── reset_code/
-│   ├── reset_password/
-│   ├── upload/
 │   ├── channels_sub/
 │   ├── content_sub/
 │   ├── habits_sub/
 │   ├── highlight_sub/
 │   ├── time_patterns_sub/
+│   ├── profile_sub/
 │   ├── channels.py
 │   ├── content.py
 │   ├── habits.py
 │   ├── highlight.py
+│   ├── time_patterns.py
 │   ├── home.py
-│   └── time_patterns.py
+│   ├── login/py
+│   ├── register.py
+│   ├── reset_code.py
+│   ├── reset_password.py
+│   ├── profile.py
+│   └── upload.py
 │
 ├── queries/
 │   ├── db_queries_duckdb.py
@@ -182,13 +170,27 @@ docker run --rm -p 8050:8050 --env-file .env html_processor
 
 ## Acknowledgements
 
-Some parts of this project were based on or inspired by the following resources:
-
-- [Dash Multi Page App Examples](https://github.com/AnnMarieW/dash-multi-page-app-demos/tree/main/multi_page_path_variables)
-- [aiohttp and asyncio vs requests](https://dev.to/ashutoshsarangi/aiohttp-asyncio-vs-requests-comparing-python-http-libraries-46j9)
-- [BeautifulSoup with lxml](https://www.geeksforgeeks.org/python/how-to-use-lxml-with-beautifulsoup-in-python/)
-- [Plotly Documentation](https://plotly.com/python/)
-- [Dash Documentation](https://dash.plotly.com/)
+- The layout is based on the [multi_page_path_variables](https://github.com/AnnMarieW/dash-multi-page-app-demos/tree/main/multi_page_path_variables) example, with additional pages, navigation bars and graphs built on top.
+- The async + batch-request approach was based on these two articles:
+  - [aiohttp + asyncio vs requests: comparing Python HTTP libraries](https://dev.to/ashutoshsarangi/aiohttp-asyncio-vs-requests-comparing-python-http-libraries-46j9)
+  - [Asynchronous HTTP requests with Python (GeeksforGeeks)](https://www.geeksforgeeks.org/python/asynchronous-http-requests-with-python/)
+- BeautifulSoup + lxml:
+  - [How to Use lxml with BeautifulSoup in Python](https://www.geeksforgeeks.org/python/how-to-use-lxml-with-beautifulsoup-in-python/)
+- Some of the graphs and tables were built by modifying code from these resources:
+  - [Clickable Hyperlinks in Plotly Dash DataTable](https://stackoverflow.com/questions/70205486/clickable-hyperlinks-in-plotly-dash-datatable)
+  - [Heatmaps - A Complete Guide](https://plotly.com/blog/heatmap-guide/)
+  - [Dot Plots - A Complete Guide (with 12 Examples)](https://plotly.com/blog/dot-plot-guide/)
+  - [Treemap Charts in Python](https://plotly.com/python/treemaps/)
+  - [dcc.DatePickerRange](https://dash.plotly.com/dash-core-components/datepickerrange)
+  - [Pie Charts in Python](https://plotly.com/python/pie-charts/)
+  - [Polar Charts in Python](https://plotly.com/python/polar-chart/)
+  - [Bump Chart Guide](https://plotly.com/blog/bump-chart-guide/)
+- Authentication pages are based on:
+  - [google-auth-flask-session](https://github.com/leberber/google-auth-flask-session/blob/main/pages/login.py)
+- Some helper functions in the utils folder were based on or inspired by:
+  - [Email validity checker](https://www.geeksforgeeks.org/python/check-if-email-address-valid-or-not-in-python/)
+  - [Send digits via email](https://sendlayer.com/blog/how-to-send-email-with-django/)
+  - [Password validity checker](https://stackoverflow.com/a/41118085)
 
 ## Conclusion
 
