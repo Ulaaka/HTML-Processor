@@ -1,9 +1,9 @@
-import random, re
+import random, re, hmac
 
 from django.template.loader import render_to_string
 from django.core.mail import EmailMessage
 from decouple import config
-from flask import session
+from flask import session, current_app
 
 from queries.db_queries_duckdb import QueryProcessorDuck
 from queries.query_connection import db
@@ -101,3 +101,8 @@ def send_reset_digits(digits_size, user_email):
     except Exception as e:
         print(e)
         return None
+
+def hash_code(email, code):
+    key = str(current_app.secret_key).encode()
+    return hmac.new(key, f"{email}:{code}".encode(), "sha256").hexdigest()
+

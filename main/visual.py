@@ -5,8 +5,9 @@ import plotly.express as px
 import plotly.graph_objects as go
 import dash_mantine_components as dmc
 import dash_bootstrap_components as dbc
-from dash import dash_table, dcc, html
+from dash import dash_table, dcc, html, no_update
 from plotly.subplots import make_subplots
+from dash_iconify import DashIconify
 
 
 TABLE_STYLE = dict(
@@ -878,6 +879,36 @@ def make_stat_card(role, entry, unit="Videos", dim_card=False, size=4):
         ),
         md=size
     )
+
+def detail_row(label, value, component_id):
+    return dmc.Group(
+        [
+            dmc.Text(label, fw=600, w=90),
+            dmc.Text(value, id=component_id, c="green")
+        ],
+        gap="sm", mb=15, wrap="nowrap", style={"wordBreak": "break-word"}
+    )
+
+def password_input(component_id, label, placeholder):
+    return dmc.PasswordInput(
+        id=component_id, label=label, placeholder=placeholder,
+        size="md", mb=20, n_submit=0,
+        leftSection=DashIconify(icon="bi:shield-lock", width=20)
+    )
+
+def countdown(time):
+    remaining = max(60 - time, 0)
+
+    if remaining == 0:
+        return False, "You can now request code now"
+
+    return True, f"Remaining time: {remaining} seconds"
+
+def error(message, outputs=3):
+    text = dmc.Text(message, c="red", size="sm", ta="center", mt=12)
+    if outputs == 1:
+        return text
+    return (text,) + (no_update,) * (outputs - 1)
 
 def filter_data(table_df, search):
     return table_df[table_df.astype(str).apply(lambda c: c.str.contains(search, case=False, regex=False)).any(axis=1)]

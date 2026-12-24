@@ -295,6 +295,33 @@
 .login-button:active {
   transform: translateY(0);
 }
+
+/* Delete Button */
+.delete-button {
+  background: linear-gradient(135deg, #dc2626 0%, #ef4444 100%);
+  padding: 10px 20px;
+  border: none;
+  border-radius: var(--radius-sm);
+  color: #ffffff;
+  font-size: 0.95rem;
+  font-weight: 600;
+  width: 100%;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgb(220 38 38 / 0.3);
+  transition: transform var(--transition),
+              box-shadow var(--transition),
+              background var(--transition);
+}
+
+.delete-button:hover {
+  background: #b91c1c;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgb(220 38 38 / 0.3);
+}
+
+.delete-button:active {
+  transform: translateY(0);
+}
 /* Header */
 
 .filter-panel__title {

@@ -31,6 +31,11 @@ class userQueries:
         params = [hashed_password, user_id]
         self.con.execute(sql, params)
 
+    def update_email(self, user_id, email):
+        sql = "UPDATE users SET email = ? WHERE user_id = ?"
+        params = [email, user_id]
+        self.db.execute(sql,params)
+
     def insert_users(self, first_name, last_name, password_hashed, email):
         """
         Inserts parsed info into database
