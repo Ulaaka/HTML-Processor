@@ -50,6 +50,11 @@ def handle_login(n_clicks, email, password):
 
     if not n_clicks:
         return no_update, no_update
+    if password:
+        password = password.strip()
+
+    if email:
+        email = email.strip().lower()
 
     if not check_email_validity(email):
          return no_update, "Invalid Email"
