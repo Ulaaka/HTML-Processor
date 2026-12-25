@@ -250,9 +250,7 @@ youtube_processor/
 │   ├── components.py
 │   ├── inputs.py
 │   └── theme.py
-│
-└── tests/
-    └── test.py
+
 ```
 
 ## Acknowledgements
