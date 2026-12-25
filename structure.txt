@@ -1,0 +1,120 @@
+.
+├── app.py
+├── assets
+│   ├── dash-social-signin.css
+│   ├── dash-social-signin.js
+│   ├── logos
+│   │   ├── google.png
+│   │   └── youtube.png
+│   ├── reset_form.html
+│   └── style.css
+├── authentication
+│   └── social_back.py
+├── compose.yaml
+├── data_folder
+│   ├── search-history.html
+│   ├── small_chunk.html
+│   ├── watch-history_nyamdorj.html
+│   ├── watch-history-small.html
+│   └── watch-history.html
+├── database
+│   └── database_connection_duckdb.py
+├── Dockerfile
+├── main
+│   ├── html_parser.py
+│   ├── html_processor.py
+│   └── requests.py
+├── new_db.duckdb
+├── pages
+│   ├── channels_sub
+│   │   ├── channel_month_topic.py
+│   │   ├── channel_trend_topic.py
+│   │   ├── channels_network_topic.py
+│   │   ├── channels_side_bar.py
+│   │   ├── forgotten_favorites_topic.py
+│   │   ├── most_watched_topic.py
+│   │   └── rabbit_hole.py
+│   ├── channels.py
+│   ├── content_sub
+│   │   ├── content_side_bar.py
+│   │   ├── favorite_words_topic.py
+│   │   ├── format_mix_topic.py
+│   │   ├── format_trend_topic.py
+│   │   ├── heatmap_topic.py
+│   │   ├── interest_trend_topic.py
+│   │   ├── interests_topic.py
+│   │   ├── length_distribution_topic.py
+│   │   ├── most_watched_content_topic.py
+│   │   └── unavailable_topic.py
+│   ├── content.py
+│   ├── habits_sub
+│   │   ├── busiest_days_topic.py
+│   │   ├── busiest_weeks_topic.py
+│   │   ├── explorer_topic.py
+│   │   ├── habits_sidebar.py
+│   │   ├── streaks_topic.py
+│   │   └── weekend_weekday_topic.py
+│   ├── habits.py
+│   ├── highlight_sub
+│   │   ├── first_watched_topic.py
+│   │   ├── highlight_side_bar.py
+│   │   ├── last_watched_topic.py
+│   │   ├── longest_titles_topic.py
+│   │   └── random_day_topic.py
+│   ├── highlight.py
+│   ├── home.py
+│   ├── login.py
+│   ├── profile_sub
+│   │   ├── delete_topic.py
+│   │   ├── email_topic.py
+│   │   ├── password_topic.py
+│   │   ├── profile_sidebar.py
+│   │   └── profile_user.py
+│   ├── profile.py
+│   ├── register.py
+│   ├── reset_code.py
+│   ├── reset_password.py
+│   ├── time_patterns_sub
+│   │   ├── day_trend_topic.py
+│   │   ├── last_days_topic.py
+│   │   ├── months_trend_topic.py
+│   │   ├── quarters_trend_topic.py
+│   │   ├── time_day_topic.py
+│   │   ├── time_patterns_sidebar.py
+│   │   ├── weeks_trend_topic.py
+│   │   └── years_trend_topic.py
+│   ├── time_patterns.py
+│   └── upload.py
+├── queries
+│   ├── duckdb
+│   │   ├── __init__.py
+│   │   ├── activity_queries.py
+│   │   ├── base_queries.py
+│   │   ├── channels_queries.py
+│   │   ├── forecast_queries.py
+│   │   ├── overview_queries.py
+│   │   ├── processor.py
+│   │   ├── records_queries.py
+│   │   ├── trends_queries.py
+│   │   ├── users.py
+│   │   └── videos_queries.py
+│   └── query_connection.py
+├── README.md
+├── requirements.txt
+├── settings.py
+├── structure.txt
+├── test.py
+├── utils
+│   ├── __init__.py
+│   └── helpers.py
+├── visual
+│   ├── __init__.py
+│   ├── advanced_graphs.py
+│   ├── basic_graphs.py
+│   ├── components.py
+│   ├── inputs.py
+│   └── theme.py
+├── watch_history.duckdb
+└── watch_history.duckdb.wal
+
+18 directories, 100 files
