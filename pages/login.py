@@ -33,9 +33,8 @@ google_button = create_button(
     "google_login",
     "Sign in with Google",
     as_row=False,
-    leftSection=dmc.Image( src="https://www.google.com/favicon.ico", w=18, h=18),
-    variant="default",
-    color="gray",
+    leftSection=dmc.Image( src="/assets/logos/google.png", w=20, h=20),
+    variant="default"
 )
 
 

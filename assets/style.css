@@ -10,12 +10,30 @@
   --side-w:240px; --gutter:24px; --ease:.25s cubic-bezier(.4,0,.2,1);
 }
 :root[data-theme="dark"] {
-  --page-bg:#0f0f11; --side-bg:#18181b; --card-bg:#1c1c20; --text:#f4f4f5; --muted:#b4b4bd; --border:#3b3b43;
-  --hover:#2c2c32; --grid:rgb(255 255 255 / .14);
-  --accent:#3ea6ff; --accent-dark:#65b8ff; --accent-soft:rgb(62 166 255 / .18); --on-accent:#0f0f0f;
-  --good:#3fc456; --good-soft:rgb(63 196 86 / .18);
-  --bs-body-color:var(--text); --bs-body-bg:var(--page-bg); --bs-border-color:var(--border);
-  --bs-link-color:#3ea6ff; --bs-link-color-rgb:62,166,255; --bs-link-hover-color:#65b8ff;
+  --page-bg:#0d1117;
+  --side-bg:#161b22;
+  --card-bg:#161b22;
+  --text:#e6edf3;
+  --muted:#8b949e;
+  --border:#30363d;
+
+  --hover:#21262d;
+  --grid:rgb(139 148 158 / .15);
+
+  --accent:#2f81f7;
+  --accent-dark:#58a6ff;
+  --accent-soft:rgb(47 129 247 / .15);
+  --on-accent:#fff;
+
+  --good:#3fb950;
+  --good-soft:rgb(63 185 80 / .15);
+
+  --bs-body-color:var(--text);
+  --bs-body-bg:var(--page-bg);
+  --bs-border-color:var(--border);
+  --bs-link-color:#2f81f7;
+  --bs-link-color-rgb:47,129,247;
+  --bs-link-hover-color:#58a6ff;
 }
 
 body { background:var(--page-bg); color:var(--text); -webkit-font-smoothing:antialiased;
@@ -60,9 +78,18 @@ h1,h2,h3,h4,h5,h6 { color:var(--text); font-weight:500; letter-spacing:0; }
 .card-header { font-weight:600; background:transparent; border-bottom:1px solid var(--border); }
 
 .btn { font-weight:600; border-radius:var(--radius-sm); }
-.btn-primary { --bs-btn-color:var(--on-accent); --bs-btn-bg:var(--accent); --bs-btn-border-color:var(--accent);
-  --bs-btn-hover-color:var(--on-accent); --bs-btn-hover-bg:var(--accent-dark); --bs-btn-hover-border-color:var(--accent-dark);
-  --bs-btn-active-color:#fff; --bs-btn-active-bg:#20369b; --bs-btn-active-border-color:#20369b; font-weight:500; }
+.btn-primary {
+  --bs-btn-color:var(--on-accent);
+  --bs-btn-bg:var(--accent);
+  --bs-btn-border-color:var(--accent);
+  --bs-btn-hover-color:var(--on-accent);
+  --bs-btn-hover-bg:var(--accent-dark);
+  --bs-btn-hover-border-color:var(--accent-dark);
+  --bs-btn-active-color:#fff;
+  --bs-btn-active-bg:#1f6feb;
+  --bs-btn-active-border-color:#1f6feb;
+  font-weight:500;
+}
 .login-button,.delete-button { width:100%; padding:10px 20px; border:none; border-radius:var(--radius-sm);
   color:#fff; font-size:.95rem; font-weight:600; cursor:pointer; transition:background var(--transition); }
 .login-button { background:var(--accent); color:var(--on-accent); font-weight:500; }
@@ -222,9 +249,13 @@ input::placeholder { color:var(--muted); }
 .mantine-Input-input:focus,
 .mantine-Input-input:focus-within { border-color:var(--accent)!important; }
 .mantine-InputWrapper-label { color:var(--text); }
-:root { --row-hover:#e4e8ee; }
-:root[data-theme="dark"] { --row-hover:#2c2c32; }
+:root {
+  --row-hover:#e4e8ee;
+}
 
+:root[data-theme="dark"] {
+  --row-hover:#21262d;
+}
 table tbody tr:hover,
 table tbody tr:hover > td,
 table tbody tr:hover > th {

@@ -48,8 +48,4 @@ def layout(topic=None, **other_unknown_query_strings):
     panel = dmc.Paper(topic_card, maw=480, mx="auto", p=35, radius="lg",
                       shadow="sm", withBorder=True)
 
-    logout = html.A("Log out", href="/logout", className="btn btn-outline-danger btn-sm")
-
-    top_bar = html.Div([logout], className="d-flex justify-content-between align-items-center")
-
-    return html.Div([top_bar, html.Div(panel, style={"marginTop": "16px"})])
+    return html.Div(html.Div(panel, style={"marginTop": "16px"}))

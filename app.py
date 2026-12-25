@@ -11,7 +11,7 @@ from authentication.social_back import social_auth
 
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'settings')
 django.setup()
-install_assets("./assets") 
+install_assets("./assets")
 app = dash.Dash(
     __name__,
     use_pages=True,
@@ -29,10 +29,8 @@ app.server.register_blueprint(social_auth)
 
 
 EXCLUSION = ["/login", "/register", "/upload", "/reset_code", "/reset_password"]
-RETURNABLE = ["/upload", "/reset_code", "/reset_password"]
-
 brand = dcc.Link(
-    [html.Img(src="/assets/youtube_logo.png", height="28px"),
+    [html.Img(src="/assets/logos/youtube.png", height="28px"),
      html.Span("Watch History Analyser")],
     href="/",
     className="side-brand"
@@ -84,8 +82,6 @@ app.layout = dmc.MantineProvider(
         [
             dcc.Location(id="url", refresh="callback-nav"),
             html.Button(id="theme-toggle", className="theme-toggle"),
-            dcc.Link("← Dashboard", href="/", id="back-link", className="back-link",
-                     style={"display": "none"}),
             html.Div([html.Button("☰", id="sidebar-toggle", className="sidebar-toggle",
                                   title="Show or hide the menu"), sidebar],
                      id="navbar", style={"display": "none"}),
@@ -111,19 +107,14 @@ def show_login_first():
     Output("navbar", "style"),
     Output("page-container", "className"),
     Output("profile_link", "active"),
-    Output("back-link", "style"),
     Input("url", "pathname")
 )
 def toggle_dashboard_layout(pathname):
     profile_active = pathname.startswith("/profile")
 
-    show_back = pathname in RETURNABLE and session.get("logged_in")
-    back_style = {} if show_back else {"display": "none"}
-
     if pathname in EXCLUSION:
-        return {"display": "none"}, "", profile_active, back_style
-    return {}, "app-container", profile_active, back_style
-
+        return {"display": "none"}, "", profile_active
+    return {}, "app-container", profile_active
 
 @app.server.route("/logout")
 def logout():

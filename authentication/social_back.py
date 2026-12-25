@@ -41,6 +41,7 @@ def start():
     session[f"pkce_verifier:{provider}"] = verifier
     challenge = build_pkce_challenge(verifier)
 
+    # can be found in dash-social-signin.js defaults
     scope = "openid email profile"
 
     auth_url = build_authorize_url(
