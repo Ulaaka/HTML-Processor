@@ -122,6 +122,24 @@ def create_stats_card(role, entry, unit="Videos", dim_card=False, size=4):
         md=size
     )
 
+def create_graph_card(title, graph_id, width, col_id=None, title_id=None):
+    """
+    Card for holding a graph
+    """
+    title_props = {"id": title_id} if title_id else {}
+    col_props = {"id": col_id} if col_id else {}
+    return dbc.Col(
+        dbc.Card(
+            dbc.CardBody([
+                html.H6(title, className="graph-title", **title_props),
+                dcc.Graph(id=graph_id, config={"displayModeBar": False}),
+            ]),
+            className="graph-card h-100",
+        ),
+        xs=12,
+        lg=width,
+        **col_props
+    )
 
 def create_details_row(label, value, component_id):
     return dmc.Group(

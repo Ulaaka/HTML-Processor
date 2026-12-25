@@ -121,25 +121,6 @@ def polish_graph(fig, grid="y", show_legend=True, legend_title="", **layout):
     fig.update_coloraxes(colorbar=dict(thickness=10, outlinewidth=0, tickfont=dict(size=10)))
     return fig
 
-def graph_card(title, graph_id, width, col_id=None, title_id=None):
-    """
-    Card for holding a graph
-    """
-    title_props = {"id": title_id} if title_id else {}
-    col_props = {"id": col_id} if col_id else {}
-    return dbc.Col(
-        dbc.Card(
-            dbc.CardBody([
-                html.H6(title, className="graph-title", **title_props),
-                dcc.Graph(id=graph_id, config={"displayModeBar": False}),
-            ]),
-            className="graph-card h-100",
-        ),
-        xs=12,
-        lg=width,
-        **col_props
-    )
-
 
 def style_graph(fig, height):
     """Style graph to sit in a card"""

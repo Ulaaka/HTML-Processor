@@ -2,7 +2,7 @@ import dash_bootstrap_components as dbc
 from dash import html, dcc, callback, Output, Input, State
 from main.html_parser import category_mapping
 from utils.helpers import create_id_name, get_query
-from visual import graph_card, style_graph
+from visual import create_graph_card, style_graph
 
 from visual import (
     create_table,
@@ -95,8 +95,8 @@ def length_distribution_layout():
 
     graphs_combined = \
         dbc.Row([
-            graph_card("Length vs views", MAIN_GRAPH_ID, 6),
-            graph_card("By length range", SECOND_GRAPH_ID, 6),
+            create_graph_card("Length vs views", MAIN_GRAPH_ID, 6),
+            create_graph_card("By length range", SECOND_GRAPH_ID, 6),
         ], className="g-3")
 
     return html.Div([

@@ -1,7 +1,5 @@
 
-import secrets
-import requests
-
+import secrets, requests
 from decouple import config
 from flask import Blueprint, redirect, request, session
 from queries.duckdb import userQueries
@@ -12,7 +10,6 @@ from dash_social_signin import (
     build_pkce_verifier,
     verify_oauth_callback
 )
-
 
 social_auth = Blueprint("social_auth", __name__, url_prefix="/authentication")
 BASE_URL = config("BASE_URL").rstrip("/")
@@ -95,7 +92,6 @@ def callback():
 
     if not all([user_info, user_info.get("email"), user_info.get("email_verified") is True]):
         return ERRORS.get("user_info", ""), 400
-
 
     user_email = user_info["email"].strip().lower()
     result = query.get_user_info_by_email(user_email)

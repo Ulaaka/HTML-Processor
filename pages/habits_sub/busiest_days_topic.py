@@ -16,7 +16,7 @@ from visual import (
     create_table,
     create_horizontal_bar_graph,
     create_block,
-    graph_card,
+    create_graph_card,
     style_graph
 )
 
@@ -79,18 +79,22 @@ def busiest_days_layout():
             dbc.Row([date_range, show_by_dropdown, weekday_dropdown])
         ]
     )
+
+    graphs = \
+        [
+            create_graph_card("Busiest days", MAIN_GRAPH_ID, 12),
+            create_graph_card("By weekday", WEEKDAY_GRAPH_ID, 5, col_id=WEEKDAY_COL_ID),
+            create_graph_card("By category", CATEGORY_GRAPH_ID, 7,
+                       col_id=CATEGORY_COL_ID, title_id=CATEGORY_TITLE_ID),
+        ]
+
     return html.Div([
         card_page,
         html.Br(),
         details,
         html.Br(),
         dbc.Row(id=ROW_ID, className="mb-3 g-3"),
-        dbc.Row([
-            graph_card("Busiest days", MAIN_GRAPH_ID, 12),
-            graph_card("By weekday", WEEKDAY_GRAPH_ID, 5, col_id=WEEKDAY_COL_ID),
-            graph_card("By category", CATEGORY_GRAPH_ID, 7,
-                       col_id=CATEGORY_COL_ID, title_id=CATEGORY_TITLE_ID),
-        ], className="g-3 mb-4"),
+        dbc.Row(graphs, className="g-3 mb-4"),
         download_button,
         accordion,
         dcc.Download(id=DOWNLOAD_ID)

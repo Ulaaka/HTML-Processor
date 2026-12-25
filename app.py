@@ -57,15 +57,18 @@ def nav_item(page):
     if not is_profile(page):
         return dbc.NavLink(page["name"], href=page["relative_path"], active="exact")
 
+    sub_links = [dbc.NavLink(label, href=href, active="exact") for label, href in PROFILE_LINKS]
+    sub_links.append(
+        dbc.NavLink("Log out", href="/logout", external_link=True, className="text-danger")
+    )
+
     return html.Div(
         [
             dbc.NavLink(page["name"], href=page["relative_path"], id="profile_link"),
-            html.Div([dbc.NavLink(label, href=href, active="exact") for label, href in PROFILE_LINKS],
-                     className="side-sub"),
+            html.Div(sub_links, className="side-sub"),
         ],
         className="side-profile"
     )
-
 
 sidebar = html.Aside(
     [

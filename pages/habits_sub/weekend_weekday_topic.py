@@ -1,7 +1,7 @@
 import dash_bootstrap_components as dbc
 from dash import Input, Output, State, callback, dcc, html
 from utils.helpers import create_id_name, get_query
-from visual import graph_card, style_graph
+from visual import create_graph_card, style_graph
 
 from visual import (
     create_accordion,
@@ -55,8 +55,8 @@ def weekend_weekday_layout():
     filter_panel = create_filter_panel(row_list=[dbc.Row([date_range, filter_dropdown])])
     graphs_combined = \
         dbc.Row([
-            graph_card("Weekday vs weekend", MAIN_GRAPH_ID, 7),
-            graph_card("Composition of greater day type", COMPOSITION_GRAPH_ID, 5),
+            create_graph_card("Weekday vs weekend", MAIN_GRAPH_ID, 7),
+            create_graph_card("Composition of greater day type", COMPOSITION_GRAPH_ID, 5),
         ], className="g-3")
 
     return html.Div([
