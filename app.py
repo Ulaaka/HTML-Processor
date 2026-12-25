@@ -7,7 +7,7 @@ from dash import html, dcc, Input, Output
 from flask import request, redirect, session
 from decouple import config
 from dash_social_signin import install_assets
-from authentication.social import social_auth
+from authentication.social_back import social_auth
 
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'settings')
 django.setup()
