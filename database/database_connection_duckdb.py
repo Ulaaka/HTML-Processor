@@ -29,7 +29,7 @@ class DatabaseDuck:
         self.con.execute("""
         CREATE TABLE IF NOT EXISTS watch_history (
                 historyID       INTEGER PRIMARY KEY DEFAULT nextval('seq_historyID'),
-                user_id         INTEGER REFERENCES   users(user_id),
+                user_id         INTEGER NOT NULL,
                 video_url       VARCHAR(255) NOT NULL,
                 video_name      VARCHAR(255) NOT NULL,
                 video_type      VARCHAR(255) NOT NULL,

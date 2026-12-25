@@ -17,9 +17,11 @@ Dash app to turn YouTube watch history into interactive charts. See what you wat
 DuckDB was used for Database as its easy to setup. SQL does the work wherever it was suited such as aggregations and ranking etc, and pandas handles the rest of the processing.
 
 ### Accounts
-- You are able to register and log in, or sign in with Google. User sessions were handled by Flask.
-- You can reset your password, and password or email changes are verified with a code sent via email.
-- There's a profile page for managing your account (Delete profile and change info)
+- **Signup:** Create an account with email and password validation. Email uniqueness is checked during registration.
+- **Login:** Sign in using email and password or Google OAuth.
+- **Password recovery:** Reset forgotten passwords using an email verification code.
+- **Profile management:** Change your email or password, with email verification where required, or delete your account with password confirmation.
+- **Sessions:** User sessions are handled by Flask.
 
 ### Dashboard
 - **Home:** A general view of your watch history.
@@ -28,6 +30,12 @@ DuckDB was used for Database as its easy to setup. SQL does the work wherever it
 - **Content:** Categories, favourite words, video formats and unavailable videos.
 - **Time Patterns:** Activity by hour, day, week, month and year.
 - **Habits:** Busiest days, weekends vs weekdays and watching streaks.
+
+### Interactive Features
+- **Filters:** Date ranges, sliders and dropdowns to explore specific parts of your watch history.
+- **Dynamic updates:** Charts and tables update based on the selected filters.
+- **Downloads:** Download individual charts and export tables based on the currently applied filters.
+- **Themes:** Switch between dark and light mode.
 
 ## Getting started
 

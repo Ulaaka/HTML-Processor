@@ -1,4 +1,5 @@
 import hmac
+import time
 import dash_mantine_components as dmc
 
 from dash import html, callback, Input, Output, State, no_update
@@ -25,11 +26,20 @@ from visual import (
 
 
 DIGITS_SIZE = 4
+CODE_LIFETIME_SECONDS = 10 * 60
+MAX_ATTEMPTS = 5
+
+PENDING_CHANGES = {}
+
 
 def email_layout():
+    user = get_current_user()
+
     return html.Div([
         dmc.Text("Change email", size="xl", fw=700, mb=15),
-        create_text_input("new_email","New Email",  "Enter your new email"),
+        dmc.Text(user["email"] if user else "", id="email", size="sm",
+                 c="dimmed", mb=10),
+        create_text_input("new_email", "New Email", "Enter your new email"),
         create_password_input("email_password", "Current Password",
                        "Enter your current password"),
         create_button("email_code_button", "Request Code", as_row=False),
@@ -63,32 +73,38 @@ callback(
     prevent_initial_call=True
 )
 def send_email_code(n_clicks, new_email, password):
+
+    query = userQueries(db)
     if not n_clicks:
         return no_update, no_update, no_update
 
     user = get_current_user()
 
     if not user:
-        return create_error_text("Log in to change your email")
+        return create_error_text("Log in to change your email", outputs=3)
 
     new_email = (new_email or "").strip().lower()
 
     if not new_email or not check_email_validity(new_email):
-        return create_error_text("Invalid Email")
+        return create_error_text("Invalid Email", outputs=3)
 
     if not password or not check_password_hash(user["password_hashed"], password):
-        return create_error_text("Password Invalid")
+        return create_error_text("Password Invalid", outputs=3)
 
-    if userQueries(db).get_user_info_by_email(new_email):
-        return create_error_text("Email is already registered")
+    if query.get_user_info_by_email(new_email):
+        return create_error_text("Email is already registered", outputs=3)
 
     code = send_reset_digits(DIGITS_SIZE, new_email)
 
     if not code:
-        return create_error_text("Could not send the code")
+        return create_error_text("Could not send the code", outputs=3)
 
-    session["new_email"] = new_email
-    session["email_code_hash"] = hash_code(new_email, code)
+    PENDING_CHANGES[user["user_id"]] = {
+        "email": new_email,
+        "code_hash": hash_code(new_email, code),
+        "expires_at": time.time() + CODE_LIFETIME_SECONDS,
+        "attempts": 0,
+    }
 
     sent = dmc.Text("Code sent to your new email", c="green", size="sm",
                     ta="center", mt=12)
@@ -114,13 +130,26 @@ def handle_email_pin(n_clicks, entered_value):
     if not entered_value or len(entered_value) != DIGITS_SIZE:
         return create_error_text("Entered code is incomplete", outputs=2)
 
-    new_email = session.get("new_email")
-    code_hash = session.get("email_code_hash")
+    pending = PENDING_CHANGES.get(user["user_id"])
 
-    if not new_email or not code_hash:
+    if not pending:
         return create_error_text("Please request a code first", outputs=2)
 
-    if not hmac.compare_digest(code_hash, hash_code(new_email, entered_value)):
+    if time.time() > pending["expires_at"]:
+        PENDING_CHANGES.pop(user["user_id"], None)
+        return create_error_text("Code expired. Request a new one.", outputs=2)
+
+    pending["attempts"] += 1
+
+    if pending["attempts"] > MAX_ATTEMPTS:
+        PENDING_CHANGES.pop(user["user_id"], None)
+        return create_error_text("Too many attempts. Request a new code.",
+                                 outputs=2)
+
+    new_email = pending["email"]
+
+    if not hmac.compare_digest(pending["code_hash"],
+                               hash_code(new_email, entered_value)):
         return create_error_text("Incorrect code.", outputs=2)
 
     query = userQueries(db)
@@ -137,8 +166,7 @@ def handle_email_pin(n_clicks, entered_value):
     user_info[-2] = new_email
     session["user_info"] = user_info
 
-    session.pop("new_email", None)
-    session.pop("email_code_hash", None)
+    PENDING_CHANGES.pop(user["user_id"], None)
 
     updated = dmc.Text("Email Updated", c="green", size="sm", ta="center", mt=12)
     return updated, new_email
