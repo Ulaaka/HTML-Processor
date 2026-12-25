@@ -276,6 +276,6 @@ youtube_processor/
   - [Password validity checker](https://stackoverflow.com/a/41118085)
 - Google sign-in is based on [Add Social Sign-In to Your Dash App](https://plotly.com/university/plotly-dash-social-signin/).
 
-## What I learned
+## Conclusion
 
 This project taught me a lot about working with large HTML files, async API requests, SQL, DuckDB and data visualisation with Dash and Plotly. It was also a fun way to explore my own watch history and see patterns in what I watch.
