@@ -37,6 +37,20 @@ DuckDB was used for Database as its easy to setup. SQL does the work wherever it
 - **Downloads:** Download individual charts and export tables based on the currently applied filters.
 - **Themes:** Switch between dark and light mode.
 
+## App Demo Videos
+
+### 1. Full Application Demo (Small Dataset)
+
+Shows the main features and functionality of the application using a smaller dataset. Some graphs may not appear due to the limited size of data.
+
+https://github.com/user-attachments/assets/27b25212-4e07-4524-822b-9fe8c9afed24
+
+### 2. Extended Data Visualisation Demo (Large Dataset)
+
+Shows the application's filters, interactive graphs, and their usages
+
+https://github.com/user-attachments/assets/c0bf2866-02d8-44eb-bd94-23608dc2f8e6
+
 ## Getting started
 
 ### 1. Clone the repository
