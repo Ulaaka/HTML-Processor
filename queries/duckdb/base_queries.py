@@ -11,7 +11,7 @@ class BaseQueries:
         """
 
         self.stop_words = set(stopwords.words('english'))
-        self.con = db.con
+        self.con = db.con.cursor()
         self.user_id = user_id
         self.history_table = self.con.execute(f"SELECT * FROM watch_history WHERE {self.USER_FILTER}", [user_id]).df()
         self.users_table = self.con.execute(f"SELECT * FROM users WHERE {self.USER_FILTER}", [user_id]).df()

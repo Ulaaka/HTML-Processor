@@ -99,3 +99,4 @@ Werkzeug==3.1.9
 wrapt==2.6.0.dev1
 yarl==1.25.1
 zipp==4.1.2
+ollama==0.6.5
