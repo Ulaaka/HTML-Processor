@@ -65,7 +65,6 @@ def update_table():
         )
     ]
 
-
 @callback(
     Output(DOWNLOAD_ID, "data"),
     Input(DOWNLOAD_BUTTON_ID, "n_clicks"),
