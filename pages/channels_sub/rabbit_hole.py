@@ -142,7 +142,7 @@ def download_rabbit_hole_csv(_, start_date, end_date):
     df = get_query().longest_rabbit_hole(start_date, end_date)
 
     return dcc.send_data_frame(
-        df.to_csv,
+        df[0].to_csv,
         f"longest_rabbit_hole_{start_date}_to_{end_date}.csv",
         index=False
     )

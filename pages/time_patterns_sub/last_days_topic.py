@@ -30,7 +30,7 @@ GRAPH_ID = f"{PAGE_NAME}_graph"
 def last_days_layout():
     card_page = create_card("Watch Activity For Selected Last Days")
 
-    slider = create_slider(id=SLIDER_ID, min_value=1, max_value=7, value=7)
+    slider = create_slider(id=SLIDER_ID, min_value=1, max_value=30, value=7)
 
     show_by_dropdown = create_dropdown(
         id=SHOW_BY_ID,
