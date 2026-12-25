@@ -58,7 +58,7 @@ class BaseQueries:
 
         if as_dataframe:
             query = "SELECT * FROM watch_history " + time_query
-            return self.con.execute(query, params).df()
+            return self.con.execute(query, params).df().drop(columns = "user_id")
 
         return time_query, params
 

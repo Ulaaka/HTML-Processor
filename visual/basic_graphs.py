@@ -94,7 +94,6 @@ def create_stacked_bar_graph(graph_df, chosen, x_axis, y_axis, hover, generic = 
     )
 
     figure.update_xaxes(type='category')
-    figure.update_traces(marker_line_width=0)
     figure.update_traces(marker_cornerradius=0, marker_line_width=0)
     figure.update_layout(bargap=0.25)
     return polish_graph(figure, grid="y")
