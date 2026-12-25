@@ -133,12 +133,6 @@ youtube_processor/
 ├── database/
 │   └── database_connection_duckdb.py
 │
-├── data/
-│   └── sample/
-│       ├── search-history.html
-│       ├── small_chunk.html
-│       └── watch-history-small.html
-│
 ├── main/
 │   ├── html_parser.py
 │   ├── html_processor.py
