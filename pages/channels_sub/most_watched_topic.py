@@ -2,7 +2,7 @@
 import dash_bootstrap_components as dbc
 from utils.helpers import get_query
 from dash import html, dcc, callback, Output, Input, State
-
+from queries.duckdb.cache import user_cache
 from visual import (
     create_table,
     create_tree_map_graph,
@@ -66,23 +66,9 @@ def most_watched_layout():
         dcc.Download(id=DOWNLOAD_ID)
     ])
 
-
-@callback(
-    Output(GRAPH_ID, "figure"),
-    Output(PARETO_GRAPH_ID, "figure"),
-    Output(ACCORDION_ID, "children"),
-    Input(SLIDER_ID, "value"),
-    Input(DATE_RANGE_ID, "start_date"),
-    Input(DATE_RANGE_ID, "end_date")
-)
-def update_table(value, start_date, end_date):
+@user_cache
+def tree_map_result(value, start_date, end_date):
     df_tree_map = get_query().most_watched_channel_alternative(
-        limit=value,
-        lower_range=start_date,
-        upper_range=end_date
-    )
-
-    df_pareto = get_query().the_most_watched_channel_pareto(
         limit=value,
         lower_range=start_date,
         upper_range=end_date
@@ -96,6 +82,17 @@ def update_table(value, start_date, end_date):
         color="Total Watch"
     )
 
+    return fig_tree_map, df_tree_map
+
+@user_cache
+def pareto_result(*args):
+    value, start_date, end_date = args
+    df_pareto = get_query().the_most_watched_channel_pareto(
+        limit=value,
+        lower_range=start_date,
+        upper_range=end_date
+    )
+
     fig_pareto = create_pareto_graph(
         df_pareto,
         x_axis="Channel Name",
@@ -103,13 +100,27 @@ def update_table(value, start_date, end_date):
         y_axis_line="cum_pct"
     )
 
-    return fig_tree_map, fig_pareto, [
+    return fig_pareto, df_pareto
+
+@callback(
+    Output(GRAPH_ID, "figure"),
+    Output(PARETO_GRAPH_ID, "figure"),
+    Output(ACCORDION_ID, "children"),
+    Input(SLIDER_ID, "value"),
+    Input(DATE_RANGE_ID, "start_date"),
+    Input(DATE_RANGE_ID, "end_date")
+)
+def update_table(*args):
+
+    tree_map_graph, tree_map_df = tree_map_result(*args)
+    pareto_graph, _ = pareto_result(*args)
+
+    return tree_map_graph, pareto_graph, [
         dbc.AccordionItem(
-            create_table(table_df=df_tree_map, url="URL"),
+            create_table(table_df=tree_map_df, url="URL"),
             title="Show data"
         )
     ]
-
 
 @callback(
     Output(DOWNLOAD_ID, "data"),
