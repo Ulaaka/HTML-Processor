@@ -3,6 +3,7 @@ import dash_mantine_components as dmc
 
 from dash import Input, Output, State, callback, dcc, html
 from utils.helpers import create_id_name, get_query
+from queries.duckdb.cache import user_cache
 
 from visual import (
     create_accordion,
@@ -69,16 +70,19 @@ def random_day_layout():
     )
 
 
-@callback(
-    Output(GRAPH_ID, "figure"),
-    Output(SCROLL_ID, "children"),
-    Output(ACCORDION_ID, "children"),
-    Input(FILTER_ID, "value"),
-    Input(SEARCH_ID, "value"),
-    State(DAY_STORE_ID, "data")
-)
-def update(category_or_type, search, day):
-    table_df, graph_df = get_query().random_day_discovery(category_or_type, day)
+@user_cache
+def random_day_result(category_or_type, day):
+    return get_query().random_day_discovery(
+        category_or_type,
+        day
+    )
+
+
+@user_cache
+def build_random_day(category_or_type, search, day):
+    table_df, graph_df = random_day_result(category_or_type, day)
+    table_df = table_df.copy()
+    graph_df = graph_df.copy()
 
     figure = create_line_graph(
         graph_df=graph_df,
@@ -104,6 +108,18 @@ def update(category_or_type, search, day):
 
 
 @callback(
+    Output(GRAPH_ID, "figure"),
+    Output(SCROLL_ID, "children"),
+    Output(ACCORDION_ID, "children"),
+    Input(FILTER_ID, "value"),
+    Input(SEARCH_ID, "value"),
+    State(DAY_STORE_ID, "data")
+)
+def update(category_or_type, search, day):
+    return build_random_day(category_or_type, search, day)
+
+
+@callback(
     Output(DOWNLOAD_ID, "data"),
     Input(DOWNLOAD_BUTTON_ID, "n_clicks"),
     State(FILTER_ID, "value"),
@@ -112,7 +128,7 @@ def update(category_or_type, search, day):
     prevent_initial_call=True
 )
 def download_random_day_csv(_, category_or_type, search, day):
-    table_df, _ = get_query().random_day_discovery(category_or_type, day)
+    table_df, _ = random_day_result(category_or_type, day)
 
     if search:
         table_df = table_df[

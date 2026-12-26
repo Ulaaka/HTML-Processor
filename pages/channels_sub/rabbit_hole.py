@@ -3,6 +3,7 @@ import dash_bootstrap_components as dbc
 import dash_mantine_components as dmc
 from dash import Input, Output, State, callback, dcc, html
 from utils.helpers import create_id_name, get_query, timestamp_formatter
+from queries.duckdb.cache import user_cache
 from visual import (
     create_table,
     create_timeline_videos,
@@ -15,6 +16,9 @@ from visual import (
     create_date_range,
     create_card
 )
+
+from time import perf_counter
+
 
 PAGE_NAME = "rabbit_hole"
 name_dict = create_id_name(page_name=PAGE_NAME)
@@ -93,19 +97,13 @@ def create_top_list(result):
         md=12
     )
 
+@user_cache
+def rabbit_hole_result(start_date, end_date):
+    return get_query().longest_rabbit_hole(start_date, end_date)
 
-@callback(
-    Output(BLOCKS_ID, "children"),
-    Output(SCROLL_ID, "children"),
-    Output(ACCORDION_ID, "children"),
-    Input(DATE_RANGE_ID, "start_date"),
-    Input(DATE_RANGE_ID, "end_date")
-)
-def update_timeline(start_date, end_date):
-    df, top_5, length, minutes, first_video_stamp = get_query().longest_rabbit_hole(
-        lower_range=start_date,
-        upper_range=end_date
-    )
+@user_cache
+def build_rabbit_hole(start_date, end_date):
+    df, top_5, length, minutes, first_video_stamp = rabbit_hole_result(start_date, end_date)
 
     scroll = create_timeline_videos(
         df,
@@ -114,22 +112,31 @@ def update_timeline(start_date, end_date):
         "Type",
         "Timestamp",
         "Channel Name",
-        "Channel URL"
+        "Channel URL",
     )
-
     stats = [
         create_block(f"{length:,}", "Total Videos"),
         create_block(timestamp_formatter(minutes), "Total Duration"),
         create_block(f"{first_video_stamp:%Y-%m-%d, %H:%M}", "First Video at"),
-        create_top_list(top_5)
+        create_top_list(top_5),
     ]
-
-    return stats, scroll, [
+    accordion = [
         dbc.AccordionItem(
             create_table(table_df=df, url=["Video URL", "Channel URL"]),
-            title="Show data"
+            title="Show data",
         )
     ]
+    return stats, scroll, accordion
+
+@callback(
+    Output(BLOCKS_ID, "children"),
+    Output(SCROLL_ID, "children"),
+    Output(ACCORDION_ID, "children"),
+    Input(DATE_RANGE_ID, "start_date"),
+    Input(DATE_RANGE_ID, "end_date"),
+)
+def update_timeline(start_date, end_date):
+    return build_rabbit_hole(start_date, end_date)
 
 @callback(
     Output(DOWNLOAD_ID, "data"),
@@ -139,10 +146,10 @@ def update_timeline(start_date, end_date):
     prevent_initial_call=True
 )
 def download_rabbit_hole_csv(_, start_date, end_date):
-    df = get_query().longest_rabbit_hole(start_date, end_date)
+    df = rabbit_hole_result(start_date, end_date)[0]
 
     return dcc.send_data_frame(
-        df[0].to_csv,
+        df.to_csv,
         f"longest_rabbit_hole_{start_date}_to_{end_date}.csv",
         index=False
     )

@@ -2,6 +2,7 @@ import dash_bootstrap_components as dbc
 
 from dash import Input, Output, State, callback, dcc, html
 from utils.helpers import create_id_name, get_query
+from queries.duckdb.cache import user_cache
 
 from visual import (
     create_stacked_bar_graph,
@@ -62,14 +63,18 @@ def last_days_layout():
     ])
 
 
-@callback(
-    Output(GRAPH_ID, "figure"),
-    Output(ACCORDION_ID, "children"),
-    Input(SLIDER_ID, "value"),
-    Input(SHOW_BY_ID, "value")
-)
-def update_graph(limit, chosen):
-    df = get_query().last_days_trend(category_or_type=chosen, limit=limit)
+@user_cache
+def last_days_result(chosen, limit):
+    return get_query().last_days_trend(
+        category_or_type=chosen,
+        limit=limit
+    )
+
+
+@user_cache
+def build_last_days(limit, chosen):
+    df = last_days_result(chosen, limit)
+    df = df.copy()
     print("limit:", limit, "| dates:", df["Date"].nunique())
 
     figure = create_stacked_bar_graph(
@@ -89,6 +94,16 @@ def update_graph(limit, chosen):
 
 
 @callback(
+    Output(GRAPH_ID, "figure"),
+    Output(ACCORDION_ID, "children"),
+    Input(SLIDER_ID, "value"),
+    Input(SHOW_BY_ID, "value")
+)
+def update_graph(limit, chosen):
+    return build_last_days(limit, chosen)
+
+
+@callback(
     Output(DOWNLOAD_ID, "data"),
     Input(DOWNLOAD_BUTTON_ID, "n_clicks"),
     State(SLIDER_ID, "value"),
@@ -96,6 +111,6 @@ def update_graph(limit, chosen):
     prevent_initial_call=True
 )
 def download_last_days_csv(_, limit, chosen):
-    df = get_query().last_days_trend(category_or_type=chosen, limit=limit)
+    df = last_days_result(chosen, limit)
 
     return dcc.send_data_frame(df.to_csv, f"last_{limit}_days.csv", index=False)

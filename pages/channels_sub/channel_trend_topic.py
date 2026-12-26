@@ -1,7 +1,7 @@
 import dash_bootstrap_components as dbc
 from dash import html, dcc, callback, Output, Input, State
 from utils.helpers import get_query
-
+from queries.duckdb.cache import user_cache
 from visual import (
     create_table,
     create_bump_graph,
@@ -92,6 +92,36 @@ def channel_trend_layout():
         dcc.Download(id=DOWNLOAD_ID)
     ])
 
+@user_cache
+def channel_trend_result(video_category, video_type, year, limit):
+    df, channels_top = get_query().channel_trend(
+        limit=limit,
+        year=year,
+        video_category=video_category,
+        video_type=video_type
+    )
+    return df, channels_top
+
+@user_cache
+def build_channel_trend(video_category, video_type, year, limit, x_value):
+    df, channels_top = channel_trend_result(video_category, video_type, year, limit)
+    figure = create_bump_graph(
+        df=df,
+        x=x_value,
+        entity="Channel Name",
+        rank="Rank",
+        top_n=limit,
+        highlight=channels_top
+    )
+
+    accordion = \
+    [
+        dbc.AccordionItem(
+            create_table(df, url="Channel URL"),
+            title="Show data"
+        )
+    ]
+    return figure, accordion
 
 @callback(
     Output(GRAPH_ID, "figure"),
@@ -105,32 +135,9 @@ def update_graph(video_category, video_type, year, limit):
     video_category = None if video_category == "All" else video_category
     video_type = None if video_type == "All" else video_type.lower()
     year = None if year == "All" else year
-
-    df, channels_top = get_query().channel_trend(
-        limit=limit,
-        year=year,
-        video_category=video_category,
-        video_type=video_type
-    )
-
     x_value = "Month" if year else "Year"
 
-    figure = create_bump_graph(
-        df=df,
-        x=x_value,
-        entity="Channel Name",
-        rank="Rank",
-        top_n=limit,
-        highlight=channels_top
-    )
-
-    return figure, [
-        dbc.AccordionItem(
-            create_table(df, url="Channel URL"),
-            title="Show data"
-        )
-    ]
-
+    return build_channel_trend(video_category, video_type, year, limit, x_value)
 
 @callback(
     Output(DOWNLOAD_ID, "data"),

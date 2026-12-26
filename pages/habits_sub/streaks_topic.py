@@ -2,6 +2,7 @@ import dash_bootstrap_components as dbc
 import pandas as pd
 from dash import Input, Output, State, callback, dcc, html
 from utils.helpers import create_id_name, get_query
+from queries.duckdb.cache import user_cache
 
 from visual import (
     create_accordion,
@@ -58,15 +59,19 @@ def streaks_layout():
     ])
 
 
-@callback(
-    Output(GRAPH_ID, "figure"),
-    Output(ACCORDION_ID, "children"),
-    Input(SLIDER_ID, "value"),
-    Input(DATE_RANGE_ID, "start_date"),
-    Input(DATE_RANGE_ID, "end_date")
-)
-def update_graph(limit, start_date, end_date):
-    df = get_query().streak_analysis(limit=limit, lower_range=start_date, upper_range=end_date)
+@user_cache
+def streaks_result(limit, start_date, end_date):
+    return get_query().streak_analysis(
+        limit=limit,
+        lower_range=start_date,
+        upper_range=end_date
+    )
+
+
+@user_cache
+def build_streaks(limit, start_date, end_date):
+    df = streaks_result(limit, start_date, end_date)
+    df = df.copy()
 
     df = df.assign(
         Start=pd.to_datetime(df["Start"]),
@@ -91,6 +96,17 @@ def update_graph(limit, start_date, end_date):
 
 
 @callback(
+    Output(GRAPH_ID, "figure"),
+    Output(ACCORDION_ID, "children"),
+    Input(SLIDER_ID, "value"),
+    Input(DATE_RANGE_ID, "start_date"),
+    Input(DATE_RANGE_ID, "end_date")
+)
+def update_graph(limit, start_date, end_date):
+    return build_streaks(limit, start_date, end_date)
+
+
+@callback(
     Output(DOWNLOAD_ID, "data"),
     Input(DOWNLOAD_BUTTON_ID, "n_clicks"),
     State(SLIDER_ID, "value"),
@@ -99,7 +115,7 @@ def update_graph(limit, start_date, end_date):
     prevent_initial_call=True
 )
 def download_streak_csv(_, limit, start_date, end_date):
-    df = get_query().streak_analysis(limit=limit, lower_range=start_date, upper_range=end_date)
+    df = streaks_result(limit, start_date, end_date)
 
     return dcc.send_data_frame(
         df.to_csv,

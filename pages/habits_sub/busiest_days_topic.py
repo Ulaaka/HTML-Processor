@@ -2,6 +2,7 @@ import dash_bootstrap_components as dbc
 
 from dash import Input, Output, State, callback, dcc, html
 from utils.helpers import create_id_name, get_query
+from queries.duckdb.cache import user_cache
 
 from visual import (
     create_stacked_bar_graph,
@@ -101,31 +102,25 @@ def busiest_days_layout():
     ])
 
 
-@callback(
-    Output(MAIN_GRAPH_ID, "figure"),
-    Output(WEEKDAY_GRAPH_ID, "figure"),
-    Output(CATEGORY_GRAPH_ID, "figure"),
-    Output(ACCORDION_ID, "children"),
-    Output(ROW_ID, "children"),
-    Output(WEEKDAY_COL_ID, "style"),
-    Output(CATEGORY_COL_ID, "lg"),
-    Output(CATEGORY_TITLE_ID, "children"),
-    Input(SLIDER_ID, "value"),
-    Input(DATE_RANGE_ID, "start_date"),
-    Input(DATE_RANGE_ID, "end_date"),
-    Input(SHOW_BY_ID, "value"),
-    Input(WEEKDAY_DROPDOWN_ID, "value")
-)
-def update_graph(limit, start_date, end_date, chosen, weekday):
-    weekday = None if weekday == "All" else weekday
-
-    df_main, df_weekday, df_selected, df_total, df_avg = get_query().the_busiest_day(
+@user_cache
+def busiest_days_result(chosen, limit, start_date, end_date, weekday):
+    return get_query().the_busiest_day(
         category_or_type=chosen,
         limit=limit,
         lower_range=start_date,
         upper_range=end_date,
         weekday=weekday
     )
+
+
+@user_cache
+def build_busiest_days(limit, start_date, end_date, chosen, weekday):
+    weekday = None if weekday == "All" else weekday
+
+    df_main, df_weekday, df_selected, df_total, df_avg = busiest_days_result(chosen, limit, start_date, end_date, weekday)
+    df_main = df_main.copy()
+    df_weekday = df_weekday.copy()
+    df_selected = df_selected.copy()
 
     figure_main = style_graph(create_stacked_bar_graph(
         df_main,
@@ -170,6 +165,25 @@ def update_graph(limit, start_date, end_date, chosen, weekday):
 
 
 @callback(
+    Output(MAIN_GRAPH_ID, "figure"),
+    Output(WEEKDAY_GRAPH_ID, "figure"),
+    Output(CATEGORY_GRAPH_ID, "figure"),
+    Output(ACCORDION_ID, "children"),
+    Output(ROW_ID, "children"),
+    Output(WEEKDAY_COL_ID, "style"),
+    Output(CATEGORY_COL_ID, "lg"),
+    Output(CATEGORY_TITLE_ID, "children"),
+    Input(SLIDER_ID, "value"),
+    Input(DATE_RANGE_ID, "start_date"),
+    Input(DATE_RANGE_ID, "end_date"),
+    Input(SHOW_BY_ID, "value"),
+    Input(WEEKDAY_DROPDOWN_ID, "value")
+)
+def update_graph(limit, start_date, end_date, chosen, weekday):
+    return build_busiest_days(limit, start_date, end_date, chosen, weekday)
+
+
+@callback(
     Output(DOWNLOAD_ID, "data"),
     Input(DOWNLOAD_BUTTON_ID, "n_clicks"),
     State(SLIDER_ID, "value"),
@@ -183,13 +197,7 @@ def download_busiest_days_csv(_, limit, start_date, end_date, chosen, weekday):
 
     weekday = None if weekday == "All" else weekday
 
-    df = get_query().the_busiest_day(
-        category_or_type=chosen,
-        limit=limit,
-        lower_range=start_date,
-        upper_range=end_date,
-        weekday=weekday
-    )
+    df = busiest_days_result(chosen, limit, start_date, end_date, weekday)
 
     return dcc.send_data_frame(
         df[0].to_csv,

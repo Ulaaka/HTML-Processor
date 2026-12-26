@@ -102,6 +102,20 @@ def pareto_result(*args):
 
     return fig_pareto, df_pareto
 
+@user_cache
+def build_most_watched(*args):
+    tree_map_graph, tree_map_df = tree_map_result(*args)
+    pareto_graph, _ = pareto_result(*args)
+    accordion = \
+    [
+        dbc.AccordionItem(
+            create_table(table_df=tree_map_df, url="URL"),
+            title="Show data"
+        )
+    ]
+
+    return tree_map_graph, pareto_graph, accordion
+
 @callback(
     Output(GRAPH_ID, "figure"),
     Output(PARETO_GRAPH_ID, "figure"),
@@ -110,17 +124,9 @@ def pareto_result(*args):
     Input(DATE_RANGE_ID, "start_date"),
     Input(DATE_RANGE_ID, "end_date")
 )
+
 def update_table(*args):
-
-    tree_map_graph, tree_map_df = tree_map_result(*args)
-    pareto_graph, _ = pareto_result(*args)
-
-    return tree_map_graph, pareto_graph, [
-        dbc.AccordionItem(
-            create_table(table_df=tree_map_df, url="URL"),
-            title="Show data"
-        )
-    ]
+    return build_most_watched(*args)
 
 @callback(
     Output(DOWNLOAD_ID, "data"),
@@ -131,11 +137,7 @@ def update_table(*args):
     prevent_initial_call=True
 )
 def download_most_watched_channels_csv(_, value, start_date, end_date):
-    df = get_query().most_watched_channel_alternative(
-        limit=value,
-        lower_range=start_date,
-        upper_range=end_date
-    )
+    _, df = tree_map_result(value, start_date, end_date)
 
     return dcc.send_data_frame(
         df.to_csv,

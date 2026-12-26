@@ -3,6 +3,7 @@ import dash_mantine_components as dmc
 
 from dash import Input, Output, State, callback, dcc, html
 from utils.helpers import create_id_name, get_query
+from queries.duckdb.cache import user_cache
 
 from visual import (
     create_accordion,
@@ -73,16 +74,19 @@ def day_trend_layout():
     )
 
 
-@callback(
-    Output(GRAPH_ID, "figure"),
-    Output(SCROLL_ID, "children"),
-    Output(ACCORDION_ID, "children"),
-    Input(DAY_ID, "date"),
-    Input(FILTER_ID, "value"),
-    Input(SEARCH_ID, "value")
-)
-def update(day, category_or_type, search):
-    table_df, graph_df = get_query().random_day_discovery(category_or_type, day)
+@user_cache
+def day_trend_result(category_or_type, day):
+    return get_query().random_day_discovery(
+        category_or_type,
+        day
+    )
+
+
+@user_cache
+def build_day_trend(day, category_or_type, search):
+    table_df, graph_df = day_trend_result(category_or_type, day)
+    table_df = table_df.copy()
+    graph_df = graph_df.copy()
 
     figure = create_line_graph(
         graph_df=graph_df,
@@ -109,6 +113,18 @@ def update(day, category_or_type, search):
 
 
 @callback(
+    Output(GRAPH_ID, "figure"),
+    Output(SCROLL_ID, "children"),
+    Output(ACCORDION_ID, "children"),
+    Input(DAY_ID, "date"),
+    Input(FILTER_ID, "value"),
+    Input(SEARCH_ID, "value")
+)
+def update(day, category_or_type, search):
+    return build_day_trend(day, category_or_type, search)
+
+
+@callback(
     Output(DOWNLOAD_ID, "data"),
     Input(DOWNLOAD_BUTTON_ID, "n_clicks"),
     State(DAY_ID, "date"),
@@ -117,7 +133,7 @@ def update(day, category_or_type, search):
     prevent_initial_call=True
 )
 def download_day_trend_csv(_, day, category_or_type, search):
-    table_df, _ = get_query().random_day_discovery(category_or_type, day)
+    table_df, _ = day_trend_result(category_or_type, day)
 
     if search:
         table_df = table_df[

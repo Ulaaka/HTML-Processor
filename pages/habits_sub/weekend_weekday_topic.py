@@ -1,6 +1,7 @@
 import dash_bootstrap_components as dbc
 from dash import Input, Output, State, callback, dcc, html
 from utils.helpers import create_id_name, get_query
+from queries.duckdb.cache import user_cache
 from visual import create_graph_card, style_graph
 
 from visual import (
@@ -74,21 +75,20 @@ def weekend_weekday_layout():
     ])
 
 
-@callback(
-    Output(MAIN_GRAPH_ID, "figure"),
-    Output(COMPOSITION_GRAPH_ID, "figure"),
-    Output(ROW_ID, "children"),
-    Output(ACCORDION_ID, "children"),
-    Input(DATE_RANGE_ID, "start_date"),
-    Input(DATE_RANGE_ID, "end_date"),
-    Input(FILTER_ID, "value")
-)
-def update_graph(start_date, end_date, category_or_type):
-    df_main, df_comp, avg, max, min = get_query().weekday_vs_weekend_alternative(
+@user_cache
+def weekend_weekday_result(category_or_type, start_date, end_date):
+    return get_query().weekday_vs_weekend_alternative(
         category_or_type=category_or_type,
         lower_range=start_date,
         upper_range=end_date
     )
+
+
+@user_cache
+def build_weekend_weekday(start_date, end_date, category_or_type):
+    df_main, df_comp, avg, max, min = weekend_weekday_result(category_or_type, start_date, end_date)
+    df_main = df_main.copy()
+    df_comp = df_comp.copy()
 
     figure_main = create_dot_graph(
         df=df_main,
@@ -119,6 +119,19 @@ def update_graph(start_date, end_date, category_or_type):
 
 
 @callback(
+    Output(MAIN_GRAPH_ID, "figure"),
+    Output(COMPOSITION_GRAPH_ID, "figure"),
+    Output(ROW_ID, "children"),
+    Output(ACCORDION_ID, "children"),
+    Input(DATE_RANGE_ID, "start_date"),
+    Input(DATE_RANGE_ID, "end_date"),
+    Input(FILTER_ID, "value")
+)
+def update_graph(start_date, end_date, category_or_type):
+    return build_weekend_weekday(start_date, end_date, category_or_type)
+
+
+@callback(
     Output(DOWNLOAD_ID, "data"),
     Input(DOWNLOAD_BUTTON_ID, "n_clicks"),
     State(DATE_RANGE_ID, "start_date"),
@@ -127,11 +140,7 @@ def update_graph(start_date, end_date, category_or_type):
     prevent_initial_call=True
 )
 def download_weekend_weekday_csv(_, start_date, end_date, category_or_type):
-    result = get_query().weekday_vs_weekend_alternative(
-        category_or_type=category_or_type,
-        lower_range=start_date,
-        upper_range=end_date,
-    )
+    result = weekend_weekday_result(category_or_type, start_date, end_date)
 
     df = result[0].melt(id_vars=category_or_type, var_name="Day type", value_name="Average")
 

@@ -3,6 +3,7 @@ import dash_bootstrap_components as dbc
 from dash import Input, Output, State, callback, dcc, html
 
 from utils.helpers import create_id_name, get_query
+from queries.duckdb.cache import user_cache
 
 from visual import (
     create_stacked_bar_graph,
@@ -63,14 +64,18 @@ def months_trend_layout():
     ])
 
 
-@callback(
-    Output(GRAPH_ID, "figure"),
-    Output(ACCORDION_ID, "children"),
-    Input(SLIDER_ID, "value"),
-    Input(SHOW_BY_ID, "value")
-)
-def update_graph(limit, chosen):
-    df = get_query().monthly_trend_updated(category_or_type=chosen, limit=limit)
+@user_cache
+def months_trend_result(chosen, limit):
+    return get_query().monthly_trend_updated(
+        category_or_type=chosen,
+        limit=limit
+    )
+
+
+@user_cache
+def build_months_trend(limit, chosen):
+    df = months_trend_result(chosen, limit)
+    df = df.copy()
 
     figure = create_stacked_bar_graph(
         df,
@@ -87,6 +92,17 @@ def update_graph(limit, chosen):
         )
     ]
 
+
+@callback(
+    Output(GRAPH_ID, "figure"),
+    Output(ACCORDION_ID, "children"),
+    Input(SLIDER_ID, "value"),
+    Input(SHOW_BY_ID, "value")
+)
+def update_graph(limit, chosen):
+    return build_months_trend(limit, chosen)
+
+
 @callback(
     Output(DOWNLOAD_ID, "data"),
     Input(DOWNLOAD_BUTTON_ID, "n_clicks"),
@@ -95,7 +111,7 @@ def update_graph(limit, chosen):
     prevent_initial_call=True
 )
 def download_month_trend_csv(_, limit, chosen):
-    df = get_query().monthly_trend_updated(category_or_type=chosen, limit=limit)
+    df = months_trend_result(chosen, limit)
 
     return dcc.send_data_frame(
         df.to_csv,

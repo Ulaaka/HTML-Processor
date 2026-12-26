@@ -2,7 +2,7 @@
 import dash_bootstrap_components as dbc
 from dash import html, dcc, callback, Output, Input, State
 from utils.helpers import get_query
-
+from queries.duckdb.cache import user_cache
 from visual import (
     create_table,
     scatter_graph,
@@ -61,15 +61,8 @@ def forgotten_favorites_layout():
         dcc.Download(id=DOWNLOAD_ID)
     ])
 
-
-@callback(
-    Output(GRAPH_ID, "figure"),
-    Output(ACCORDION_ID, "children"),
-    Input(SLIDER_ID, "value"),
-    Input(DATE_RANGE_ID, "start_date"),
-    Input(DATE_RANGE_ID, "end_date")
-)
-def update_table(value, start_date, end_date):
+@user_cache
+def forgotten_favorites_result(value, start_date, end_date):
     df = get_query().the_longest_untouched_channel(
         limit=value,
         lower_range=start_date,
@@ -84,13 +77,29 @@ def update_table(value, start_date, end_date):
         hover_value="Channel Name"
     )
 
-    return figure, [
+    return figure, df
+
+@user_cache
+def build_forgotten_favorites(value, start_date, end_date):
+    fig, df = forgotten_favorites_result(value, start_date, end_date)
+    accordion = \
+    [
         dbc.AccordionItem(
             create_table(table_df=df, url="URL"),
             title="Show data"
         )
     ]
+    return fig, accordion
 
+@callback(
+    Output(GRAPH_ID, "figure"),
+    Output(ACCORDION_ID, "children"),
+    Input(SLIDER_ID, "value"),
+    Input(DATE_RANGE_ID, "start_date"),
+    Input(DATE_RANGE_ID, "end_date")
+)
+def update_table(value, start_date, end_date):
+    return build_forgotten_favorites(value, start_date, end_date)
 
 @callback(
     Output(DOWNLOAD_ID, "data"),
@@ -101,11 +110,7 @@ def update_table(value, start_date, end_date):
     prevent_initial_call=True
 )
 def download_forgotten_csv(_, value, start_date, end_date):
-    df = get_query().the_longest_untouched_channel(
-        limit=value,
-        lower_range=start_date,
-        upper_range=end_date
-    )
+    _, df = forgotten_favorites_result(value, start_date, end_date)
 
     return dcc.send_data_frame(
         df.to_csv,

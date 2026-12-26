@@ -2,6 +2,7 @@ import dash_bootstrap_components as dbc
 from dash import html, dcc, callback, Output, Input, State
 from main.html_parser import category_mapping
 from utils.helpers import create_id_name, get_query
+from queries.duckdb.cache import user_cache
 
 from visual import (
     create_stacked_bar_graph,
@@ -55,18 +56,20 @@ def format_trend_layout():
     ])
 
 
-@callback(
-    Output(GRAPH_ID, "figure"),
-    Output(ACCORDION_ID, "children"),
-    Input(CATEGORY_DROPDOWN_ID, "value")
-)
-def update_graph(video_category):
+@user_cache
+def format_trend_result(video_category):
+    return get_query().video_length_trend_over_month(
+        video_category=video_category
+    )
+
+
+@user_cache
+def build_format_trend(video_category):
     if video_category == "All":
         video_category = None
 
-    df = get_query().video_length_trend_over_month(
-        video_category=video_category
-    )
+    df = format_trend_result(video_category)
+    df = df.copy()
 
     df = df.melt(
         id_vars="Video Type",
@@ -88,6 +91,15 @@ def update_graph(video_category):
 
 
 @callback(
+    Output(GRAPH_ID, "figure"),
+    Output(ACCORDION_ID, "children"),
+    Input(CATEGORY_DROPDOWN_ID, "value")
+)
+def update_graph(video_category):
+    return build_format_trend(video_category)
+
+
+@callback(
     Output(DOWNLOAD_ID, "data"),
     Input(DOWNLOAD_BUTTON_ID, "n_clicks"),
     State(CATEGORY_DROPDOWN_ID, "value"),
@@ -97,9 +109,7 @@ def download_format_trend_csv(_, video_category):
     if video_category == "All":
         video_category = None
 
-    df = get_query().video_length_trend_over_month(
-        video_category=video_category
-    )
+    df = format_trend_result(video_category)
 
     df = df.melt(
         id_vars="Video Type",

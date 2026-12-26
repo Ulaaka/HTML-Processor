@@ -1,6 +1,7 @@
 import dash_bootstrap_components as dbc
 from dash import Input, Output, State, callback, dcc, html
 from utils.helpers import create_id_name, get_query
+from queries.duckdb.cache import user_cache
 from visual import (
     create_accordion,
     create_block,
@@ -85,23 +86,21 @@ def busiest_weeks_layout():
     ])
 
 
-@callback(
-    Output(MAIN_GRAPH_ID, "figure"),
-    Output(CATEGORY_GRAPH_ID, "figure"),
-    Output(ACCORDION_ID, "children"),
-    Output(ROW_ID, "children"),
-    Input(SLIDER_ID, "value"),
-    Input(DATE_RANGE_ID, "start_date"),
-    Input(DATE_RANGE_ID, "end_date"),
-    Input(SHOW_BY_ID, "value"),
-)
-def update_graph(limit, start_date, end_date, chosen):
-    df_main, df_selected, df_total, df_avg = get_query().most_watched_week(
+@user_cache
+def busiest_weeks_result(chosen, limit, start_date, end_date):
+    return get_query().most_watched_week(
         category_or_type=chosen,
         limit=limit,
         lower_range=start_date,
-        upper_range=end_date,
+        upper_range=end_date
     )
+
+
+@user_cache
+def build_busiest_weeks(limit, start_date, end_date, chosen):
+    df_main, df_selected, df_total, df_avg = busiest_weeks_result(chosen, limit, start_date, end_date)
+    df_main = df_main.copy()
+    df_selected = df_selected.copy()
 
     figure_main = style_graph(create_stacked_bar_graph(
         df_main,
@@ -130,6 +129,21 @@ def update_graph(limit, start_date, end_date, chosen):
         stats,
     )
 
+
+@callback(
+    Output(MAIN_GRAPH_ID, "figure"),
+    Output(CATEGORY_GRAPH_ID, "figure"),
+    Output(ACCORDION_ID, "children"),
+    Output(ROW_ID, "children"),
+    Input(SLIDER_ID, "value"),
+    Input(DATE_RANGE_ID, "start_date"),
+    Input(DATE_RANGE_ID, "end_date"),
+    Input(SHOW_BY_ID, "value"),
+)
+def update_graph(limit, start_date, end_date, chosen):
+    return build_busiest_weeks(limit, start_date, end_date, chosen)
+
+
 @callback(
     Output(DOWNLOAD_ID, "data"),
     Input(DOWNLOAD_BUTTON_ID, "n_clicks"),
@@ -140,12 +154,7 @@ def update_graph(limit, start_date, end_date, chosen):
     prevent_initial_call=True,
 )
 def download_busiest_weeks_csv(_, limit, start_date, end_date, chosen):
-    df = get_query().most_watched_week(
-        category_or_type=chosen,
-        limit=limit,
-        lower_range=start_date,
-        upper_range=end_date,
-    )
+    df = busiest_weeks_result(chosen, limit, start_date, end_date)
 
     return dcc.send_data_frame(
         df[0].to_csv,

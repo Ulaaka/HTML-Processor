@@ -3,7 +3,7 @@ from dash import html, dcc, callback, Output, Input, State
 from main.html_parser import category_mapping
 from utils.helpers import create_id_name, get_query
 from visual import create_graph_card, style_graph
-
+from queries.duckdb.cache import user_cache
 from visual import (
     create_table,
     create_horizontal_bar_graph,
@@ -111,6 +111,53 @@ def length_distribution_layout():
         dcc.Download(id=DOWNLOAD_ID)
     ])
 
+@user_cache
+def length_distribution_result(
+    start_date, end_date,
+    video_type, video_category,
+    min_count, max_count,
+    min_mins, max_mins
+):
+    main_df, second_df = get_query().video_length_distribution(
+        lower_range=start_date,
+        upper_range=end_date,
+        video_type=video_type,
+        video_category=video_category,
+        min_count=min_count,
+        max_count=max_count,
+        min_mins=min_mins,
+        max_mins=max_mins
+    )
+
+    return main_df, second_df
+
+@user_cache
+def build_length_distribution(
+    start_date, end_date,
+    video_type, video_category,
+    min_count, max_count,
+    min_mins, max_mins
+):
+    main_df, second_df = length_distribution_result(
+        start_date, end_date, video_type, video_category,
+        min_count, max_count, min_mins, max_mins
+    )
+
+    figure_main = style_graph(
+        create_scatter_length_distribution_graph(graph_df=main_df.copy()),
+        height=420
+    )
+
+    figure_second = style_graph(
+        create_horizontal_bar_graph(second_df.copy(), x="Total", y="range"),
+        height=420
+    )
+
+    accordion = [
+        dbc.AccordionItem(create_table(main_df.copy()), title="Show data")
+    ]
+
+    return figure_main, figure_second, accordion
 
 @callback(
     Output(MAIN_GRAPH_ID, "figure"),
@@ -143,30 +190,10 @@ def update_table(
     ):
         return {}, {}, []
 
-    main_df, second_df = get_query().video_length_distribution(
-        lower_range=start_date,
-        upper_range=end_date,
-        video_type=video_type,
-        video_category=video_category,
-        min_mins=min_mins,
-        max_mins=max_mins,
-        min_count=min_count,
-        max_count=max_count
-    )
-
-    figure_main = style_graph(
-        create_scatter_length_distribution_graph(graph_df=main_df),
-        height=420
-    )
-
-    figure = style_graph(
-        create_horizontal_bar_graph(second_df, x="Total", y="range"),
-        height=420
-    )
-    return figure_main, figure, [
-        dbc.AccordionItem(create_table(main_df), title="Show data")
-    ]
-
+    return build_length_distribution(
+            start_date, end_date, video_type, video_category,
+            min_count, max_count, min_mins, max_mins
+        )
 
 @callback(
     Output(DOWNLOAD_ID, "data"),
@@ -199,15 +226,9 @@ def download_favorite_words_csv(
     ):
         return None
 
-    df, _ = get_query().video_length_distribution(
-        lower_range=start_date,
-        upper_range=end_date,
-        video_type=video_type,
-        video_category=video_category,
-        min_count=min_count,
-        max_count=max_count,
-        min_mins=min_mins,
-        max_mins=max_mins
+    df, _ = length_distribution_result(
+        start_date, end_date, video_type, video_category,
+        min_count, max_count, min_mins, max_mins
     )
 
     return dcc.send_data_frame(

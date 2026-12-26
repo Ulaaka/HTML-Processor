@@ -3,6 +3,7 @@ import dash_bootstrap_components as dbc
 from dash import Input, Output, State, callback, dcc, html
 
 from utils.helpers import create_id_name, get_query
+from queries.duckdb.cache import user_cache
 
 from visual import (
     create_stacked_bar_graph,
@@ -65,14 +66,18 @@ def quarters_trend_layout():
     ])
 
 
-@callback(
-    Output(GRAPH_ID, "figure"),
-    Output(ACCORDION_ID, "children"),
-    Input(YEAR_ID, "value"),
-    Input(SHOW_BY_ID, "value")
-)
-def update_graph(year, chosen):
-    df = get_query().quarter_trend_updated(category_or_type=chosen, year=year)
+@user_cache
+def quarters_trend_result(chosen, year):
+    return get_query().quarter_trend_updated(
+        category_or_type=chosen,
+        year=year
+    )
+
+
+@user_cache
+def build_quarters_trend(year, chosen):
+    df = quarters_trend_result(chosen, year)
+    df = df.copy()
 
     figure = create_stacked_bar_graph(
         df,
@@ -91,6 +96,16 @@ def update_graph(year, chosen):
 
 
 @callback(
+    Output(GRAPH_ID, "figure"),
+    Output(ACCORDION_ID, "children"),
+    Input(YEAR_ID, "value"),
+    Input(SHOW_BY_ID, "value")
+)
+def update_graph(year, chosen):
+    return build_quarters_trend(year, chosen)
+
+
+@callback(
     Output(DOWNLOAD_ID, "data"),
     Input(DOWNLOAD_BUTTON_ID, "n_clicks"),
     State(YEAR_ID, "value"),
@@ -98,7 +113,7 @@ def update_graph(year, chosen):
     prevent_initial_call=True
 )
 def download_quarter_trend_csv(_, year, chosen):
-    df = get_query().quarter_trend_updated(category_or_type=chosen, year=year)
+    df = quarters_trend_result(chosen, year)
 
     return dcc.send_data_frame(
         df.to_csv,

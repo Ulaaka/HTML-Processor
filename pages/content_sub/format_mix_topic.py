@@ -1,6 +1,7 @@
 import dash_bootstrap_components as dbc
 from dash import html, dcc, callback, Output, Input, State
 from utils.helpers import create_id_name, get_query
+from queries.duckdb.cache import user_cache
 
 from visual import (
     create_table,
@@ -69,22 +70,22 @@ def format_mix_layout():
     ])
 
 
-@callback(
-    Output(GRAPH_ID, "figure"),
-    Output(ACCORDION_ID, "children"),
-    Input(DATE_RANGE_ID, "start_date"),
-    Input(DATE_RANGE_ID, "end_date"),
-    Input(CATEGORY_DROPDOWN_ID, "value")
-)
-def update_table(start_date, end_date, category):
-    if category == "All":
-        category = None
-
-    df = get_query().video_length_preference(
+@user_cache
+def format_mix_result(category, start_date, end_date):
+    return get_query().video_length_preference(
         video_category=category,
         lower_range=start_date,
         upper_range=end_date
     )
+
+
+@user_cache
+def build_format_mix(start_date, end_date, category):
+    if category == "All":
+        category = None
+
+    df = format_mix_result(category, start_date, end_date)
+    df = df.copy()
 
     figure = create_pie_graph(
         graph_df=df,
@@ -95,6 +96,17 @@ def update_table(start_date, end_date, category):
     return figure, [
         dbc.AccordionItem(create_table(df), title="Show data")
     ]
+
+
+@callback(
+    Output(GRAPH_ID, "figure"),
+    Output(ACCORDION_ID, "children"),
+    Input(DATE_RANGE_ID, "start_date"),
+    Input(DATE_RANGE_ID, "end_date"),
+    Input(CATEGORY_DROPDOWN_ID, "value")
+)
+def update_table(start_date, end_date, category):
+    return build_format_mix(start_date, end_date, category)
 
 
 @callback(
@@ -109,11 +121,7 @@ def download_format_mix_csv(_, start_date, end_date, category):
     if category == "All":
         category = None
 
-    df = get_query().video_length_preference(
-        video_category=category,
-        lower_range=start_date,
-        upper_range=end_date
-    )
+    df = format_mix_result(category, start_date, end_date)
 
     return dcc.send_data_frame(
         df.to_csv,

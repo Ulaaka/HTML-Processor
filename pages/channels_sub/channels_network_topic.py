@@ -6,13 +6,13 @@ import dash_mantine_components as dmc
 
 from utils.helpers import get_query
 from utils.helpers import create_id_name
+from queries.duckdb.cache import user_cache
 from visual import (
     create_cluster_graph,
     create_dropdown,
     create_card,
     create_filter_panel
 )
-
 
 PAGE_NAME = "channel_network"
 name_dict = create_id_name(page_name=PAGE_NAME)
@@ -53,7 +53,7 @@ def channel_network_layout():
         dcc.Graph(id=GRAPH_ID)
     ])
 
-
+@user_cache
 def get_network():
     score_board = get_query().channels_network()
     G = nx.Graph()
@@ -68,37 +68,47 @@ def get_network():
     comms.sort(key=len, reverse=True)
 
     strength = dict(G.degree(weight="weight"))
-
-    G = nx.Graph()
-    for (a, b), w in score_board.items():
-        if G.has_edge(a, b):
-            G[a][b]["weight"] += w
-        else:
-            G.add_edge(a, b, weight=w)
-
-    comms = nx.community.louvain_communities(G, weight="weight", seed=42)
-    comms.sort(key=len, reverse=True)
-
-    strength = dict(G.degree(weight="weight"))
-    return G, comms, strength, max(strength.values(), default=1) or 1
+    max_s = max(strength.values(), default=1) or 1
+    return G, comms, strength, max_s
 
 
+@user_cache
 def get_positions(ci):
     G, comms, _, _ = get_network()
     return nx.spring_layout(G.subgraph(comms[ci]), weight="weight", seed=42)
 
 
+@user_cache
+def build_channel_cluster(chosen_cluster):
+    G, comms, strength, max_s = get_network()
+
+    if chosen_cluster is None or chosen_cluster < 0 or chosen_cluster >= len(comms):
+        return go.Figure()
+
+    return create_cluster_graph(
+        G,
+        comms[chosen_cluster],
+        chosen_cluster,
+        strength,
+        max_s,
+        pos=get_positions(chosen_cluster),
+    )
+
 @callback(
     Output(GRAPH_ID, "figure"),
-    Input(CLUSTER_DROPDOWN_ID, "value")
+    Input(CLUSTER_DROPDOWN_ID, "value"),
 )
 def update_channel_cluster(chosen_cluster):
     G, comms, strength, max_s = get_network()
 
-    if chosen_cluster is None or chosen_cluster >= len(comms):
+    if chosen_cluster is None or chosen_cluster < 0 or chosen_cluster >= len(comms):
         return go.Figure()
 
     return create_cluster_graph(
-        G, comms[chosen_cluster], chosen_cluster, strength, max_s,
-        pos=get_positions(chosen_cluster)
+        G,
+        comms[chosen_cluster],
+        chosen_cluster,
+        strength,
+        max_s,
+        pos=get_positions(chosen_cluster),
     )

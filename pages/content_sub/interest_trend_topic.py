@@ -1,6 +1,7 @@
 import dash_bootstrap_components as dbc
 from dash import Input, Output, State, callback, dcc, html
 from utils.helpers import create_id_name, get_query
+from queries.duckdb.cache import user_cache
 
 from visual import (
     create_bump_graph,
@@ -79,18 +80,22 @@ def interest_trend_layout():
     ])
 
 
-@callback(
-    Output(GRAPH_ID, "figure"),
-    Output(ACCORDION_ID, "children"),
-    Input(TYPE_ID, "value"),
-    Input(YEAR_ID, "value"),
-    Input(SLIDER_ID, "value")
-)
-def update_graph(video_type, year, limit):
+@user_cache
+def interest_trend_result(limit, year, video_type):
+    return get_query().interest_trend(
+        limit,
+        year,
+        video_type
+    )
+
+
+@user_cache
+def build_interest_trend(video_type, year, limit):
     video_type = None if video_type == "All" else video_type.lower()
     year = None if year == "All" else year
 
-    df, interest_top = get_query().interest_trend(limit, year, video_type)
+    df, interest_top = interest_trend_result(limit, year, video_type)
+    df = df.copy()
 
     x_value = "Month" if year else "Year"
     figure = create_bump_graph(
@@ -111,6 +116,17 @@ def update_graph(video_type, year, limit):
 
 
 @callback(
+    Output(GRAPH_ID, "figure"),
+    Output(ACCORDION_ID, "children"),
+    Input(TYPE_ID, "value"),
+    Input(YEAR_ID, "value"),
+    Input(SLIDER_ID, "value")
+)
+def update_graph(video_type, year, limit):
+    return build_interest_trend(video_type, year, limit)
+
+
+@callback(
     Output(DOWNLOAD_ID, "data"),
     Input(DOWNLOAD_BUTTON_ID, "n_clicks"),
     State(SLIDER_ID, "value"),
@@ -122,7 +138,7 @@ def download_interest_trend_csv(_, limit, video_type, year):
     video_type = None if video_type == "All" else video_type.lower()
     year = None if year == "All" else year
 
-    df, _ = get_query().interest_trend(limit, year, video_type)
+    df, _ = interest_trend_result(limit, year, video_type)
 
     return dcc.send_data_frame(
         df.to_csv,

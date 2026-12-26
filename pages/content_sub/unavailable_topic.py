@@ -1,6 +1,7 @@
 from dash import Input, Output, State, callback, dash_table, dcc, html
 import dash_bootstrap_components as dbc
 from utils.helpers import create_id_name, get_query
+from queries.duckdb.cache import user_cache
 
 from visual import (
     TABLE_STYLE,
@@ -49,6 +50,24 @@ def unavailable_layout():
     ])
 
 
+@user_cache
+def unavailable_result(start_date, end_date):
+    return get_query().unavailable_videos(
+        lower_range=start_date,
+        upper_range=end_date
+    )
+
+
+@user_cache
+def build_unavailable(search, start_date, end_date):
+    df = unavailable_result(start_date, end_date)
+    df = df.copy()
+
+    data, cols = create_table(table_df=df, url="Channel URL", search=search, accordion=False)
+
+    return data, cols
+
+
 @callback(
     Output(TABLE_ID, "data"),
     Output(TABLE_ID, "columns"),
@@ -57,11 +76,7 @@ def unavailable_layout():
     Input(DATE_RANGE_ID, "end_date")
 )
 def update_table(search, start_date, end_date):
-    df = get_query().unavailable_videos(lower_range=start_date, upper_range=end_date)
-
-    data, cols = create_table(table_df=df, url="Channel URL", search=search, accordion=False)
-
-    return data, cols
+    return build_unavailable(search, start_date, end_date)
 
 
 @callback(
@@ -73,7 +88,7 @@ def update_table(search, start_date, end_date):
     prevent_initial_call=True
 )
 def download_unavailable_csv(_, search, start_date, end_date):
-    df = get_query().unavailable_videos(lower_range=start_date, upper_range=end_date)
+    df = unavailable_result(start_date, end_date)
 
     if search:
         df = df[

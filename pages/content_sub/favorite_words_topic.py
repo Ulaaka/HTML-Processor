@@ -2,7 +2,7 @@
 import dash_bootstrap_components as dbc
 from dash import html, dcc, callback, Output, Input, State
 from utils.helpers import create_id_name, get_query
-
+from queries.duckdb.cache import user_cache
 from visual import (
     create_table,
     scatter_graph,
@@ -87,6 +87,34 @@ def favorite_words_layout():
         dcc.Download(id=DOWNLOAD_ID)
     ])
 
+@user_cache
+def most_repeated_result(value, start_date, end_date, video_category, video_type):
+    return get_query().the_most_repeated_words(
+        limit=value,
+        video_type=video_type,
+        video_category=video_category,
+        lower_range=start_date,
+        upper_range=end_date
+    )
+
+@user_cache
+def build_most_repeated(value, start_date, end_date, video_category, video_type):
+    df = most_repeated_result(value, start_date, end_date, video_category, video_type)
+
+    figure = scatter_graph(
+        graph_df=df,
+        x_axis="Total Count",
+        y_axis="Word",
+        size_value="Total Count"
+    )
+
+    accordion = \
+    [
+        dbc.AccordionItem(create_table(df), title="Show data")
+    ]
+
+    return figure, accordion
+
 
 @callback(
     Output(GRAPH_ID, "figure"),
@@ -106,25 +134,7 @@ def update_table(value, start_date, end_date, video_category, video_type):
     else:
         video_type = video_type.lower()
 
-    df = get_query().the_most_repeated_words(
-        limit=value,
-        video_type=video_type,
-        video_category=video_category,
-        lower_range=start_date,
-        upper_range=end_date
-    )
-
-    figure = scatter_graph(
-        graph_df=df,
-        x_axis="Total Count",
-        y_axis="Word",
-        size_value="Total Count"
-    )
-
-    return figure, [
-        dbc.AccordionItem(create_table(df), title="Show data")
-    ]
-
+    return build_most_repeated(value, start_date, end_date, video_category, video_type)
 
 @callback(
     Output(DOWNLOAD_ID, "data"),
@@ -145,14 +155,7 @@ def download_favorite_words_csv(_, value, start_date, end_date, video_category, 
     else:
         video_type = video_type.lower()
 
-    df = get_query().the_most_repeated_words(
-        limit=value,
-        video_type=video_type,
-        video_category=video_category,
-        lower_range=start_date,
-        upper_range=end_date
-    )
-
+    df = most_repeated_result(value, start_date, end_date, video_category, video_type)
     return dcc.send_data_frame(
         df.to_csv,
         f"favorite_words_{start_date}_to_{end_date}.csv",

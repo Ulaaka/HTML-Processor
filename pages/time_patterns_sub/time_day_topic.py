@@ -4,6 +4,7 @@ from dash import html, dcc, callback, Output, Input, State
 
 from main.html_parser import category_mapping
 from utils.helpers import create_id_name, get_query
+from queries.duckdb.cache import user_cache
 
 from visual import (
     create_table,
@@ -77,6 +78,29 @@ def time_day_layout():
     ])
 
 
+@user_cache
+def time_day_result(start_date, end_date, video_type, video_category):
+    return get_query().time_of_the_day(
+        lower_range=start_date,
+        upper_range=end_date,
+        video_type=video_type,
+        video_category=video_category
+    )
+
+
+@user_cache
+def build_time_day(video_category, video_type, start_date, end_date):
+    video_category = None if video_category == "All" else video_category
+    video_type = None if video_type == "All" else video_type.lower()
+
+    df = time_day_result(start_date, end_date, video_type, video_category)
+    df = df.copy()
+
+    return create_clock_graph(df), [
+        dbc.AccordionItem(create_table(table_df=df), title="Show Table")
+    ]
+
+
 @callback(
     Output(GRAPH_ID, "figure"),
     Output(ACCORDION_ID, "children"),
@@ -87,19 +111,7 @@ def time_day_layout():
 )
 def update_graph(video_category, video_type, start_date, end_date):
 
-    video_category = None if video_category == "All" else video_category
-    video_type = None if video_type == "All" else video_type.lower()
-
-    df = get_query().time_of_the_day(
-        lower_range=start_date,
-        upper_range=end_date,
-        video_type=video_type,
-        video_category=video_category
-    )
-
-    return create_clock_graph(df), [
-        dbc.AccordionItem(create_table(table_df=df), title="Show Table")
-    ]
+    return build_time_day(video_category, video_type, start_date, end_date)
 
 
 @callback(
@@ -115,12 +127,7 @@ def download_time_day_csv(_, video_category, video_type, start_date, end_date):
     video_category = None if video_category == "All" else video_category
     video_type = None if video_type == "All" else video_type.lower()
 
-    df = get_query().time_of_the_day(
-        lower_range=start_date,
-        upper_range=end_date,
-        video_type=video_type,
-        video_category=video_category
-    )
+    df = time_day_result(start_date, end_date, video_type, video_category)
 
     return dcc.send_data_frame(
         df.to_csv,

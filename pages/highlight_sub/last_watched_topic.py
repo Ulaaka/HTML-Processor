@@ -4,6 +4,7 @@ from dash import Input, Output, State, callback, dash_table, dcc, html
 
 from main.html_parser import category_mapping
 from utils.helpers import create_id_name, get_query
+from queries.duckdb.cache import user_cache
 
 from visual import (
     TABLE_STYLE,
@@ -69,6 +70,29 @@ def last_watched_layout():
     ])
 
 
+@user_cache
+def last_watched_result(rows, video_category, video_type):
+    return get_query().first_last_videos_ever_watched(
+        rows,
+        video_category=video_category,
+        video_type=video_type,
+        first_or_last=False
+    )
+
+
+@user_cache
+def build_last_watched(rows, search, video_category, video_type):
+    video_category = None if video_category == "All" else video_category
+    video_type = None if video_type == "All" else video_type.lower()
+
+    df = last_watched_result(rows, video_category, video_type)
+    df = df.copy()
+
+    data, cols = create_table(table_df=df, url="URL", accordion=False, search=search)
+
+    return data, cols
+
+
 @callback(
     Output(TABLE_ID, "data"),
     Output(TABLE_ID, "columns"),
@@ -78,19 +102,7 @@ def last_watched_layout():
     Input(TYPE_ID, "value")
 )
 def update_table(rows, search, video_category, video_type):
-    video_category = None if video_category == "All" else video_category
-    video_type = None if video_type == "All" else video_type.lower()
-
-    df = get_query().first_last_videos_ever_watched(
-        rows,
-        video_category=video_category,
-        video_type=video_type,
-        first_or_last=False
-    )
-
-    data, cols = create_table(table_df=df, url="URL", accordion=False, search=search)
-
-    return data, cols
+    return build_last_watched(rows, search, video_category, video_type)
 
 
 @callback(
@@ -106,12 +118,7 @@ def download_last_watched_csv(_, rows, search, video_category, video_type):
     video_category = None if video_category == "All" else video_category
     video_type = None if video_type == "All" else video_type.lower()
 
-    df = get_query().first_last_videos_ever_watched(
-        rows,
-        video_category=video_category,
-        video_type=video_type,
-        first_or_last=False
-    )
+    df = last_watched_result(rows, video_category, video_type)
 
     if search:
         df = df[

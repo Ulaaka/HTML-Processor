@@ -13,7 +13,7 @@ dash.register_page(__name__, path="/", name="Home")
 URL_COLS = ["Video URL", "Channel URL"]
 
 @user_cache
-def load_history(search):
+def load_history():
     df = (
         get_query().history_table
         .rename(columns={
@@ -31,6 +31,11 @@ def load_history(search):
         .drop(columns=["historyID", "user_id"])
     )
 
+    return df
+
+@user_cache
+def build_home(search):
+    df = load_history()
     return create_table(table_df=df, url=URL_COLS, accordion=False, search=search)
 
 
@@ -69,5 +74,4 @@ def layout():
     Input("search_home", "value"),
 )
 def update_home_table(search):
-    table = load_history(search)
-    return table
+    return build_home(search)

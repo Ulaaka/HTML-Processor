@@ -85,6 +85,23 @@ def heatmap_result(year, video_category, video_type):
     figure = create_calendar_heatmap_graph(df, "Date", "Total Count")
     return figure, df
 
+
+@user_cache
+def build_heat_map(video_category, video_type, year):
+    video_category = None if video_category == "All" else video_category
+    video_type = None if video_type == "All" else video_type.lower()
+    year = None if year == "All" else year
+
+    figure, df = heatmap_result(year, video_category, video_type)
+    accordion = \
+    [
+        dbc.AccordionItem(
+            create_table(df.copy()),
+            title="Show data"
+        )
+    ]
+    return figure, accordion
+
 @callback(
     Output(GRAPH_ID, "figure"),
     Output(ACCORDION_ID, "children"),
@@ -93,19 +110,7 @@ def heatmap_result(year, video_category, video_type):
     Input(YEAR_ID, "value")
 )
 def update_graph(video_category, video_type, year):
-    video_category = None if video_category == "All" else video_category
-    video_type = None if video_type == "All" else video_type.lower()
-    year = None if year == "All" else year
-
-    figure, df = heatmap_result(year, video_category, video_type)
-
-    return figure, [
-        dbc.AccordionItem(
-            create_table(df.copy()),
-            title="Show data"
-        )
-    ]
-
+    return build_heat_map(video_category, video_type, year)
 
 @callback(
     Output(DOWNLOAD_ID, "data"),

@@ -4,6 +4,7 @@ from dash import Input, Output, State, callback, dcc, html
 
 from main.html_parser import category_mapping
 from utils.helpers import create_id_name, get_query
+from queries.duckdb.cache import user_cache
 
 from visual import (
     create_accordion,
@@ -88,6 +89,35 @@ def longest_titles_layout():
     ])
 
 
+@user_cache
+def longest_titles_result(rows, video_category, video_type, start_date, end_date):
+    return get_query().the_longest_titled_video(
+        video_limit=rows,
+        video_category=video_category,
+        video_type=video_type,
+        lower_range=start_date,
+        upper_range=end_date
+    )
+
+
+@user_cache
+def build_longest_titles(rows, start_date, end_date, video_category, video_type, search):
+    video_category = None if video_category == "All" else video_category
+    video_type = None if video_type == "All" else video_type.lower()
+
+    df = longest_titles_result(rows, video_category, video_type, start_date, end_date)
+    df = df.copy()
+
+    figure = create_horizontal_bar_graph(df, x="Title Length", y="Name")
+
+    return figure, [
+        dbc.AccordionItem(
+            create_table(table_df=df, url="URL", search=search),
+            title="Show Table"
+        )
+    ]
+
+
 @callback(
     Output(GRAPH_ID, "figure"),
     Output(ACCORDION_ID, "children"),
@@ -99,25 +129,7 @@ def longest_titles_layout():
     Input(SEARCH_ID, "value")
 )
 def update_table(rows, start_date, end_date, video_category, video_type, search):
-    video_category = None if video_category == "All" else video_category
-    video_type = None if video_type == "All" else video_type.lower()
-
-    df = get_query().the_longest_titled_video(
-        video_limit=rows,
-        video_category=video_category,
-        video_type=video_type,
-        lower_range=start_date,
-        upper_range=end_date
-    )
-
-    figure = create_horizontal_bar_graph(df, x="Title Length", y="Name")
-
-    return figure, [
-        dbc.AccordionItem(
-            create_table(table_df=df, url="URL", search=search),
-            title="Show Table"
-        )
-    ]
+    return build_longest_titles(rows, start_date, end_date, video_category, video_type, search)
 
 
 @callback(
@@ -135,13 +147,7 @@ def download_longest_csv(_, rows, start_date, end_date, video_category, video_ty
     video_category = None if video_category == "All" else video_category
     video_type = None if video_type == "All" else video_type.lower()
 
-    df = get_query().the_longest_titled_video(
-        video_limit=rows,
-        video_category=video_category,
-        video_type=video_type,
-        lower_range=start_date,
-        upper_range=end_date,
-    )
+    df = longest_titles_result(rows, video_category, video_type, start_date, end_date)
 
     if search:
         df = df[

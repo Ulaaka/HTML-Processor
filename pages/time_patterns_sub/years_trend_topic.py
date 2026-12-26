@@ -3,6 +3,7 @@ import dash_bootstrap_components as dbc
 from dash import Input, Output, State, callback, dcc, html
 
 from utils.helpers import create_id_name, get_query
+from queries.duckdb.cache import user_cache
 
 from visual import (
     create_stacked_bar_graph,
@@ -55,13 +56,17 @@ def years_trend_layout():
     ])
 
 
-@callback(
-    Output(GRAPH_ID, "figure"),
-    Output(ACCORDION_ID, "children"),
-    Input(SHOW_BY_ID, "value")
-)
-def update_graph(chosen):
-    df = get_query().yearly_trend_update(category_or_type=chosen)
+@user_cache
+def years_trend_result(chosen):
+    return get_query().yearly_trend_update(
+        category_or_type=chosen
+    )
+
+
+@user_cache
+def build_years_trend(chosen):
+    df = years_trend_result(chosen)
+    df = df.copy()
 
     figure = create_stacked_bar_graph(
         df,
@@ -80,12 +85,21 @@ def update_graph(chosen):
 
 
 @callback(
+    Output(GRAPH_ID, "figure"),
+    Output(ACCORDION_ID, "children"),
+    Input(SHOW_BY_ID, "value")
+)
+def update_graph(chosen):
+    return build_years_trend(chosen)
+
+
+@callback(
     Output(DOWNLOAD_ID, "data"),
     Input(DOWNLOAD_BUTTON_ID, "n_clicks"),
     State(SHOW_BY_ID, "value"),
     prevent_initial_call=True
 )
 def download_year_trend_csv(_, chosen):
-    df = get_query().yearly_trend_update(category_or_type=chosen)
+    df = years_trend_result(chosen)
 
     return dcc.send_data_frame(df.to_csv, "year_trend_all_years.csv", index=False)

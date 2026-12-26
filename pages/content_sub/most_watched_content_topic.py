@@ -2,7 +2,7 @@ import dash_bootstrap_components as dbc
 from dash import Input, Output, State, callback, dcc, html
 from main.html_parser import category_mapping
 from utils.helpers import create_id_name, get_query
-
+from queries.duckdb.cache import user_cache
 from visual import (
     create_accordion,
     create_card,
@@ -82,6 +82,29 @@ def most_watched_content_layout():
         dcc.Download(id=DOWNLOAD_ID)
     ])
 
+@user_cache
+def most_watched_videos_result(value, start_date, end_date, video_category, video_type):
+    return get_query().the_most_watched_videos(
+        limit=value,
+        video_type=video_type,
+        video_category=video_category,
+        lower_range=start_date,
+        upper_range=end_date
+    )
+
+@user_cache
+def build_most_watched_videos(value, start_date, end_date, video_category, video_type):
+    df = most_watched_videos_result(value, start_date, end_date, video_category, video_type)
+
+    figure = create_horizontal_bar_graph(df, x="Total Watch", y="Name")
+    accordion = \
+    [
+        dbc.AccordionItem(
+            create_table(df, url="URL"),
+            title="Show data"
+        )
+    ]
+    return figure, accordion
 
 @callback(
     Output(GRAPH_ID, "figure"),
@@ -96,22 +119,7 @@ def update_table(value, start_date, end_date, video_category, video_type):
     video_category = None if video_category == "All" else video_category
     video_type = None if video_type == "All" else video_type.lower()
 
-    df = get_query().the_most_watched_videos(
-        limit=value,
-        video_type=video_type,
-        video_category=video_category,
-        lower_range=start_date,
-        upper_range=end_date
-    )
-
-    figure = create_horizontal_bar_graph(df, x="Total Watch", y="Name")
-
-    return figure, [
-        dbc.AccordionItem(
-            create_table(df, url="URL"),
-            title="Show data"
-        )
-    ]
+    return build_most_watched_videos(value, start_date, end_date, video_category, video_type)
 
 
 @callback(
@@ -128,13 +136,7 @@ def download_most_watched_content_csv(_, value, start_date, end_date, video_cate
     video_category = None if video_category == "All" else video_category
     video_type = None if video_type == "All" else video_type.lower()
 
-    df = get_query().the_most_watched_videos(
-        limit=value,
-        video_type=video_type,
-        video_category=video_category,
-        lower_range=start_date,
-        upper_range=end_date
-    )
+    df = most_watched_videos_result( value, start_date, end_date, video_category, video_type)
 
     return dcc.send_data_frame(
         df.to_csv,
