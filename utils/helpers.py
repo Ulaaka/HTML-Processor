@@ -72,7 +72,7 @@ def generate_random_digits(digits_size):
 
     return digits_string
 
-def send_reset_digits(digits_size, user_email):
+def send_reset_digits(digits_size, user_email, username):
     """
     Sends random confirmation code of dynamic size to the user's registered email
     Inspired from:
@@ -85,7 +85,7 @@ def send_reset_digits(digits_size, user_email):
         number = generate_random_digits(digits_size)
         subject = "Reset Password"
         html_message = render_to_string('reset_form.html', {
-            'user_email': user_email,
+            'username': username,
             'site_name': 'Youtube Watch History Analyser',
             'number': number
         })

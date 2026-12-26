@@ -87,10 +87,11 @@ def send_code(n_clicks, user_email):
     if not check_email_validity(user_email):
          return "Invalid Email", no_update, no_update
 
-    if not query.get_user_info_by_email(user_email):
+    result = query.get_user_info_by_email(user_email)
+    if not result:
          return "Email is not registered", no_update, no_update
 
-    code = send_reset_digits(DIGITS_SIZE, user_email)
+    code = send_reset_digits(DIGITS_SIZE, user_email, result[0])
 
     if not code:
         return "Could not send the code", no_update, no_update

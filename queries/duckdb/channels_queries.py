@@ -12,7 +12,6 @@ class ChannelQueries:
         :return df: Filtered dataframe to the given args with the addition of cumulative percentage
         """
 
-
         df = self.date_range_handler(lower_range, upper_range, as_dataframe=True)
 
         df = df.groupby(['channel_name', 'channel_url'], as_index = False).size()\

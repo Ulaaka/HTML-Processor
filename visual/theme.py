@@ -1,6 +1,5 @@
 import plotly.express as px
 import dash_bootstrap_components as dbc
-from dash import dcc, html
 
 _CELL = {"backgroundColor": "var(--card)", "color": "var(--text)"}
 

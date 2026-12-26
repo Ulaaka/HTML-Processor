@@ -22,7 +22,7 @@ content = [
     create_password_input("new_password_verify", "Password", "Enter your new password again here"),
     create_button("reset_password_button", "Submit", as_row=False),
     dmc.Text(id="reset_password_error", c="red", size="sm", ta="center", mt=12),
-    create_text_link("Don't want to reset password ", "Create an account", "/login")
+    create_text_link("Don't want to reset password ", "Sign in", "/login")
 ]
 
 layout = dmc.Center(
