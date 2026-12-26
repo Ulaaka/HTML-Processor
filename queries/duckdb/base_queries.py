@@ -1,5 +1,6 @@
 import numpy as np
 from nltk.corpus import stopwords
+from .cache import load_history, update_cache
 
 class BaseQueries:
 
@@ -11,12 +12,11 @@ class BaseQueries:
         """
 
         self.stop_words = set(stopwords.words('english'))
-        self.con = db.con
+        self.db = db
+        self.con = db.con.cursor()
         self.user_id = user_id
-        self.history_table = self.con.execute(f"SELECT * FROM watch_history WHERE {self.USER_FILTER}", [user_id]).df()
-        self.users_table = self.con.execute(f"SELECT * FROM users WHERE {self.USER_FILTER}", [user_id]).df()
 
-        self.quarter_month_map = { 
+        self.quarter_month_map = {
             1: [1, 2, 3],
             2: [4, 5, 6],
             3: [7, 8, 9],
@@ -27,12 +27,17 @@ class BaseQueries:
 
         self.day_order = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 
+    @property
+    def history_table(self):
+        return load_history(self.db, self.user_id)
+
     def insert_history(self, history_list):
         """
         Inserts parsed info into database
         """
         sql = """INSERT OR IGNORE INTO watch_history (user_id, video_url, video_name, video_type, video_category, video_length, channel_url, channel_name, time_stamp) VALUES (?,?,?,?,?,?,?,?,?)"""
         self.con.executemany(sql, history_list)
+        update_cache(self.user_id)
 
     def date_range_handler(self, lower_range=None, upper_range=None, as_dataframe=False):
         """

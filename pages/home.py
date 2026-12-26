@@ -6,14 +6,15 @@ from flask import session
 
 from visual import TABLE_STYLE, create_table, create_block
 from utils.helpers import get_query
+from queries.duckdb.cache import user_cache
 
 dash.register_page(__name__, path="/", name="Home")
 
 URL_COLS = ["Video URL", "Channel URL"]
 
-
-def load_history():
-    return (
+@user_cache
+def load_history(search):
+    df = (
         get_query().history_table
         .rename(columns={
             "video_url": "Video URL",
@@ -29,6 +30,8 @@ def load_history():
         .sort_values("Timestamp")
         .drop(columns=["historyID", "user_id"])
     )
+
+    return create_table(table_df=df, url=URL_COLS, accordion=False, search=search)
 
 
 def layout():
@@ -66,4 +69,5 @@ def layout():
     Input("search_home", "value"),
 )
 def update_home_table(search):
-    return create_table(table_df=load_history(), url=URL_COLS, accordion=False, search=search)
+    table = load_history(search)
+    return table

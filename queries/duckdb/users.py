@@ -1,3 +1,5 @@
+from .cache import update_cache
+
 class userQueries:
 
     """
@@ -46,6 +48,7 @@ class userQueries:
 
         for table in ["watch_history", "users"]:
             self.con.execute(f"DELETE FROM {table} WHERE user_id = ?", params)
+        update_cache(user_id)
 
 
     def has_history(self, user_id):
